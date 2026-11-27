@@ -2,8 +2,9 @@
 
 import React from 'react';
 import { X, ArrowLeft, ExternalLink, Paperclip, ChevronLeft, ChevronRight, Cloud, FileText, Image as ImageIcon, File } from 'lucide-react';
-import { COLORS, fmtSize, fmtDate, extOf, type FileItem, type Task } from '@/features/flowdeck/model';
-import { FF } from '../ui/styles';
+import { fmtSize, fmtDate, extOf, type FileItem, type Task } from '@/features/flowdeck/model';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 import { Avatar } from '../ui/Avatar';
 import { FileThumbnail } from '../ui/FileThumbnail';
 import { useMemberDirectory } from '../ui';
@@ -119,14 +120,10 @@ export function FileViewerModal({ file, allFiles, allTasks, onClose, onNavigateF
   // this is the file.url (R2 presigned URL).
   const openUrl = connected ? (file.providerWebUrl ?? undefined) : file.url;
 
-  const navBtnStyle = (disabled: boolean): React.CSSProperties => ({
-    width: 36, height: 36, borderRadius: 10,
-    border: `1px solid ${COLORS.line}`,
-    background: '#F3F4F6',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    color: disabled ? COLORS.grayLight : COLORS.ink,
-  });
+  const navBtnClasses = (disabled: boolean) => cn(
+    'flex h-9 w-9 items-center justify-center rounded-btn border border-border bg-line-soft',
+    disabled ? 'cursor-not-allowed text-ink-faint' : 'cursor-pointer text-foreground',
+  );
 
   if (editableInFlowdek && file.projectId) {
     return (
@@ -156,37 +153,29 @@ export function FileViewerModal({ file, allFiles, allTasks, onClose, onNavigateF
       : file.storageProvider === 'DROPBOX' ? 'Dropbox'
       : 'Cloud Drive';
 
-    const icon = isGoogleDoc ? <FileText size={48} color={COLORS.accent} />
-      : (file.mimeType?.startsWith('image/') ? <ImageIcon size={48} color={COLORS.accent} />
-      : <File size={48} color={COLORS.accent} />);
+    const icon = isGoogleDoc ? <FileText size={48} className="text-primary" />
+      : (file.mimeType?.startsWith('image/') ? <ImageIcon size={48} className="text-primary" />
+      : <File size={48} className="text-primary" />);
 
     return (
-      <div style={{
-        flex: 1, display: 'flex', flexDirection: 'column',
-        alignItems: 'center', justifyContent: 'center',
-        gap: 16, padding: 32, background: '#F9FAFB',
-      }}>
-        <div style={{
-          width: 96, height: 96, borderRadius: 16,
-          background: '#FFFFFF', border: `1px solid ${COLORS.line}`,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-gray-wash p-8">
+        <div className="flex h-24 w-24 items-center justify-center rounded-2xl border border-border bg-card">
           {icon}
         </div>
-        <div style={{ textAlign: 'center', maxWidth: 400 }}>
-          <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.ink, fontFamily: FF, marginBottom: 4 }}>
+        <div className="max-w-[400px] text-center">
+          <div className="mb-1 text-base font-bold text-foreground">
             {file.name}
           </div>
-          <div style={{ fontSize: 13, color: COLORS.gray, fontFamily: FF, marginBottom: 2 }}>
+          <div className="mb-0.5 text-[13px] text-muted-foreground">
             {providerName} · {fmtSize(file.size)}
           </div>
           {file.mimeType && (
-            <div style={{ fontSize: 11, color: COLORS.grayLight, fontFamily: FF }}>
+            <div className="text-[11px] text-ink-faint">
               {file.mimeType}
             </div>
           )}
           {isGoogleDoc && (
-            <div style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, marginTop: 8 }}>
+            <div className="mt-2 text-xs text-muted-foreground">
               This is a Google-native document. Open it in Google Drive to view and edit.
             </div>
           )}
@@ -196,13 +185,7 @@ export function FileViewerModal({ file, allFiles, allTasks, onClose, onNavigateF
             href={openUrl}
             target="_blank"
             rel="noopener noreferrer"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              padding: '10px 20px', borderRadius: 10,
-              background: COLORS.accent, color: '#FFFFFF',
-              fontSize: 14, fontWeight: 600, fontFamily: FF,
-              textDecoration: 'none', cursor: 'pointer',
-            }}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-btn bg-primary px-5 py-2.5 text-sm font-semibold text-white no-underline"
           >
             <Cloud size={16} />
             Open in {providerName}
@@ -215,41 +198,24 @@ export function FileViewerModal({ file, allFiles, allTasks, onClose, onNavigateF
   /** Mobile: full-screen panel */
   if (isMobile) {
     return (
-      <div style={{
-        position: 'fixed', inset: 0, zIndex: 50,
-        display: 'flex', flexDirection: 'column',
-        background: '#FFFFFF',
-      }}>
+      <div className="fixed inset-0 z-50 flex flex-col bg-card">
         {/* Header with back arrow */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 10,
-          padding: '12px 16px',
-          borderBottom: `1px solid ${COLORS.line}`,
-          flexShrink: 0, background: '#FFFFFF',
-        }}>
+        <div className="flex shrink-0 items-center gap-2.5 border-b border-border bg-card px-4 py-3">
           <button
             onClick={onClose}
-            style={{
-              border: 'none', background: 'none', cursor: 'pointer',
-              color: COLORS.ink, padding: 6, borderRadius: 10,
-              minHeight: 44, minWidth: 44,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}
+            className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-btn border-0 bg-transparent p-1.5 text-foreground"
           >
             <ArrowLeft size={20} />
           </button>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{
-              fontSize: 15, fontWeight: 700, fontFamily: FF,
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }}>{file.name}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: '#FFFFFF', background: tint, padding: '2px 6px', borderRadius: 6, fontFamily: FF, letterSpacing: 0.3 }}>{ext}</span>
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{fmtSize(file.size)}</span>
-              <span style={{ fontSize: 12, color: COLORS.line }}>·</span>
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{fmtDate(file.uploadedAt)}</span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[15px] font-bold">{file.name}</div>
+            <div className="mt-0.5 flex items-center gap-1.5">
+              <span className="rounded-md bg-(--data-color) px-1.5 py-0.5 text-[10px] font-bold tracking-[0.3px] text-white" style={dataColorStyle(tint)}>{ext}</span>
+              <span className="text-xs text-muted-foreground">{fmtSize(file.size)}</span>
+              <span className="text-xs text-border">·</span>
+              <span className="text-xs text-muted-foreground">{fmtDate(file.uploadedAt)}</span>
               {connected && (
-                <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.accent, fontFamily: FF }}>
+                <span className="text-[10px] font-semibold text-primary">
                   · {file.storageProvider === 'GOOGLE_DRIVE' ? 'Google Drive' : 'Cloud'}
                 </span>
               )}
@@ -259,44 +225,44 @@ export function FileViewerModal({ file, allFiles, allTasks, onClose, onNavigateF
 
         {/* Content */}
         {providerPreviewUrl ? (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            <iframe src={providerPreviewUrl} title={`Preview ${file.name}`} style={{ width: '100%', height: '100%', border: 'none' }} />
+          <div className="flex flex-1 items-center justify-center overflow-hidden">
+            <iframe src={providerPreviewUrl} title={`Preview ${file.name}`} className="h-full w-full border-0" />
           </div>
         ) : connected ? renderConnectedFilePreview() : canIframe(file) ? (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            <iframe src={file.url} title={file.name} style={{ width: '100%', height: '100%', border: 'none' }} />
+          <div className="flex flex-1 items-center justify-center overflow-hidden">
+            <iframe src={file.url} title={file.name} className="h-full w-full border-0" />
           </div>
         ) : (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 }}>
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
             <FileThumbnail name={file.name} thumbnailUrl={file.thumbnailUrl} size="lg" />
-            <span style={{ fontSize: 14, color: COLORS.gray, fontFamily: FF }}>No preview available</span>
+            <span className="text-sm text-muted-foreground">No preview available</span>
           </div>
         )}
 
         {/* Bottom bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderTop: `1px solid ${COLORS.line}`, flexShrink: 0, background: '#FFFFFF' }}>
-          <button disabled={!hasPrev} onClick={() => onNavigateFile(allFiles[currentIndex - 1].id)} style={navBtnStyle(!hasPrev)}>
+        <div className="flex shrink-0 items-center gap-3 border-t border-border bg-card px-4 py-3">
+          <button disabled={!hasPrev} onClick={() => onNavigateFile(allFiles[currentIndex - 1].id)} className={navBtnClasses(!hasPrev)}>
             <ChevronLeft size={18} />
           </button>
-          <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, whiteSpace: 'nowrap' }}>{currentIndex + 1} / {allFiles.length}</span>
-          <button disabled={!hasNext} onClick={() => onNavigateFile(allFiles[currentIndex + 1].id)} style={navBtnStyle(!hasNext)}>
+          <span className="whitespace-nowrap text-xs text-muted-foreground">{currentIndex + 1} / {allFiles.length}</span>
+          <button disabled={!hasNext} onClick={() => onNavigateFile(allFiles[currentIndex + 1].id)} className={navBtnClasses(!hasNext)}>
             <ChevronRight size={18} />
           </button>
-          <div style={{ width: 1, height: 20, background: COLORS.line, flexShrink: 0 }} />
+          <div className="h-5 w-px shrink-0 bg-border" />
           {openUrl && (
-            <a href={openUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: COLORS.accent, textDecoration: 'none', fontFamily: FF, cursor: 'pointer', padding: '6px 12px', borderRadius: 8 }}>
+            <a href={openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-primary no-underline">
               <ExternalLink size={15} /> {connected ? `Open in ${file.storageProvider === 'GOOGLE_DRIVE' ? 'Google Drive' : 'Cloud'}` : 'Open in Cloud Drive'}
             </a>
           )}
           {linkedTask && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: COLORS.gray, fontFamily: FF, overflow: 'hidden', minWidth: 0, flex: 1 }}>
-              <Paperclip size={12} style={{ flexShrink: 0 }} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linkedTask.name}</span>
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-xs text-muted-foreground">
+              <Paperclip size={12} className="shrink-0" />
+              <span className="truncate">{linkedTask.name}</span>
             </div>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+          <div className="ml-auto flex items-center gap-1.5">
             <Avatar id={file.uploadedBy} size={20} />
-            <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, whiteSpace: 'nowrap' }}>{uploaderName.split(' ')[0]}</span>
+            <span className="whitespace-nowrap text-xs text-muted-foreground">{uploaderName.split(' ')[0]}</span>
           </div>
         </div>
       </div>
@@ -305,79 +271,71 @@ export function FileViewerModal({ file, allFiles, allTasks, onClose, onNavigateF
 
   /** Desktop: centered modal */
   return (
-    <div style={{
-      position: 'fixed', inset: 0, zIndex: 50,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-    }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div
         onClick={onClose}
-        style={{ position: 'absolute', inset: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)' }}
+        className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]"
       />
-      <div style={{
-        position: 'relative', width: 680, maxWidth: 'calc(100vw - 48px)', maxHeight: 'calc(100dvh - 64px)',
-        background: '#FFFFFF', borderRadius: 16,
-        boxShadow: '0 20px 40px rgba(0,0,0,0.12), 0 8px 16px rgba(0,0,0,0.06)',
-        display: 'flex', flexDirection: 'column', overflow: 'hidden',
-      }}>
+      <div className="relative flex max-h-[calc(100dvh-64px)] w-[680px] max-w-[calc(100vw-48px)] flex-col overflow-hidden rounded-2xl bg-card shadow-[0_20px_40px_rgba(0,0,0,0.12),0_8px_16px_rgba(0,0,0,0.06)]">
         {/* Top bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderBottom: `1px solid ${COLORS.line}`, flexShrink: 0 }}>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, fontFamily: FF, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color: '#FFFFFF', background: tint, padding: '3px 8px', borderRadius: 8, fontFamily: FF, letterSpacing: 0.5, flexShrink: 0 }}>{ext}</span>
-            <span style={{ fontSize: 13, color: COLORS.gray, fontFamily: FF, flexShrink: 0 }}>{fmtSize(file.size)}</span>
-            <span style={{ fontSize: 13, color: COLORS.line, flexShrink: 0 }}>·</span>
-            <span style={{ fontSize: 13, color: COLORS.gray, fontFamily: FF, flexShrink: 0 }}>{fmtDate(file.uploadedAt)}</span>
+        <div className="flex shrink-0 items-center gap-2.5 border-b border-border bg-card px-5 py-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span className="truncate text-[15px] font-bold">{file.name}</span>
+            <span className="shrink-0 rounded-lg bg-(--data-color) px-2 py-[3px] text-[11px] font-bold tracking-[0.5px] text-white" style={dataColorStyle(tint)}>{ext}</span>
+            <span className="shrink-0 text-[13px] text-muted-foreground">{fmtSize(file.size)}</span>
+            <span className="shrink-0 text-[13px] text-border">·</span>
+            <span className="shrink-0 text-[13px] text-muted-foreground">{fmtDate(file.uploadedAt)}</span>
             {connected && (
-              <span style={{ fontSize: 11, fontWeight: 600, color: COLORS.accent, fontFamily: FF, flexShrink: 0 }}>
+              <span className="shrink-0 text-[11px] font-semibold text-primary">
                 · {file.storageProvider === 'GOOGLE_DRIVE' ? 'Google Drive' : 'Cloud'}
               </span>
             )}
           </div>
-          <button onClick={onClose} style={{ width: 40, height: 40, borderRadius: 10, border: 'none', background: '#F3F4F6', cursor: 'pointer', color: COLORS.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <button onClick={onClose} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-btn border-0 bg-line-soft text-foreground">
             <X size={18} />
           </button>
         </div>
 
         {/* Content */}
         {providerPreviewUrl ? (
-          <div style={{ flex: 1, minHeight: '65vh', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            <iframe src={providerPreviewUrl} title={`Preview ${file.name}`} style={{ width: '100%', height: '100%', minHeight: '65vh', border: 'none', borderRadius: 12 }} />
+          <div className="flex min-h-[65vh] flex-1 items-center justify-center overflow-hidden">
+            <iframe src={providerPreviewUrl} title={`Preview ${file.name}`} className="min-h-[65vh] w-full rounded-xl border-0" />
           </div>
         ) : connected ? renderConnectedFilePreview() : canIframe(file) ? (
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            <iframe src={file.url} title={file.name} style={{ width: '100%', height: '100%', border: 'none', borderRadius: 12 }} />
+          <div className="flex flex-1 items-center justify-center overflow-hidden">
+            <iframe src={file.url} title={file.name} className="h-full w-full rounded-xl border-0" />
           </div>
         ) : (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 }}>
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8">
             <FileThumbnail name={file.name} thumbnailUrl={file.thumbnailUrl} size="lg" />
-            <span style={{ fontSize: 14, color: COLORS.gray, fontFamily: FF }}>No preview available</span>
+            <span className="text-sm text-muted-foreground">No preview available</span>
           </div>
         )}
 
         {/* Bottom bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 20px', borderTop: `1px solid ${COLORS.line}`, flexShrink: 0, background: '#FFFFFF' }}>
-          <button disabled={!hasPrev} onClick={() => onNavigateFile(allFiles[currentIndex - 1].id)} style={navBtnStyle(!hasPrev)}>
+        <div className="flex shrink-0 items-center gap-3 border-t border-border bg-card px-5 py-3.5">
+          <button disabled={!hasPrev} onClick={() => onNavigateFile(allFiles[currentIndex - 1].id)} className={navBtnClasses(!hasPrev)}>
             <ChevronLeft size={18} />
           </button>
-          <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, whiteSpace: 'nowrap' }}>{currentIndex + 1} / {allFiles.length}</span>
-          <button disabled={!hasNext} onClick={() => onNavigateFile(allFiles[currentIndex + 1].id)} style={navBtnStyle(!hasNext)}>
+          <span className="whitespace-nowrap text-xs text-muted-foreground">{currentIndex + 1} / {allFiles.length}</span>
+          <button disabled={!hasNext} onClick={() => onNavigateFile(allFiles[currentIndex + 1].id)} className={navBtnClasses(!hasNext)}>
             <ChevronRight size={18} />
           </button>
-          <div style={{ width: 1, height: 20, background: COLORS.line, flexShrink: 0 }} />
+          <div className="h-5 w-px shrink-0 bg-border" />
           {openUrl && (
-            <a href={openUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: COLORS.accent, textDecoration: 'none', fontFamily: FF, cursor: 'pointer', padding: '6px 12px', borderRadius: 8 }}>
+            <a href={openUrl} target="_blank" rel="noopener noreferrer" className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold text-primary no-underline">
               <ExternalLink size={15} /> {connected ? `Open in ${file.storageProvider === 'GOOGLE_DRIVE' ? 'Google Drive' : 'Cloud'}` : 'Open in Cloud Drive'}
             </a>
           )}
           {linkedTask && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: COLORS.gray, fontFamily: FF, overflow: 'hidden', minWidth: 0, flex: 1 }}>
-              <Paperclip size={12} style={{ flexShrink: 0 }} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linkedTask.name}</span>
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-xs text-muted-foreground">
+              <Paperclip size={12} className="shrink-0" />
+              <span className="truncate">{linkedTask.name}</span>
             </div>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+          <div className="ml-auto flex items-center gap-1.5">
             <Avatar id={file.uploadedBy} size={20} />
-            <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, whiteSpace: 'nowrap' }}>{uploaderName.split(' ')[0]}</span>
+            <span className="whitespace-nowrap text-xs text-muted-foreground">{uploaderName.split(' ')[0]}</span>
           </div>
         </div>
       </div>

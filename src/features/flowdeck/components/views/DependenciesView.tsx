@@ -2,9 +2,10 @@
 
 import React, { useState, useMemo } from 'react';
 import { ArrowRight, Link2, Filter } from 'lucide-react';
-import { COLORS, STATUS_META, type Task } from '@/features/flowdeck/model';
-import { Avatar, StatusPill, PriorityFlag, SectionHeader, FF, useMemberDirectory, useProjectMembers } from '../ui';
+import { type Task } from '@/features/flowdeck/model';
+import { Avatar, StatusPill, PriorityFlag, SectionHeader, useMemberDirectory, useProjectMembers } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
+import { cn } from '@/lib/utils';
 
 interface DependenciesViewProps {
   projectId?: string;
@@ -65,44 +66,44 @@ export function DependenciesView({ projectId, tasks, onOpenTask }: DependenciesV
     return max;
   }, [tasks]);
 
-  const filterBtnStyle = (active: boolean): React.CSSProperties => ({
-    fontSize: isMobile ? 12 : 12.5, padding: '6px 12px', borderRadius: 10, cursor: 'pointer',
-    border: `1px solid ${COLORS.line}`, background: active ? COLORS.ink : '#F3F4F6',
-    color: active ? '#FFFFFF' : COLORS.ink, fontWeight: 600, fontFamily: FF, minHeight: 36,
-    transition: 'all 0.15s',
-  });
+  const filterBtnClasses = (active: boolean): string =>
+    cn(
+      'min-h-9 cursor-pointer rounded-btn border border-border px-3 py-1.5 font-semibold transition duration-150',
+      isMobile ? 'text-xs' : 'text-[12.5px]',
+      active ? 'border-foreground bg-foreground text-white' : 'bg-muted text-foreground',
+    );
 
   return (
     <div>
       <SectionHeader title="Dependencies" subtitle="Task dependency chains and blockers" />
       
       {/* Summary stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: isMobile ? 8 : 12, marginBottom: isMobile ? 16 : 20 }}>
+      <div className={cn('grid grid-cols-3', isMobile ? 'mb-4 gap-2' : 'mb-5 gap-3')}>
         {[
-          { label: 'Blocked Tasks', value: blockedCount, color: COLORS.amber, icon: '🚧' },
-          { label: 'Blocking Tasks', value: blockingCount, color: COLORS.red, icon: '⛔' },
-          { label: 'Longest Chain', value: `${longestChain} task${longestChain !== 1 ? 's' : ''}`, color: COLORS.teal, icon: '🔗' },
+          { label: 'Blocked Tasks', value: blockedCount, color: 'text-amber', icon: '🚧' },
+          { label: 'Blocking Tasks', value: blockingCount, color: 'text-red', icon: '⛔' },
+          { label: 'Longest Chain', value: `${longestChain} task${longestChain !== 1 ? 's' : ''}`, color: 'text-teal', icon: '🔗' },
         ].map(stat => (
-          <div key={stat.label} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: isMobile ? 12 : 16 }}>
-            <div style={{ fontSize: 11 }}>{stat.icon}</div>
-            <div style={{ fontSize: isMobile ? 18 : 22, fontWeight: 800, fontFamily: FF, color: stat.color, marginTop: 4 }}>{stat.value}</div>
-            <div style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink, marginTop: 2 }}>{stat.label}</div>
+          <div key={stat.label} className={cn('rounded-xl border border-border bg-card', isMobile ? 'p-3' : 'p-4')}>
+            <div className="text-[11px]">{stat.icon}</div>
+            <div className={cn('mt-1 font-extrabold', isMobile ? 'text-lg' : 'text-[22px]', stat.color)}>{stat.value}</div>
+            <div className="mt-0.5 text-xs font-semibold text-foreground">{stat.label}</div>
           </div>
         ))}
       </div>
 
       {/* Filter bar */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 16, alignItems: 'center' }}>
-        <Filter size={14} color={COLORS.gray} />
+      <div className="mb-4 flex items-center gap-1.5">
+        <Filter size={14} className="text-muted-foreground" />
         {(['all', 'blocked', 'blocking'] as const).map(f => (
-          <button key={f} onClick={() => setFilter(f)} style={filterBtnStyle(filter === f)}>
+          <button key={f} onClick={() => setFilter(f)} className={filterBtnClasses(filter === f)}>
             {f === 'all' ? 'All' : f === 'blocked' ? 'Blocked' : 'Blocking'}
           </button>
         ))}
       </div>
 
       {/* Dependency cards */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="flex flex-col gap-3">
         {depTasks.map(t => {
           const deps = t.deps.map(id => tasks.find(tk => tk.id === id)).filter(Boolean) as Task[];
           const blocking = (reverseDeps[t.id] || []).map(id => tasks.find(tk => tk.id === id)).filter(Boolean) as Task[];
@@ -110,22 +111,22 @@ export function DependenciesView({ projectId, tasks, onOpenTask }: DependenciesV
           const isDone = t.status === 'done';
 
           return (
-            <div key={t.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: isMobile ? '14px 16px' : '16px 20px' }}>
+            <div key={t.id} className={cn('rounded-xl border border-border bg-card', isMobile ? 'px-4 py-3.5' : 'px-5 py-4')}>
               {/* Main task row */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer' }} onClick={() => onOpenTask(t.id)}>
+              <div className="flex cursor-pointer items-center gap-3" onClick={() => onOpenTask(t.id)}>
                 <Avatar id={t.assignee} size={isMobile ? 32 : 36} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: isMobile ? 14 : 15, fontWeight: 700, fontFamily: FF, textDecoration: isDone ? 'line-through' : 'none', color: isDone ? COLORS.gray : COLORS.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div className="min-w-0 flex-1">
+                  <div className={cn('truncate font-bold', isMobile ? 'text-sm' : 'text-[15px]', isDone ? 'line-through text-muted-foreground' : 'text-foreground')}>
                     {t.name}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                  <div className="mt-1 flex items-center gap-1.5">
                     <StatusPill status={t.status} />
                     <PriorityFlag priority={t.priority} />
-                    {assigneeName && <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{assigneeName}</span>}
+                    {assigneeName && <span className="text-xs text-muted-foreground">{assigneeName}</span>}
                   </div>
                 </div>
                 {deps.length > 0 && (
-                  <span style={{ fontSize: 11, fontWeight: 700, fontFamily: FF, padding: '3px 10px', borderRadius: 9999, background: COLORS.amberSoft, color: COLORS.amber, whiteSpace: 'nowrap' }}>
+                  <span className="whitespace-nowrap rounded-full bg-amber-soft px-2.5 py-[3px] text-[11px] font-bold text-amber">
                     {deps.filter(d => d.status !== 'done').length > 0 ? `${deps.filter(d => d.status !== 'done').length} blocker${deps.filter(d => d.status !== 'done').length !== 1 ? 's' : ''}` : 'Unblocked'}
                   </span>
                 )}
@@ -133,15 +134,15 @@ export function DependenciesView({ projectId, tasks, onOpenTask }: DependenciesV
 
               {/* Blocked by section */}
               {deps.length > 0 && (
-                <div style={{ marginTop: 12, marginLeft: isMobile ? 0 : 48 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.gray, fontFamily: FF, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>BLOCKED BY</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div className={cn('mt-3', isMobile ? 'ml-0' : 'ml-12')}>
+                  <div className="mb-1.5 text-[11px] font-bold tracking-[0.5px] text-muted-foreground uppercase">BLOCKED BY</div>
+                  <div className="flex flex-col gap-1">
                     {deps.map(d => {
                       const dDone = d.status === 'done';
                       return (
-                        <div key={d.id} onClick={() => onOpenTask(d.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 8, background: dDone ? '#F9FAFB' : COLORS.amberSoft, cursor: 'pointer', opacity: dDone ? 0.6 : 1 }}>
-                          <ArrowRight size={14} color={dDone ? COLORS.gray : COLORS.amber} style={{ transform: 'rotate(180deg)', flexShrink: 0 }} />
-                          <span style={{ fontSize: 13, fontWeight: 500, fontFamily: FF, color: dDone ? COLORS.gray : COLORS.ink, flex: 1, textDecoration: dDone ? 'line-through' : 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
+                        <div key={d.id} onClick={() => onOpenTask(d.id)} className={cn('flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5', dDone ? 'bg-gray-wash opacity-60' : 'bg-amber-soft opacity-100')}>
+                          <ArrowRight size={14} className={cn('shrink-0 rotate-180', dDone ? 'text-muted-foreground' : 'text-amber')} />
+                          <span className={cn('min-w-0 flex-1 truncate text-[13px] font-medium', dDone ? 'line-through text-muted-foreground' : 'text-foreground')}>{d.name}</span>
                           <StatusPill status={d.status} />
                         </div>
                       );
@@ -152,13 +153,13 @@ export function DependenciesView({ projectId, tasks, onOpenTask }: DependenciesV
 
               {/* Blocking section */}
               {blocking.length > 0 && (
-                <div style={{ marginTop: 10, marginLeft: isMobile ? 0 : 48 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.gray, fontFamily: FF, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6 }}>BLOCKING</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div className={cn('mt-2.5', isMobile ? 'ml-0' : 'ml-12')}>
+                  <div className="mb-1.5 text-[11px] font-bold tracking-[0.5px] text-muted-foreground uppercase">BLOCKING</div>
+                  <div className="flex flex-col gap-1">
                     {blocking.map(d => (
-                      <div key={d.id} onClick={() => onOpenTask(d.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 8, background: COLORS.redSoft, cursor: 'pointer' }}>
-                        <ArrowRight size={14} color={COLORS.red} style={{ flexShrink: 0 }} />
-                        <span style={{ fontSize: 13, fontWeight: 500, fontFamily: FF, color: COLORS.ink, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.name}</span>
+                      <div key={d.id} onClick={() => onOpenTask(d.id)} className="flex cursor-pointer items-center gap-2 rounded-lg bg-red-soft px-2.5 py-1.5">
+                        <ArrowRight size={14} className="shrink-0 text-red" />
+                        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{d.name}</span>
                         <StatusPill status={d.status} />
                       </div>
                     ))}
@@ -169,10 +170,10 @@ export function DependenciesView({ projectId, tasks, onOpenTask }: DependenciesV
           );
         })}
         {depTasks.length === 0 && (
-          <div style={{ textAlign: 'center', padding: 48, color: COLORS.gray, fontFamily: FF }}>
-            <Link2 size={32} color={COLORS.line} style={{ display: 'inline-block', marginBottom: 12 }} />
-            <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>No dependencies found</div>
-            <div style={{ fontSize: 13 }}>Link tasks in Sheet or Timeline to create dependency chains.</div>
+          <div className="p-12 text-center text-muted-foreground">
+            <Link2 size={32} className="mb-3 inline-block text-border" />
+            <div className="mb-1 text-[15px] font-semibold">No dependencies found</div>
+            <div className="text-[13px]">Link tasks in Sheet or Timeline to create dependency chains.</div>
           </div>
         )}
       </div>

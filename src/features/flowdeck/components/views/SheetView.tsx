@@ -2,10 +2,12 @@
 
 import React, { useState, useRef, useCallback } from 'react';
 import { Search, Diamond, GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
-import { COLORS, STATUS_META, PRIORITY_META, SHEET_COLUMNS, getDueDateStatus, DUE_STATUS, dueDateOffsetLabel, type Task, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
-import { SectionHeader, TaskCheckbox, FF, useProjectMembers } from '../ui';
+import { STATUS_META, PRIORITY_META, SHEET_COLUMNS, getDueDateStatus, dueDateOffsetLabel, type Task, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
+import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
+import { SectionHeader, TaskCheckbox, useProjectMembers } from '../ui';
 import { GridToolbar, type GridActions } from '../toolbar';
 import { useViewport } from '../../hooks/useViewport';
+import { cn } from '@/lib/utils';
 
 interface SheetViewProps {
   projectId: string;
@@ -18,6 +20,20 @@ interface SheetViewProps {
   onQuickAdd: (name: string) => void;
   onToggleComplete: (id: string) => void;
 }
+
+/** Status color classes for sheet cells (background wash + select text), from the status token pairs. */
+const STATUS_CELL_BG: Record<string, string> = {
+  backlog: 'bg-status-backlog-bg',
+  in_progress: 'bg-status-progress-bg',
+  review: 'bg-status-review-bg',
+  done: 'bg-status-done-bg',
+};
+const STATUS_CELL_FG: Record<string, string> = {
+  backlog: 'text-status-backlog-fg',
+  in_progress: 'text-status-progress-fg',
+  review: 'text-status-review-fg',
+  done: 'text-status-done-fg',
+};
 
 export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, onReorder, onQuickAdd, onToggleComplete }: SheetViewProps) {
   const { isMobile } = useViewport();
@@ -37,16 +53,14 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   const [quickAddValue, setQuickAddValue] = useState('');
   const quickAddRef = useRef<HTMLInputElement>(null);
 
-  const cellPad = isMobile ? '8px 8px' : '8px 10px';
-  const cellStyle: React.CSSProperties = { border: `1px solid ${COLORS.line}`, padding: 0 };
-  const moveBtnStyle: React.CSSProperties = {
-    border: 'none', background: 'none', cursor: 'pointer', padding: 0,
-    color: COLORS.gray, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    width: 16, height: 13, touchAction: 'manipulation',
-  };
+  const CELL_CLASSES = 'border border-border p-0';
+  const MOVE_BTN_CLASSES = 'inline-flex h-[13px] w-4 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-muted-foreground touch-manipulation';
   // Audit H-30: 12.5px inputs trigger iOS focus zoom; >= 14px keeps the
   // software keyboard from blowing the layout up.
-  const inputCell: React.CSSProperties = { width: '100%', border: 'none', outline: 'none', padding: cellPad, fontSize: isMobile ? 14 : 12.5, background: 'transparent', fontFamily: 'inherit', minHeight: 36, boxSizing: 'border-box' };
+  const inputCellClasses = cn(
+    'w-full min-h-[36px] border-0 bg-transparent outline-none box-border [font-family:inherit]',
+    isMobile ? 'p-2 text-sm' : 'px-2.5 py-2 text-[12.5px]',
+  );
 
   // Audit H-30: phones cannot carry all eight columns — auto-hide the
   // schedule-detail trio (the ColumnManager can bring them back) so the
@@ -55,13 +69,8 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   // Sticky left offsets for the frozen control columns + Task column, so row
   // identity survives horizontal scrolling. Cumulative widths of the fixed
   // columns: sel(34) + done(34) + grip(32) + num(36) = 136.
-  const STICKY_LEFT = { done: 34, grip: 68, num: 100, name: 136 } as const;
-  const stickyCell = (left: number, selected: boolean): React.CSSProperties => ({
-    position: 'sticky',
-    left,
-    zIndex: 1,
-    background: selected ? COLORS.accentSoft : '#FFFFFF',
-  });
+  const STICKY_LEFT_CLASS = { done: 'left-[34px]', grip: 'left-[68px]', num: 'left-[100px]', name: 'left-[136px]' } as const;
+  const stickyCellClasses = (selected: boolean): string => (selected ? 'bg-accent' : 'bg-card');
 
   const visibleCols = allColumns.filter(c => !hidden.has(c.key) && !(isMobile && MOBILE_AUTO_HIDE_COLS.has(c.key)));
   const filtered = query.trim() ? tasks.filter(t => t.name.toLowerCase().includes(query.toLowerCase()) || (members.find(m => m.id === t.assignee)?.name || '').toLowerCase().includes(query.toLowerCase())) : tasks;
@@ -174,43 +183,42 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
     if (col.key.startsWith('custom_')) {
       const val = (t.customFields || {})[col.key] || '';
       const set = (v: string) => onUpdate(t.id, { customFields: { ...(t.customFields || {}), [col.key]: v } });
-      if (col.type === 'number') return <input type="number" style={inputCell} value={val} onChange={e => set(e.target.value)} />;
-      if (col.type === 'date') return <input type="date" style={inputCell} value={val} onChange={e => set(e.target.value)} />;
-      return <input style={inputCell} value={val} onChange={e => set(e.target.value)} />;
+      if (col.type === 'number') return <input type="number" className={inputCellClasses} value={val} onChange={e => set(e.target.value)} />;
+      if (col.type === 'date') return <input type="date" className={inputCellClasses} value={val} onChange={e => set(e.target.value)} />;
+      return <input className={inputCellClasses} value={val} onChange={e => set(e.target.value)} />;
     }
     switch (col.type) {
       case 'text':
-        return <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingLeft: (t.level || 0) * 16 }}>
-          {t.color && <span style={{ width: 6, height: 6, borderRadius: 2, background: t.color, flexShrink: 0 }} />}
-          {t.milestone && <Diamond size={11} color={COLORS.accent} fill={COLORS.accent} style={{ flexShrink: 0 }} />}
-          <input style={{ ...inputCell, padding: cellPad, fontWeight: t.bold ? 800 : 400 }} value={t.name} onChange={e => onUpdate(t.id, { name: e.target.value })} />
+        return <div className="flex items-center gap-1.5" style={{ paddingLeft: (t.level || 0) * 16 }}>
+          {t.color && <span className="h-1.5 w-1.5 shrink-0 rounded-[2px] bg-(--data-color)" style={dataColorStyle(t.color)} />}
+          {t.milestone && <Diamond size={11} className="shrink-0 fill-primary text-primary" />}
+          <input className={cn(inputCellClasses, t.bold ? 'font-extrabold' : 'font-normal')} value={t.name} onChange={e => onUpdate(t.id, { name: e.target.value })} />
         </div>;
       case 'description':
-        return <input style={{ ...inputCell, color: t.description ? COLORS.ink : COLORS.grayLight }} value={t.description || ''} placeholder="Add description…" onChange={e => onUpdate(t.id, { description: e.target.value || undefined })} />;
+        return <input className={cn(inputCellClasses, t.description ? 'text-foreground' : 'text-ink-faint')} value={t.description || ''} placeholder="Add description…" onChange={e => onUpdate(t.id, { description: e.target.value || undefined })} />;
       case 'select-assignee':
-        return <select style={inputCell} value={t.assignee} onChange={e => onUpdate(t.id, { assignee: e.target.value })}>{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>;
+        return <select className={inputCellClasses} value={t.assignee} onChange={e => onUpdate(t.id, { assignee: e.target.value })}>{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>;
       case 'date':
         if (col.key === 'dueDate') {
           const dueStatus = getDueDateStatus(t.dueDate, t.status);
-          const dueMeta = DUE_STATUS[dueStatus];
           return (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input type="date" style={inputCell} value={t.dueDate || ''} onChange={e => onUpdate(t.id, { dueDate: e.target.value || undefined })} />
+            <div className="flex items-center gap-1.5">
+              <input type="date" className={inputCellClasses} value={t.dueDate || ''} onChange={e => onUpdate(t.id, { dueDate: e.target.value || undefined })} />
               {t.dueDate && dueStatus !== 'none' && dueStatus !== 'normal' && (
-                <span style={{ fontSize: 10, fontWeight: 700, fontFamily: FF, padding: '1px 6px', borderRadius: 9999, background: dueMeta.bg, color: dueMeta.color, whiteSpace: 'nowrap', flexShrink: 0 }}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
+                <span className={cn('shrink-0 whitespace-nowrap rounded-full px-1.5 py-px text-[10px] font-bold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
               )}
             </div>
           );
         }
-        return <input type="date" style={inputCell} value={t.start} onChange={e => onUpdate(t.id, { start: e.target.value })} />;
+        return <input type="date" className={inputCellClasses} value={t.start} onChange={e => onUpdate(t.id, { start: e.target.value })} />;
       case 'duration':
-        return grid.durationUnit === 'hours' ? <input type="number" min={1} style={inputCell} value={t.duration * 8} onChange={e => onUpdate(t.id, { duration: Math.max(1, Math.round((Number(e.target.value) || 8) / 8)) })} /> : <input type="number" min={1} style={inputCell} value={t.duration} onChange={e => onUpdate(t.id, { duration: Number(e.target.value) || 1 })} />;
+        return grid.durationUnit === 'hours' ? <input type="number" min={1} className={inputCellClasses} value={t.duration * 8} onChange={e => onUpdate(t.id, { duration: Math.max(1, Math.round((Number(e.target.value) || 8) / 8)) })} /> : <input type="number" min={1} className={inputCellClasses} value={t.duration} onChange={e => onUpdate(t.id, { duration: Number(e.target.value) || 1 })} />;
       case 'progress':
-        return <input type="number" min={0} max={100} step={5} style={inputCell} value={t.progress} onChange={e => { const val = Math.max(0, Math.min(100, Number(e.target.value) || 0)); onUpdate(t.id, { progress: val, status: val === 100 ? 'done' : t.status === 'done' ? 'in_progress' : t.status }); }} />;
+        return <input type="number" min={0} max={100} step={5} className={inputCellClasses} value={t.progress} onChange={e => { const val = Math.max(0, Math.min(100, Number(e.target.value) || 0)); onUpdate(t.id, { progress: val, status: val === 100 ? 'done' : t.status === 'done' ? 'in_progress' : t.status }); }} />;
       case 'select-priority':
-        return <select style={inputCell} value={t.priority} onChange={e => onUpdate(t.id, { priority: e.target.value as TaskPriority })}>{Object.entries(PRIORITY_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>;
+        return <select className={inputCellClasses} value={t.priority} onChange={e => onUpdate(t.id, { priority: e.target.value as TaskPriority })}>{Object.entries(PRIORITY_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>;
       case 'select-status':
-        return <select style={{ ...inputCell, color: STATUS_META[t.status]?.color || COLORS.ink, fontWeight: 600 }} value={t.status} onChange={e => onUpdate(t.id, { status: e.target.value as TaskStatus, progress: e.target.value === 'done' ? 100 : t.progress })}>{['backlog', 'in_progress', 'review', 'done'].map(s => <option key={s} value={s}>{STATUS_META[s]?.label || s}</option>)}</select>;
+        return <select className={cn(inputCellClasses, 'font-semibold', STATUS_CELL_FG[t.status] ?? 'text-foreground')} value={t.status} onChange={e => onUpdate(t.id, { status: e.target.value as TaskStatus, progress: e.target.value === 'done' ? 100 : t.progress })}>{['backlog', 'in_progress', 'review', 'done'].map(s => <option key={s} value={s}>{STATUS_META[s]?.label || s}</option>)}</select>;
       default: return null;
     }
   }
@@ -233,24 +241,25 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
       `}</style>
       <GridToolbar projectId={projectId} tasks={tasks} grid={grid} members={members} />
       <SectionHeader title="Sheet" subtitle="Every cell is editable — drag column edges to resize, just like a spreadsheet" />
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: COLORS.paper, border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: '6px 10px', width: isMobile ? '100%' : 220 }}>
-          <Search size={13} color={COLORS.gray} />
-          <input placeholder="Find in sheet…" value={query} onChange={e => setQuery(e.target.value)} style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: isMobile ? 14 : 12.5, width: '100%', fontFamily: FF, minHeight: 36 }} />
+      <div className="mb-2 flex justify-end">
+        <div className={cn('flex items-center gap-2 rounded-btn border border-border bg-background px-2.5 py-1.5', isMobile ? 'w-full' : 'w-[220px]')}>
+          <Search size={13} className="text-muted-foreground" />
+          <input placeholder="Find in sheet…" value={query} onChange={e => setQuery(e.target.value)} className={cn('min-h-[36px] w-full border-0 bg-transparent outline-none', isMobile ? 'text-sm' : 'text-[12.5px]')} />
         </div>
       </div>
-      <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: 'auto' }}>
+      <div className="overflow-auto rounded-xl border border-border bg-card">
         {/* border-collapse: separate — collapsed borders belong to the table
             and stop following sticky cells once they start scrolling. */}
-        <table style={{ borderCollapse: 'separate', borderSpacing: 0, width: 'max-content', minWidth: '100%' }}>
+        <table className="w-max min-w-full border-separate border-spacing-0">
           <thead>
-            <tr style={{ background: '#F9FAFB' }}>{[
-              <th key="sel-all" style={{ ...cellStyle, width: 34, textAlign: 'center', position: 'sticky', left: 0, top: 0, zIndex: 3, background: '#F9FAFB' }}><input type="checkbox" style={isMobile ? { width: 18, height: 18 } : undefined} checked={grid.selectedIds.size > 0 && grid.selectedIds.size === filtered.length} onChange={toggleAll} /></th>,
-              <th key="done-hdr" style={{ ...cellStyle, width: 34, textAlign: 'center', position: 'sticky', left: STICKY_LEFT.done, top: 0, zIndex: 3, background: '#F9FAFB' }}><span style={{ fontSize: 11, fontWeight: 700, color: COLORS.gray, fontFamily: FF }}>DONE</span></th>,
-              <th key="grip-hdr" style={{ ...cellStyle, width: 32, position: 'sticky', left: STICKY_LEFT.grip, top: 0, zIndex: 3, background: '#F9FAFB' }} />,
-              <th key="num-hdr" style={{ ...cellStyle, width: 36, fontSize: 11, color: COLORS.gray, fontWeight: 700, textAlign: 'center', position: 'sticky', left: STICKY_LEFT.num, top: 0, zIndex: 3, background: '#F9FAFB' }}>#</th>,
+            <tr className="bg-gray-wash">{[
+              <th key="sel-all" className={cn(CELL_CLASSES, 'w-[34px] sticky left-0 top-0 z-[3] bg-gray-wash text-center')}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} checked={grid.selectedIds.size > 0 && grid.selectedIds.size === filtered.length} onChange={toggleAll} /></th>,
+              <th key="done-hdr" className={cn(CELL_CLASSES, 'w-[34px] sticky left-[34px] top-0 z-[3] bg-gray-wash text-center')}><span className="text-[11px] font-bold text-muted-foreground">DONE</span></th>,
+              <th key="grip-hdr" className={cn(CELL_CLASSES, 'w-8 sticky left-[68px] top-0 z-[3] bg-gray-wash')} />,
+              <th key="num-hdr" className={cn(CELL_CLASSES, 'w-9 sticky left-[100px] top-0 z-[3] bg-gray-wash text-center text-[11px] font-bold text-muted-foreground')}>#</th>,
               ...visibleCols.map(c => (
-                <th key={c.key} style={{ ...cellStyle, width: widthOf(c.key), position: 'sticky', top: 0, zIndex: 2, background: '#F9FAFB', textAlign: 'left', padding: '9px 10px', fontSize: 11, fontWeight: 700, color: COLORS.gray, ...(c.key === 'name' ? { left: STICKY_LEFT.name, zIndex: 3 } : {}) }}>
+                <th key={c.key} className={cn(CELL_CLASSES, 'sticky top-0 bg-gray-wash px-2.5 py-[9px] text-left text-[11px] font-bold text-muted-foreground', c.key === 'name' ? 'left-[136px] z-[3]' : 'z-[2]')} style={{ width: widthOf(c.key) }} // dynamic width from resize state
+                >
                   {c.key === 'duration' ? `Duration (${grid.durationUnit === 'hours' ? 'h' : 'd'})` : c.label}
                   {!isMobile && (
                     <div
@@ -261,7 +270,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
                       onMouseDown={e => startResize(c.key, e)}
                       onTouchStart={e => startResizeTouch(c.key, e)}
                       onKeyDown={e => resizeWithKeyboard(c.key, e)}
-                      style={{ position: 'absolute', top: 0, right: -2, width: 5, height: '100%', cursor: 'col-resize', touchAction: 'none', outlineOffset: -2 }}
+                      className="absolute top-0 -right-0.5 h-full w-[5px] cursor-col-resize touch-none outline-offset-[-2px]"
                     />
                   )}
                 </th>
@@ -272,61 +281,62 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
             {filtered.map((t, idx) => {
               const rowCells: React.ReactNode[] = [];
               if (dragOverIdx === idx && dragIdx !== null && dragIdx !== idx) {
-                rowCells.push(<td key="drop-ind" colSpan={totalCols} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: COLORS.accent, zIndex: 1, pointerEvents: 'none', padding: 0, border: 'none' }} />);
+                rowCells.push(<td key="drop-ind" colSpan={totalCols} className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-0.5 border-0 bg-primary p-0" />);
               }
               rowCells.push(
-                <td key="sel" style={{ ...cellStyle, textAlign: 'center', ...stickyCell(0, grid.selectedIds.has(t.id)) }}><input type="checkbox" style={isMobile ? { width: 18, height: 18 } : undefined} checked={grid.selectedIds.has(t.id)} onChange={() => toggleSelect(t.id)} /></td>,
-                <td key="done" style={{ ...cellStyle, textAlign: 'center', width: 34, ...stickyCell(STICKY_LEFT.done, grid.selectedIds.has(t.id)) }}><TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={isMobile ? 20 : 16} /></td>,
-                <td key="grip" style={{ ...cellStyle, textAlign: 'center', width: 32, ...stickyCell(STICKY_LEFT.grip, grid.selectedIds.has(t.id)) }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', flexDirection: 'column' }}>
-                    <span className="fd-grip-handle" style={{ display: 'inline-flex', alignItems: 'center' }}><GripVertical size={14} color={COLORS.gray} /></span>
+                <td key="sel" className={cn(CELL_CLASSES, 'sticky left-0 z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} checked={grid.selectedIds.has(t.id)} onChange={() => toggleSelect(t.id)} /></td>,
+                <td key="done" className={cn(CELL_CLASSES, 'w-[34px] sticky left-[34px] z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={isMobile ? 20 : 16} /></td>,
+                <td key="grip" className={cn(CELL_CLASSES, 'w-8 sticky left-[68px] z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}>
+                  <span className="inline-flex flex-col items-center">
+                    <span className="fd-grip-handle inline-flex items-center"><GripVertical size={14} className="text-muted-foreground" /></span>
                     {/* Tap/keyboard reorder — HTML5 drag never fires on touch. */}
-                    <span className="fd-move-btns" style={{ display: 'inline-flex', flexDirection: 'column' }}>
-                      <button type="button" aria-label={`Move ${t.name} up`} disabled={idx === 0} onClick={() => moveRow(idx, -1)} style={moveBtnStyle}><ChevronUp size={11} /></button>
-                      <button type="button" aria-label={`Move ${t.name} down`} disabled={idx === filtered.length - 1} onClick={() => moveRow(idx, 1)} style={moveBtnStyle}><ChevronDown size={11} /></button>
+                    <span className="fd-move-btns inline-flex flex-col">
+                      <button type="button" aria-label={`Move ${t.name} up`} disabled={idx === 0} onClick={() => moveRow(idx, -1)} className={MOVE_BTN_CLASSES}><ChevronUp size={11} /></button>
+                      <button type="button" aria-label={`Move ${t.name} down`} disabled={idx === filtered.length - 1} onClick={() => moveRow(idx, 1)} className={MOVE_BTN_CLASSES}><ChevronDown size={11} /></button>
                     </span>
                   </span>
                 </td>,
-                <td key="num" style={{ ...cellStyle, fontSize: 11.5, color: COLORS.gray, textAlign: 'center', ...stickyCell(STICKY_LEFT.num, grid.selectedIds.has(t.id)) }}>{idx + 1}</td>,
+                <td key="num" className={cn(CELL_CLASSES, 'sticky left-[100px] z-[1] text-center text-[11.5px] text-muted-foreground', stickyCellClasses(grid.selectedIds.has(t.id)))}>{idx + 1}</td>,
               );
               for (const c of visibleCols) {
-                rowCells.push(<td key={c.key} style={{ ...cellStyle, width: widthOf(c.key), background: c.key === 'status' ? STATUS_META[t.status]?.bg || 'transparent' : 'transparent', ...(c.key === 'name' ? stickyCell(STICKY_LEFT.name, grid.selectedIds.has(t.id)) : {}) }}>{renderCell(t, c)}</td>);
+                rowCells.push(<td key={c.key} className={cn(CELL_CLASSES, c.key === 'status' ? (STATUS_CELL_BG[t.status] ?? 'bg-transparent') : 'bg-transparent', c.key === 'name' && cn('sticky left-[136px] z-[1]', stickyCellClasses(grid.selectedIds.has(t.id))))} style={{ width: widthOf(c.key) }} // dynamic width from resize state
+                >{renderCell(t, c)}</td>);
               }
               return (
                 <tr
                   key={t.id}
-                  className="fd-row"
                   draggable
                   onDragStart={e => handleDragStart(e, idx)}
                   onDragOver={e => handleDragOver(e, idx)}
                   onDrop={e => handleDrop(e, idx)}
                   onDragEnd={handleDragEnd}
-                  style={{
-                    background: grid.selectedIds.has(t.id) ? COLORS.accentSoft : 'transparent',
-                    opacity: dragIdx === idx ? 0.4 : 1,
-                    position: 'relative',
-                  }}
+                  className={cn(
+                    'fd-row relative',
+                    grid.selectedIds.has(t.id) ? 'bg-accent' : 'bg-transparent',
+                    dragIdx === idx && 'opacity-40',
+                  )}
                 >{rowCells}</tr>
               );
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={totalCols} style={{ padding: 24, textAlign: 'center', color: COLORS.gray, fontSize: 13, fontFamily: FF }}>No rows match your search.</td>
+                <td colSpan={totalCols} className="p-6 text-center text-[13px] text-muted-foreground">No rows match your search.</td>
               </tr>
             )}
             {/* Quick Add Row — hidden when search is active */}
             {!isSearching && (
-              <tr style={{ background: 'transparent' }}>{[
-                <td key="qa-sel" style={{ ...cellStyle, textAlign: 'center', width: 34, position: 'sticky', left: 0, zIndex: 1, background: '#FFFFFF' }} />,
-                <td key="qa-done" style={{ ...cellStyle, textAlign: 'center', width: 34, position: 'sticky', left: STICKY_LEFT.done, zIndex: 1, background: '#FFFFFF' }} />,
-                <td key="qa-grip" style={{ ...cellStyle, textAlign: 'center', width: 32, position: 'sticky', left: STICKY_LEFT.grip, zIndex: 1, background: '#FFFFFF' }}><span style={{ opacity: 0.2, display: 'inline-flex', alignItems: 'center' }}><GripVertical size={14} color={COLORS.gray} /></span></td>,
-                <td key="qa-num" style={{ ...cellStyle, fontSize: 11.5, color: COLORS.gray, textAlign: 'center', fontWeight: 600, position: 'sticky', left: STICKY_LEFT.num, zIndex: 1, background: '#FFFFFF' }}>+</td>,
+              <tr className="bg-transparent">{[
+                <td key="qa-sel" className={cn(CELL_CLASSES, 'sticky left-0 z-[1] bg-card text-center')} />,
+                <td key="qa-done" className={cn(CELL_CLASSES, 'w-[34px] sticky left-[34px] z-[1] bg-card text-center')} />,
+                <td key="qa-grip" className={cn(CELL_CLASSES, 'w-8 sticky left-[68px] z-[1] bg-card text-center')}><span className="inline-flex items-center opacity-20"><GripVertical size={14} className="text-muted-foreground" /></span></td>,
+                <td key="qa-num" className={cn(CELL_CLASSES, 'sticky left-[100px] z-[1] bg-card text-center text-[11.5px] font-semibold text-muted-foreground')}>+</td>,
                 ...visibleCols.map(c => (
-                  <td key={c.key} style={{ ...cellStyle, width: widthOf(c.key), padding: 0, border: `1px solid ${COLORS.line}`, ...(c.key === 'name' ? { position: 'sticky' as const, left: STICKY_LEFT.name, zIndex: 1, background: '#FFFFFF' } : {}) }}>
+                  <td key={c.key} className={cn(CELL_CLASSES, 'bg-card', c.key === 'name' && 'sticky left-[136px] z-[1]')} style={{ width: widthOf(c.key) }} // dynamic width from resize state
+                  >
                     {c.type === 'text' ? (
                       <input
                         ref={quickAddRef}
-                        style={{ ...inputCell, padding: cellPad, fontFamily: FF, fontSize: isMobile ? 14 : 12.5 }}
+                        className={inputCellClasses}
                         placeholder="Type task name and press Enter..."
                         value={quickAddValue}
                         onChange={e => setQuickAddValue(e.target.value)}

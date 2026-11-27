@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { COLORS, type Task, type TimeLog, TODAY, addDays } from '@/features/flowdeck/model';
-import { Avatar, SectionHeader, FF, useProjectMembers } from '../ui';
+import { type Task, type TimeLog, TODAY, addDays } from '@/features/flowdeck/model';
+import { Avatar, SectionHeader, useProjectMembers } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { ChevronDown, ChevronRight, AlertTriangle, Clock } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLogs?: TimeLog[]; projectId?: string | null }) {
   const { isMobile } = useViewport();
@@ -59,60 +60,62 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
       <SectionHeader title="Team Workload" subtitle={`${members.length} members · ${totalCapacity}h weekly capacity`} />
 
       {/* Summary stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(3, 1fr)' : 'repeat(3, 1fr)', gap: isMobile ? 8 : 12, marginBottom: isMobile ? 16 : 20 }}>
-        {[{ label: 'Total Allocated', value: `${totalAllocated}h`, sub: `${Math.round(totalAllocated / totalCapacity * 100)}% of capacity`, color: totalAllocated / totalCapacity > 0.8 ? COLORS.red : COLORS.accent },
-          { label: 'Total Logged', value: `${totalLogged}h`, sub: `${rows.reduce((s, r) => s + (r.count - r.active), 0)} tasks completed`, color: COLORS.teal },
-          { label: 'Active This Week', value: `${rows.reduce((s, r) => s + r.thisWeek, 0)}`, sub: 'tasks in progress now', color: COLORS.purple },
+      <div className={cn('grid grid-cols-3', isMobile ? 'mb-4 gap-2' : 'mb-5 gap-3')}>
+        {[{ label: 'Total Allocated', value: `${totalAllocated}h`, sub: `${Math.round(totalAllocated / totalCapacity * 100)}% of capacity`, color: totalAllocated / totalCapacity > 0.8 ? 'text-red' : 'text-primary' },
+          { label: 'Total Logged', value: `${totalLogged}h`, sub: `${rows.reduce((s, r) => s + (r.count - r.active), 0)} tasks completed`, color: 'text-teal' },
+          { label: 'Active This Week', value: `${rows.reduce((s, r) => s + r.thisWeek, 0)}`, sub: 'tasks in progress now', color: 'text-purple' },
         ].map(stat => (
-          <div key={stat.label} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: isMobile ? 12 : 16 }}>
-            <div style={{ fontSize: isMobile ? 18 : 22, fontWeight: 800, fontFamily: FF, color: stat.color }}>{stat.value}</div>
-            <div style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink, marginTop: 2 }}>{stat.label}</div>
-            <div style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>{stat.sub}</div>
+          <div key={stat.label} className={cn('rounded-xl border border-border bg-card', isMobile ? 'p-3' : 'p-4')}>
+            <div className={cn('font-extrabold', isMobile ? 'text-lg' : 'text-[22px]', stat.color)}>{stat.value}</div>
+            <div className="mt-0.5 text-xs font-semibold text-foreground">{stat.label}</div>
+            <div className="text-[11px] text-muted-foreground">{stat.sub}</div>
           </div>
         ))}
       </div>
 
       {/* Member cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, 1fr)', gap: isMobile ? 10 : 14 }}>
+      <div className={cn('grid', isMobile ? 'grid-cols-1 gap-2.5' : 'grid-cols-2 gap-3.5')}>
         {rows.map(r => {
           const expanded = expandedId === r.id;
           const overAllocated = r.allocation > 100;
-          const barColor = overAllocated ? COLORS.red : r.allocation > 80 ? COLORS.amber : COLORS.green;
+          const barText = overAllocated ? 'text-red' : r.allocation > 80 ? 'text-amber' : 'text-green';
+          const barBg = overAllocated ? 'bg-red' : r.allocation > 80 ? 'bg-amber' : 'bg-green';
 
           return (
-            <div key={r.id} style={{ background: COLORS.card, border: `1px solid ${overAllocated ? COLORS.red : COLORS.line}`, borderRadius: 12, padding: isMobile ? 14 : 16, transition: 'border-color 0.15s' }}>
+            <div key={r.id} className={cn('rounded-xl border bg-card transition-colors duration-150', isMobile ? 'p-3.5' : 'p-4', overAllocated ? 'border-red' : 'border-border')}>
               {/* Header */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div className="flex items-center gap-2.5">
                 <Avatar id={r.id} size={isMobile ? 38 : 42} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, fontSize: isMobile ? 14 : 15, fontFamily: FF, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <div className="min-w-0 flex-1">
+                  <div className={cn('flex items-center gap-1.5 font-bold', isMobile ? 'text-sm' : 'text-[15px]')}>
                     {r.name}
-                    {overAllocated && <AlertTriangle size={14} color={COLORS.red} />}
+                    {overAllocated && <AlertTriangle size={14} className="text-red" />}
                   </div>
-                  <div style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{r.role} · {r.capacity}h/week</div>
+                  <div className="text-xs text-muted-foreground">{r.role} · {r.capacity}h/week</div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: isMobile ? 20 : 22, fontWeight: 800, fontFamily: FF, color: barColor }}>{r.allocation}%</div>
-                  <div style={{ fontSize: 10, color: COLORS.gray, fontFamily: FF }}>allocated</div>
+                <div className="text-right">
+                  <div className={cn('font-extrabold', isMobile ? 'text-[20px]' : 'text-[22px]', barText)}>{r.allocation}%</div>
+                  <div className="text-[10px] text-muted-foreground">allocated</div>
                 </div>
               </div>
 
               {/* Allocation bar */}
-              <div style={{ marginTop: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: COLORS.gray, marginBottom: 5, fontFamily: FF }}>
+              <div className="mt-3">
+                <div className="mb-[5px] flex justify-between text-[11.5px] text-muted-foreground">
                   <span>{r.active} active task{r.active !== 1 ? 's' : ''} · {r.estimatedHours}h estimated</span>
                   <span>{r.loggedHours}h logged</span>
                 </div>
-                <div style={{ height: 8, background: COLORS.lineLight, borderRadius: 4, position: 'relative' }}>
+                <div className="relative h-2 rounded bg-line-soft">
                   {/* Capacity fill (full width = 100%) */}
-                  <div style={{ width: `${Math.min(r.allocation, 100)}%`, height: '100%', borderRadius: 4, background: barColor, transition: 'width 0.3s' }} />
+                  <div className={cn('h-full rounded transition-[width] duration-300', barBg)} style={{ width: `${Math.min(r.allocation, 100)}%` }} // dynamic width from allocation ratio
+                  />
                   {/* Overallocation indicator */}
                   {overAllocated && (
-                    <div style={{ position: 'absolute', left: '100%', top: -2, width: 2, height: 12, background: COLORS.red, borderRadius: 1 }} />
+                    <div className="absolute left-full -top-0.5 h-3 w-0.5 rounded-[1px] bg-red" />
                   )}
                 </div>
                 {overAllocated && (
-                  <div style={{ fontSize: 11, color: COLORS.red, fontFamily: FF, fontWeight: 600, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-red">
                     <AlertTriangle size={11} /> Over-allocated by {r.allocation - 100}%
                   </div>
                 )}
@@ -122,24 +125,24 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
               {r.activeTasks.length > 0 && (
                 <button
                   onClick={() => setExpandedId(expanded ? null : r.id)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 10, border: 'none', background: 'none', cursor: 'pointer', fontSize: 11.5, fontWeight: 600, color: COLORS.teal, fontFamily: FF, padding: '4px 0' }}
+                  className="mt-2.5 flex cursor-pointer items-center gap-1 border-0 bg-transparent px-0 py-1 text-[11.5px] font-semibold text-teal"
                 >
                   {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   {expanded ? 'Hide' : 'Show'} {r.activeTasks.length} task{r.activeTasks.length !== 1 ? 's' : ''}
                 </button>
               )}
               {expanded && (
-                <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 180, overflowY: 'auto' }}>
+                <div className="mt-2 flex max-h-[180px] flex-col gap-1 overflow-y-auto">
                   {r.activeTasks.map(t => {
                     const taskLogs = (timeLogs || []).filter(tl => tl.taskId === t.id);
                     const taskMins = taskLogs.reduce((s, tl) => s + tl.minutes, 0);
                     return (
-                      <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8, background: COLORS.graySoft, fontSize: 12, fontFamily: FF }}>
-                        <div style={{ width: 6, height: 6, borderRadius: '50%', background: COLORS.accent, flexShrink: 0 }} />
-                        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: COLORS.ink, fontWeight: 500 }}>{t.name}</span>
-                        <span style={{ fontSize: 11, color: COLORS.gray, flexShrink: 0 }}>{t.duration * 6}h est.</span>
+                      <div key={t.id} className="flex items-center gap-2 rounded-lg bg-muted px-2 py-1.5 text-xs">
+                        <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                        <span className="min-w-0 flex-1 truncate font-medium text-foreground">{t.name}</span>
+                        <span className="shrink-0 text-[11px] text-muted-foreground">{t.duration * 6}h est.</span>
                         {taskMins > 0 && (
-                          <span style={{ fontSize: 11, color: COLORS.teal, fontWeight: 600, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-teal">
                             <Clock size={10} /> {Math.round(taskMins / 60 * 10) / 10}h
                           </span>
                         )}

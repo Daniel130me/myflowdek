@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import {
   Plus,
   Trash2,
@@ -10,19 +10,18 @@ import {
   ShieldCheck,
   Clock,
   MessageSquare,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
 import {
-  COLORS,
-  FF,
   fmtDate,
   TODAY,
   type ApprovalRequest,
   type Task,
   type Project,
 } from '@/features/flowdeck/model';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { SectionHeader, Avatar, useMemberDirectory } from '../ui';
+import { selectClasses } from '../ui/styles';
+import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
 import { toast } from 'sonner';
 
@@ -44,28 +43,17 @@ interface ApprovalsViewProps {
 type FilterTab = 'pending' | 'approved' | 'rejected';
 
 /* -------------------------------------------------------------------------- */
-/*  Styles                                                                    */
+/*  Styles (migrated from inline style objects to Tailwind utilities)         */
 /* -------------------------------------------------------------------------- */
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  border: `1px solid ${COLORS.line}`,
-  borderRadius: 10,
-  padding: '10px 12px',
-  fontSize: 14,
-  background: COLORS.graySoft,
-  fontFamily: FF,
-  minHeight: 44,
-  boxSizing: 'border-box',
-  outline: 'none',
-  color: COLORS.ink,
-};
+/** Form label — repeated, hoisted per the shared-constants rule. */
+const FORM_LABEL = 'mb-1 block text-xs font-semibold text-muted-foreground';
 
-const selectStyle: React.CSSProperties = {
-  ...inputStyle,
-  cursor: 'pointer',
-  appearance: 'auto',
-};
+/** Standard secondary/primary action buttons (radius 10, min-height 40). */
+const BTN_SECONDARY =
+  'min-h-10 cursor-pointer rounded-btn border border-border bg-card px-4.5 py-2.5 text-[13px] font-semibold text-muted-foreground';
+const BTN_PRIMARY =
+  'min-h-10 cursor-pointer rounded-btn border-0 bg-primary px-4.5 py-2.5 text-[13px] font-semibold text-white';
 
 /* -------------------------------------------------------------------------- */
 /*  Main Component                                                            */
@@ -197,7 +185,7 @@ export function ApprovalsView({
   ];
 
   return (
-    <div style={{ padding: isMobile ? 16 : 24, maxWidth: 960, margin: '0 auto' }}>
+    <div className={cn('mx-auto w-full max-w-[960px]', isMobile ? 'p-4' : 'p-6')}>
       {/* Header */}
       <SectionHeader
         title="Approvals"
@@ -205,15 +193,11 @@ export function ApprovalsView({
         right={
           <button
             onClick={() => setShowRequestForm(f => !f)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              background: showRequestForm ? COLORS.navy : COLORS.accent,
-              color: '#FFFFFF', border: 'none', borderRadius: 10,
-              padding: isMobile ? '8px 14px' : '10px 16px',
-              fontSize: isMobile ? 12.5 : 13, fontWeight: 600,
-              fontFamily: FF, cursor: 'pointer', whiteSpace: 'nowrap',
-              minHeight: 40,
-            }}
+            className={cn(
+              'flex min-h-10 cursor-pointer items-center gap-1.5 rounded-btn border-0 font-semibold whitespace-nowrap text-white',
+              showRequestForm ? 'bg-sidebar' : 'bg-primary',
+              isMobile ? 'px-3.5 py-2 text-xs' : 'px-4 py-2.5 text-[13px]',
+            )}
           >
             {showRequestForm ? <X size={15} /> : <Plus size={15} />}
             {showRequestForm ? 'Cancel' : 'Request Approval'}
@@ -222,52 +206,41 @@ export function ApprovalsView({
       />
 
       {/* Stats bar */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: isMobile ? '1fr 1fr 1fr' : 'repeat(3, 1fr)',
-        gap: isMobile ? 8 : 12,
-        marginBottom: 20,
-      }}>
+      <div className={cn('mb-5 grid grid-cols-3', isMobile ? 'gap-2' : 'gap-3')}>
         {[
-          { label: 'Pending', value: pendingApprovals.length, color: COLORS.amber, bg: COLORS.amberSoft },
-          { label: 'Approved This Week', value: approvedThisWeek, color: COLORS.green, bg: COLORS.greenSoft },
-          { label: 'Rejected This Week', value: rejectedThisWeek, color: COLORS.red, bg: COLORS.redSoft },
+          { label: 'Pending', value: pendingApprovals.length, valueCls: 'text-amber', cardCls: 'border-amber/15 bg-amber-soft' },
+          { label: 'Approved This Week', value: approvedThisWeek, valueCls: 'text-green', cardCls: 'border-green/15 bg-green-soft' },
+          { label: 'Rejected This Week', value: rejectedThisWeek, valueCls: 'text-red', cardCls: 'border-red/15 bg-red-soft' },
         ].map(s => (
-          <div key={s.label} style={{
-            background: s.bg,
-            border: `1px solid ${s.color}22`,
-            borderRadius: 12,
-            padding: isMobile ? '10px 12px' : '14px 16px',
-            textAlign: 'center',
-          }}>
-            <div style={{ fontSize: isMobile ? 20 : 26, fontWeight: 700, color: s.color, fontFamily: FF }}>{s.value}</div>
-            <div style={{ fontSize: isMobile ? 10.5 : 12, color: COLORS.gray, fontWeight: 600, fontFamily: FF, marginTop: 2 }}>{s.label}</div>
+          <div key={s.label} className={cn(
+            'rounded-xl border text-center',
+            s.cardCls,
+            isMobile ? 'px-3 py-2.5' : 'px-4 py-3.5',
+          )}>
+            <div className={cn('font-bold', s.valueCls, isMobile ? 'text-[20px]' : 'text-[26px]')}>{s.value}</div>
+            <div className={cn('mt-0.5 font-semibold text-muted-foreground', isMobile ? 'text-[10.5px]' : 'text-xs')}>{s.label}</div>
           </div>
         ))}
       </div>
 
       {/* Request Approval Form */}
       {showRequestForm && (
-        <div style={{
-          background: COLORS.card,
-          border: `2px solid ${COLORS.accent}`,
-          borderRadius: 14,
-          padding: isMobile ? 14 : 20,
-          marginBottom: 20,
-          boxShadow: '0 2px 8px rgba(254,128,41,0.08)',
-        }}>
-          <div style={{ fontSize: isMobile ? 14 : 15, fontWeight: 700, fontFamily: FF, marginBottom: 14, color: COLORS.ink }}>
+        <div className={cn(
+          'mb-5 rounded-2xl border-2 border-primary bg-card shadow-[0_2px_8px_rgba(254,128,41,0.08)]',
+          isMobile ? 'p-3.5' : 'p-5',
+        )}>
+          <div className={cn('mb-3.5 font-bold text-foreground', isMobile ? 'text-sm' : 'text-[15px]')}>
             New Approval Request
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="flex flex-col gap-3">
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 4, display: 'block' }}>
+              <label className={FORM_LABEL}>
                 Task
               </label>
               <select
                 value={formTaskId}
                 onChange={e => setFormTaskId(e.target.value)}
-                style={selectStyle}
+                className={cn(selectClasses, 'cursor-pointer')}
               >
                 <option value="">Select a task...</option>
                 {tasksForProject.map(t => (
@@ -276,13 +249,13 @@ export function ApprovalsView({
               </select>
             </div>
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 4, display: 'block' }}>
+              <label className={FORM_LABEL}>
                 Approver
               </label>
               <select
                 value={formApproverId}
                 onChange={e => setFormApproverId(e.target.value)}
-                style={selectStyle}
+                className={cn(selectClasses, 'cursor-pointer')}
               >
                 <option value="">Select an approver...</option>
                 {memberList
@@ -292,26 +265,20 @@ export function ApprovalsView({
                   ))}
               </select>
             </div>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+            <div className="mt-1 flex justify-end gap-2">
               <button
                 onClick={() => { setShowRequestForm(false); setFormTaskId(''); setFormApproverId(''); }}
-                style={{
-                  border: `1px solid ${COLORS.line}`, background: '#FFFFFF', borderRadius: 10,
-                  padding: '10px 18px', fontSize: 13, fontWeight: 600, fontFamily: FF,
-                  cursor: 'pointer', color: COLORS.gray, minHeight: 40,
-                }}
+                className={BTN_SECONDARY}
               >
                 Cancel
               </button>
               <button
                 onClick={handleRequest}
                 disabled={!formTaskId || !formApproverId}
-                style={{
-                  background: COLORS.accent, color: '#FFFFFF', border: 'none', borderRadius: 10,
-                  padding: '10px 18px', fontSize: 13, fontWeight: 600, fontFamily: FF,
-                  cursor: formTaskId && formApproverId ? 'pointer' : 'not-allowed',
-                  opacity: formTaskId && formApproverId ? 1 : 0.5, minHeight: 40,
-                }}
+                className={cn(
+                  BTN_PRIMARY,
+                  formTaskId && formApproverId ? 'cursor-pointer' : 'cursor-not-allowed opacity-50',
+                )}
               >
                 Submit Request
               </button>
@@ -321,33 +288,22 @@ export function ApprovalsView({
       )}
 
       {/* Filter tabs */}
-      <div style={{
-        display: 'flex', gap: 4, marginBottom: 20,
-        borderBottom: `1px solid ${COLORS.line}`, paddingBottom: 0,
-      }}>
+      <div className="mb-5 flex gap-1 border-b border-border">
         {tabs.map(tab => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            style={{
-              background: 'none', border: 'none',
-              borderBottom: activeTab === tab.key ? `2px solid ${COLORS.accent}` : '2px solid transparent',
-              color: activeTab === tab.key ? COLORS.ink : COLORS.gray,
-              fontSize: isMobile ? 12.5 : 14,
-              fontWeight: activeTab === tab.key ? 700 : 500,
-              fontFamily: FF, padding: '8px 16px', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', gap: 6,
-              transition: 'border-color 0.2s, color 0.2s',
-            }}
+            className={cn(
+              'flex cursor-pointer items-center gap-1.5 border-0 border-b-2 bg-transparent px-4 py-2 transition-colors duration-200',
+              isMobile ? 'text-xs' : 'text-sm',
+              activeTab === tab.key ? 'border-primary font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground',
+            )}
           >
             {tab.label}
-            <span style={{
-              fontSize: 10.5, fontWeight: 700,
-              background: activeTab === tab.key ? COLORS.accentSoft : COLORS.graySoft,
-              color: activeTab === tab.key ? COLORS.accent : COLORS.gray,
-              borderRadius: 8, padding: '1px 7px',
-              fontFamily: FF,
-            }}>
+            <span className={cn(
+              'rounded-lg px-[7px] py-px text-[10.5px] font-bold',
+              activeTab === tab.key ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground',
+            )}>
               {tab.count}
             </span>
           </button>
@@ -356,27 +312,21 @@ export function ApprovalsView({
 
       {/* Approval Cards */}
       {filteredApprovals.length === 0 ? (
-        <div style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          padding: isMobile ? 40 : 60, textAlign: 'center',
-        }}>
-          <div style={{
-            width: 56, height: 56, borderRadius: '50%', background: COLORS.graySoft,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16,
-          }}>
-            <ShieldCheck size={26} color={COLORS.grayLight} />
+        <div className={cn('flex flex-col items-center justify-center text-center', isMobile ? 'p-10' : 'p-15')}>
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+            <ShieldCheck size={26} className="text-ink-faint" />
           </div>
-          <div style={{ fontSize: isMobile ? 15 : 17, fontWeight: 700, fontFamily: FF, color: COLORS.ink, marginBottom: 6 }}>
+          <div className={cn('mb-1.5 font-bold text-foreground', isMobile ? 'text-[15px]' : 'text-[17px]')}>
             No {activeTab === 'pending' ? 'pending' : activeTab} approvals
           </div>
-          <div style={{ fontSize: 13, color: COLORS.gray, fontFamily: FF, lineHeight: 1.5, maxWidth: 360 }}>
+          <div className="max-w-[360px] text-[13px] leading-snug text-muted-foreground">
             {activeTab === 'pending'
               ? 'All approval requests have been resolved. Create a new request to get started.'
               : `No ${activeTab} approvals${currentProjectId ? ' in this project' : ''} yet.`}
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="flex flex-col gap-3">
           {filteredApprovals.map(approval => {
             const task = tasks.find(t => t.id === approval.taskId);
             const project = projects[approval.projectId];
@@ -439,96 +389,82 @@ function ApprovalCard({
   };
 
   const statusBadge = approval.status === 'approved'
-    ? { label: 'Approved', color: COLORS.green, bg: COLORS.greenSoft, icon: <CheckCircle2 size={13} /> }
+    ? { label: 'Approved', badgeCls: 'bg-green-soft text-green', icon: <CheckCircle2 size={13} /> }
     : approval.status === 'rejected'
-      ? { label: 'Rejected', color: COLORS.red, bg: COLORS.redSoft, icon: <XCircle size={13} /> }
-      : { label: 'Pending', color: COLORS.amber, bg: COLORS.amberSoft, icon: <Clock size={13} /> };
+      ? { label: 'Rejected', badgeCls: 'bg-red-soft text-red', icon: <XCircle size={13} /> }
+      : { label: 'Pending', badgeCls: 'bg-amber-soft text-amber', icon: <Clock size={13} /> };
 
   return (
-    <div style={{
-      background: COLORS.card,
-      border: `1px solid ${COLORS.line}`,
-      borderRadius: 14,
-      padding: isMobile ? 14 : 18,
-      boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)',
-    }}>
+    <div className={cn('rounded-2xl border border-border bg-card shadow-card', isMobile ? 'p-3.5' : 'p-4.5')}>
       {/* Top row: Task name + status */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: isMobile ? 14 : 15.5, fontWeight: 700, fontFamily: FF, color: COLORS.ink, marginBottom: 4, lineHeight: 1.3 }}>
+      <div className="mb-3 flex items-start justify-between gap-2.5">
+        <div className="min-w-0 flex-1">
+          <div className={cn('mb-1 font-bold leading-tight text-foreground', isMobile ? 'text-sm' : 'text-[15.5px]')}>
             {task?.name || 'Unknown task'}
           </div>
           {project && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <div style={{ width: 8, height: 8, borderRadius: '50%', background: project.color, flexShrink: 0 }} />
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, fontWeight: 500 }}>{project.name}</span>
-              <span style={{ fontSize: 12, color: COLORS.grayLight, fontFamily: FF }}>·</span>
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{fmtDate(approval.requestedAt)}</span>
+            <div className="flex items-center gap-1.5">
+              <div className="h-2 w-2 shrink-0 rounded-full bg-(--data-color)" style={dataColorStyle(project.color)} />
+              <span className="text-xs font-medium text-muted-foreground">{project.name}</span>
+              <span className="text-xs text-ink-faint">·</span>
+              <span className="text-xs text-muted-foreground">{fmtDate(approval.requestedAt)}</span>
             </div>
           )}
         </div>
         {/* Status badge */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 5,
-          background: statusBadge.bg, color: statusBadge.color,
-          borderRadius: 8, padding: '4px 10px',
-          fontSize: 11.5, fontWeight: 700, fontFamily: FF, flexShrink: 0,
-          whiteSpace: 'nowrap',
-        }}>
+        <div className={cn(
+          'flex shrink-0 items-center gap-[5px] whitespace-nowrap rounded-lg px-2.5 py-1 text-[11.5px] font-bold',
+          statusBadge.badgeCls,
+        )}>
           {statusBadge.icon}
           {statusBadge.label}
         </div>
       </div>
 
       {/* People row */}
-      <div style={{
-        display: 'flex', flexDirection: isMobile ? 'column' : 'row',
-        alignItems: isMobile ? 'flex-start' : 'center',
-        gap: isMobile ? 10 : 16, marginBottom: 14,
-      }}>
+      <div className={cn(
+        'mb-3.5 flex',
+        isMobile ? 'flex-col items-start gap-2.5' : 'flex-row items-center gap-4',
+      )}>
         {/* Requester */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="flex items-center gap-2">
           {requester && <Avatar id={requester.id} size={28} />}
           <div>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: COLORS.ink, fontFamily: FF, lineHeight: 1.3 }}>
+            <div className="text-xs font-semibold leading-tight text-foreground">
               {requester?.name || 'Unknown'}
             </div>
-            <div style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>Requester</div>
+            <div className="text-[11px] text-muted-foreground">Requester</div>
           </div>
         </div>
 
         {/* Arrow */}
-        <div style={{ color: COLORS.grayLight, flexShrink: 0 }}>
-          <ChevronRight size={16} style={{ transform: isMobile ? 'rotate(90deg)' : 'none' }} />
+        <div className="shrink-0 text-ink-faint">
+          <ChevronRight size={16} className={isMobile ? 'rotate-90' : undefined} />
         </div>
 
         {/* Approver */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="flex items-center gap-2">
           {approver && <Avatar id={approver.id} size={28} />}
           <div>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: COLORS.ink, fontFamily: FF, lineHeight: 1.3 }}>
+            <div className="text-xs font-semibold leading-tight text-foreground">
               {approver?.name || 'Unknown'}
             </div>
-            <div style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>Approver</div>
+            <div className="text-[11px] text-muted-foreground">Approver</div>
           </div>
         </div>
       </div>
 
       {/* Resolved info */}
       {(approval.status !== 'pending') && (
-        <div style={{ marginBottom: 14 }}>
+        <div className="mb-3.5">
           {approval.resolvedAt && (
-            <div style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, marginBottom: 4 }}>
+            <div className="mb-1 text-xs text-muted-foreground">
               Resolved {fmtDate(approval.resolvedAt)}
             </div>
           )}
           {approval.comment && (
-            <div style={{
-              background: COLORS.graySoft, borderRadius: 10,
-              padding: '8px 12px', fontSize: 13, color: COLORS.ink,
-              fontFamily: FF, lineHeight: 1.5, display: 'flex', gap: 8, alignItems: 'flex-start',
-            }}>
-              <MessageSquare size={14} color={COLORS.gray} style={{ marginTop: 2, flexShrink: 0 }} />
+            <div className="flex items-start gap-2 rounded-btn bg-muted px-3 py-2 text-[13px] leading-snug text-foreground">
+              <MessageSquare size={14} className="mt-0.5 shrink-0 text-muted-foreground" />
               {approval.comment}
             </div>
           )}
@@ -537,18 +473,12 @@ function ApprovalCard({
 
       {/* Actions */}
       {approval.status === 'pending' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="flex flex-col gap-2.5">
           {/* Comment toggle */}
           {canResolve && (
             <button
               onClick={() => setShowComment(c => !c)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                background: 'none', border: `1px dashed ${COLORS.line}`,
-                borderRadius: 10, padding: '6px 12px', cursor: 'pointer',
-                fontSize: 12, color: COLORS.gray, fontFamily: FF, fontWeight: 500,
-                width: 'fit-content', minHeight: 36,
-              }}
+              className="flex min-h-9 w-fit cursor-pointer items-center gap-1.5 rounded-btn border border-dashed border-border px-3 py-1.5 text-xs font-medium text-muted-foreground"
             >
               <MessageSquare size={13} />
               {showComment ? 'Hide comment' : 'Add comment (optional)'}
@@ -560,47 +490,22 @@ function ApprovalCard({
               onChange={e => setComment(e.target.value)}
               placeholder="Add a comment..."
               rows={2}
-              style={{
-                width: '100%',
-                border: `1px solid ${COLORS.line}`,
-                borderRadius: 10,
-                padding: '10px 12px',
-                fontSize: 13,
-                background: COLORS.graySoft,
-                fontFamily: FF,
-                resize: 'vertical',
-                outline: 'none',
-                color: COLORS.ink,
-                minHeight: 60,
-                boxSizing: 'border-box',
-              }}
+              className="min-h-[60px] w-full resize-y rounded-btn border border-border bg-muted px-3 py-2.5 text-[13px] text-foreground outline-none"
             />
           )}
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="flex gap-2">
             {canResolve && (
               <>
                 <button
                   onClick={() => handleAction(true)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 6,
-                    background: COLORS.green, color: '#FFFFFF', border: 'none',
-                    borderRadius: 10, padding: '9px 16px', cursor: 'pointer',
-                    fontSize: 13, fontWeight: 600, fontFamily: FF, minHeight: 40,
-                    flex: 1, justifyContent: 'center',
-                  }}
+                  className="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-btn border-0 bg-green px-4 py-[9px] text-[13px] font-semibold text-white"
                 >
                   <CheckCircle2 size={15} />
                   Approve
                 </button>
                 <button
                   onClick={() => handleAction(false)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 6,
-                    background: COLORS.red, color: '#FFFFFF', border: 'none',
-                    borderRadius: 10, padding: '9px 16px', cursor: 'pointer',
-                    fontSize: 13, fontWeight: 600, fontFamily: FF, minHeight: 40,
-                    flex: 1, justifyContent: 'center',
-                  }}
+                  className="flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-btn border-0 bg-red px-4 py-[9px] text-[13px] font-semibold text-white"
                 >
                   <XCircle size={15} />
                   Reject
@@ -610,28 +515,18 @@ function ApprovalCard({
             <button
               onClick={() => onDelete(approval.id)}
               title="Delete request"
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: COLORS.redSoft, color: COLORS.red, border: 'none',
-                borderRadius: 10, padding: '9px 14px', cursor: 'pointer',
-                minHeight: 40,
-              }}
+              className="flex min-h-10 cursor-pointer items-center justify-center rounded-btn border-0 bg-red-soft px-3.5 py-[9px] text-red"
             >
               <Trash2 size={15} />
             </button>
           </div>
         </div>
       ) : (
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <div className="flex justify-end">
           <button
             onClick={() => onDelete(approval.id)}
             title="Delete request"
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: COLORS.redSoft, color: COLORS.red, border: 'none',
-              borderRadius: 10, padding: '8px 12px', cursor: 'pointer',
-              minHeight: 36,
-            }}
+            className="flex min-h-9 cursor-pointer items-center justify-center rounded-btn border-0 bg-red-soft px-3 py-2 text-red"
           >
             <Trash2 size={14} />
           </button>
@@ -642,9 +537,9 @@ function ApprovalCard({
 }
 
 /* ChevronRight needed but not imported above — use inline SVG */
-function ChevronRight({ size, style }: { size: number; style?: React.CSSProperties }) {
+function ChevronRight({ size, className }: { size: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
       <polyline points="9 18 15 12 9 6" />
     </svg>
   );

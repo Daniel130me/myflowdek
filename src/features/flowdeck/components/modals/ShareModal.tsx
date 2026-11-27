@@ -3,12 +3,13 @@
 import React from 'react';
 import { X, UserPlus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { COLORS, type Project } from '@/features/flowdeck/model';
+import { type Project } from '@/features/flowdeck/model';
 import { useViewport } from '../../hooks/useViewport';
 import { Avatar } from '../ui/Avatar';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
-import { selectStyle, FF } from '../ui/styles';
+import { selectClasses } from '../ui/styles';
+import { cn } from '@/lib/utils';
 import { useOptionalWorkspaceContext } from '@/providers/WorkspaceProvider';
 import {
   apiAddProjectMember,
@@ -143,24 +144,24 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
       label={`Share ${project.name}`}
       variant={isMobile ? 'bottom-sheet' : 'center'}
       zIndex={50}
-      style={isMobile ? undefined : { width: 440, maxHeight: '85vh', padding: '20px 20px 28px', boxShadow: '0 -4px 20px rgba(0,0,0,0.1)' }}
+      className={isMobile ? undefined : 'max-h-[85vh] p-5 pb-7 shadow-[0_-4px_20px_rgba(0,0,0,0.1)]'}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-        <h3 style={{ fontFamily: FF, fontSize: 18, margin: 0 }}>Share {project.name}</h3>
-        <button onClick={onClose} aria-label="Close" style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 4 }}><X size={18} /></button>
+      <div className="mb-4 flex justify-between">
+        <h3 className="m-0 text-lg">Share {project.name}</h3>
+        <button onClick={onClose} aria-label="Close" className="cursor-pointer border-0 bg-transparent p-1"><X size={18} /></button>
       </div>
 
         <Field label="Add people">
           {addable.length === 0 ? (
-            <p style={{ fontSize: 13, color: COLORS.gray, margin: 0, fontFamily: FF }}>
+            <p className="m-0 text-[13px] text-muted-foreground">
               Everyone in the workspace already has access.
             </p>
           ) : (
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="flex gap-2">
               <select
                 value={candidateId}
                 onChange={(e) => setCandidateId(e.target.value)}
-                style={{ ...selectStyle, flex: 1, fontSize: 13, minHeight: 44 }}
+                className={cn(selectClasses, 'flex-1 text-[13px]')}
                 aria-label="Choose a workspace member"
               >
                 <option value="">Choose a person…</option>
@@ -171,7 +172,7 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
               <select
                 value={candidateAccess}
                 onChange={(e) => setCandidateAccess(e.target.value as 'VIEWER' | 'MEMBER')}
-                style={{ ...selectStyle, width: 'auto', fontSize: 13, padding: '8px 10px', minHeight: 44 }}
+                className={cn(selectClasses, 'w-auto px-2.5 py-2 text-[13px]')}
                 aria-label="Access level for the new member"
               >
                 <option value="MEMBER">Edit</option>
@@ -180,7 +181,10 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
               <button
                 onClick={addMember}
                 disabled={!candidateId || busy}
-                style={{ background: !candidateId || busy ? COLORS.line : COLORS.accent, color: '#FFFFFF', border: 'none', borderRadius: 10, padding: '0 14px', fontSize: 13, fontWeight: 700, cursor: !candidateId || busy ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontFamily: FF, whiteSpace: 'nowrap', minHeight: 44 }}
+                className={cn(
+                  'flex min-h-11 items-center gap-1 whitespace-nowrap rounded-btn border-0 px-3.5 text-[13px] font-bold text-white',
+                  !candidateId || busy ? 'cursor-not-allowed bg-border' : 'cursor-pointer bg-primary',
+                )}
               >
                 <UserPlus size={14} /> Add
               </button>
@@ -189,15 +193,15 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
         </Field>
 
         <Field label="People with access">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {loading && <p style={{ fontSize: 13, color: COLORS.gray, margin: 0, fontFamily: FF }}>Loading…</p>}
+          <div className="flex flex-col gap-2">
+            {loading && <p className="m-0 text-[13px] text-muted-foreground">Loading…</p>}
             {!loading && members.length === 0 && (
-              <p style={{ fontSize: 13, color: COLORS.gray, margin: 0, fontFamily: FF }}>No members yet.</p>
+              <p className="m-0 text-[13px] text-muted-foreground">No members yet.</p>
             )}
             {members.map((m) => (
-              <div key={m.user.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
+              <div key={m.user.id} className="flex min-h-11 items-center gap-2">
                 <Avatar id={m.user.id} size={26} />
-                <span style={{ fontSize: 14, flex: 1, fontFamily: FF, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span className="min-w-0 flex-1 truncate text-sm">
                   {m.user.name ?? m.user.email}
                 </span>
                 {ROLES_ABLE_TO_CHANGE.includes(m.role) ? (
@@ -205,7 +209,7 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
                     <select
                       value={m.role}
                       onChange={(e) => changeAccess(m, e.target.value as 'VIEWER' | 'MEMBER')}
-                      style={{ ...selectStyle, width: 'auto', fontSize: 13, padding: '8px 10px' }}
+                      className={cn(selectClasses, 'w-auto px-2.5 py-2 text-[13px]')}
                       aria-label={`Access for ${m.user.name ?? m.user.email}`}
                     >
                       <option value="VIEWER">View</option>
@@ -214,13 +218,13 @@ export function ShareModal({ project, onClose }: { project: Project; onClose: ()
                     <button
                       onClick={() => removeMember(m)}
                       aria-label={`Remove ${m.user.name ?? m.user.email}`}
-                      style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 6, color: COLORS.gray, display: 'flex' }}
+                      className="flex cursor-pointer border-0 bg-transparent p-1.5 text-muted-foreground"
                     >
                       <Trash2 size={15} />
                     </button>
                   </>
                 ) : (
-                  <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, padding: '0 6px' }}>{roleLabel(m.role)}</span>
+                  <span className="px-1.5 text-xs text-muted-foreground">{roleLabel(m.role)}</span>
                 )}
               </div>
             ))}

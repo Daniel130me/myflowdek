@@ -2,13 +2,34 @@
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { COLORS, STATUS_META, TODAY, addDays, FONT_FAMILY as FF } from '@/features/flowdeck/model';
+import { STATUS_META, TODAY, addDays } from '@/features/flowdeck/model';
+import { STATUS_PILL_CLASSES } from '@/features/flowdeck/model/palette';
 import { SectionHeader } from '../ui';
 import { Modal } from '../ui/Modal';
 import { useViewport } from '../../hooks/useViewport';
 import type { Task } from '@/features/flowdeck/model';
+import { cn } from '@/lib/utils';
 
-const iconBtnStyle: React.CSSProperties = { width: 32, height: 32, borderRadius: 10, border: `1px solid ${COLORS.line}`, background: '#F3F4F6', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontFamily: FF, flexShrink: 0 };
+const ICON_BTN_CLASSES = 'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-btn border border-border bg-muted';
+
+/** Static part of the week/day time-grid task pill; the vertical offset is dynamic. */
+const TASK_PILL_CLASSES = 'absolute inset-x-0.5 z-[2] cursor-pointer touch-none truncate rounded px-[5px] py-0.5 text-[10px] font-semibold';
+
+/** Status → dot color, reusing the status text-token backgrounds from globals.css. */
+const STATUS_DOT_CLASSES: Record<string, string> = {
+  backlog: 'bg-status-backlog-fg',
+  in_progress: 'bg-status-progress-fg',
+  review: 'bg-status-review-fg',
+  done: 'bg-status-done-fg',
+};
+
+function statusDotClasses(status: string): string {
+  return STATUS_DOT_CLASSES[status] ?? 'bg-muted-foreground';
+}
+
+function taskPillClasses(status: string): string {
+  return STATUS_PILL_CLASSES[status as keyof typeof STATUS_PILL_CLASSES] ?? 'bg-muted text-foreground';
+}
 
 const DAY_NAMES_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const HOUR_START = 6;
@@ -200,49 +221,19 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
     }
   }
 
-  // View mode toggle button style
+  // View mode toggle button
   function pillBtn(label: string, mode: 'month' | 'week' | 'day') {
     const active = viewMode === mode;
     return (
       <button
         key={mode}
         onClick={() => setViewMode(mode)}
-        style={{
-          fontSize: 11.5,
-          fontWeight: active ? 700 : 500,
-          padding: '6px 12px',
-          border: '1px solid',
-          borderColor: active ? COLORS.accent : COLORS.line,
-          background: active ? COLORS.accent : '#FFFFFF',
-          color: active ? '#FFFFFF' : COLORS.ink,
-          borderRadius: 8,
-          cursor: 'pointer',
-          fontFamily: FF,
-          whiteSpace: 'nowrap' as const,
-        }}
+        className={cn(
+          'cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-[11.5px]',
+          active ? 'border-primary bg-primary font-bold text-white' : 'border-border bg-card font-medium text-foreground',
+        )}
       >{label}</button>
     );
-  }
-
-  // Task pill styling for week/day views
-  function taskPillStyle(status: string): React.CSSProperties {
-    return {
-      fontSize: 10,
-      padding: '2px 5px',
-      borderRadius: 4,
-      background: STATUS_META[status]?.bg || '#F3F4F6',
-      color: STATUS_META[status]?.color || COLORS.ink,
-      fontWeight: 600,
-      cursor: 'pointer',
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap' as const,
-      position: 'absolute' as const,
-      left: 2,
-      right: 2,
-      zIndex: 2,
-      fontFamily: FF,
-    };
   }
 
   // ---- MONTH VIEW (original) ----
@@ -259,24 +250,11 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
         type="button"
         title={task.name}
         onClick={() => onOpenTask(task.id)}
-        style={{
-          fontSize: isMobile ? 11 : 10.5,
-          lineHeight: 1.2,
-          padding: isMobile ? '2px 5px' : '2px 5px',
-          borderRadius: 9999,
-          cursor: 'pointer',
-          background: STATUS_META[task.status]?.bg || '#F3F4F6',
-          color: STATUS_META[task.status]?.color || COLORS.ink,
-          fontWeight: 600,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          textAlign: 'left',
-          border: 'none',
-          display: 'block',
-          width: '100%',
-          fontFamily: FF,
-        }}
+        className={cn(
+          'block w-full cursor-pointer overflow-hidden rounded-full border-0 text-left font-semibold leading-tight',
+          isMobile ? 'px-[5px] py-0.5 text-[11px]' : 'px-[5px] py-0.5 text-[10.5px]',
+          taskPillClasses(task.status),
+        )}
       >{task.name}</button>
     );
   }
@@ -307,13 +285,13 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
 
   function renderMonthView() {
     return (
-      <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: `1px solid ${COLORS.line}` }}>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="grid grid-cols-7 border-b border-border">
           {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-            <div key={i} style={{ padding: isMobile ? '8px 0' : '10px 0', textAlign: 'center', fontSize: isMobile ? 11 : 11.5, fontWeight: 700, color: COLORS.gray, letterSpacing: 0.8 }}>{d}</div>
+            <div key={i} className={cn('text-center font-bold tracking-[0.8px] text-muted-foreground', isMobile ? 'py-2 text-[11px]' : 'py-2.5 text-[11.5px]')}>{d}</div>
           ))}
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)' }}>
+        <div className="grid grid-cols-7">
           {cells.map((day, i) => {
             const dayTasks = tasksOnDay(day);
             const dateStr = day ? day.toISOString().slice(0, 10) : '';
@@ -321,11 +299,16 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
               <div
                 key={i}
                 onDoubleClick={() => day && onQuickAdd && setAddingOnDate(dateStr)}
-                style={{ minHeight: isMobile ? 52 : 100, borderRight: `1px solid ${COLORS.line}`, borderBottom: `1px solid ${COLORS.line}`, padding: isMobile ? 2 : 6, background: day ? '#FFFFFF' : '#F9FAFB', overflow: 'hidden', cursor: day && onQuickAdd ? 'pointer' : 'default' }}
+                className={cn(
+                  'overflow-hidden border-r border-b border-border',
+                  isMobile ? 'min-h-[52px] p-0.5' : 'min-h-[100px] p-1.5',
+                  day ? 'bg-card' : 'bg-gray-wash',
+                  day && onQuickAdd ? 'cursor-pointer' : 'cursor-default',
+                )}
               >
                 {day && <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 2 }}>
-                    <span style={{ fontSize: isMobile ? 11 : 11.5, fontWeight: isToday(day) ? 700 : 500, color: isToday(day) ? '#FFFFFF' : COLORS.gray, width: isMobile ? 20 : 20, height: isMobile ? 20 : 20, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', background: isToday(day) ? COLORS.accent : 'transparent' }}>{day.getDate()}</span>
+                  <div className="mb-0.5 flex items-center gap-1">
+                    <span className={cn('flex h-5 w-5 items-center justify-center rounded-full', isToday(day) ? 'bg-primary font-bold text-white' : 'bg-transparent font-medium text-muted-foreground', isMobile ? 'text-[11px]' : 'text-[11.5px]')}>{day.getDate()}</span>
                     {dayTasks.length === 0 && onQuickAdd && (
                       // Audit H-25: was a 16px hover-only span (opacity 0) —
                       // invisible and unreachable on touch. Now an always-
@@ -334,9 +317,7 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
                         type="button"
                         aria-label={`Add task on ${day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
                         onClick={() => setAddingOnDate(dateStr)}
-                        style={{ width: isMobile ? 44 : 24, height: isMobile ? 44 : 24, marginLeft: isMobile ? -10 : -4, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: COLORS.grayLight, background: 'transparent', border: 'none', touchAction: 'manipulation' }}
-                        onMouseEnter={e => { e.currentTarget.style.color = COLORS.accent; }}
-                        onMouseLeave={e => { e.currentTarget.style.color = COLORS.grayLight; }}
+                        className={cn('flex cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-ink-faint touch-manipulation hover:text-primary', isMobile ? '-ml-2.5 h-[44px] w-[44px]' : '-ml-1 h-6 w-6')}
                       ><Plus size={isMobile ? 20 : 14} /></button>
                     )}
                   </div>
@@ -350,10 +331,10 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
                         if (e.key === 'Escape') setAddingOnDate(null);
                       }}
                       onBlur={() => setAddingOnDate(null)}
-                      style={{ width: '100%', fontSize: isMobile ? 16 : 10.5, padding: isMobile ? '6px 8px' : '1px 4px', border: `1px solid ${COLORS.accent}`, borderRadius: 4, outline: 'none', fontFamily: FF, color: COLORS.ink, boxSizing: 'border-box' as const }}
+                      className={cn('w-full box-border rounded border border-primary text-foreground outline-none', isMobile ? 'px-2 py-1.5 text-base' : 'px-1 py-px text-[10.5px]')}
                     />
                   ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <div className="flex flex-col gap-0.5">
                       {dayTasks.slice(0, maxChips).map(t => (
                         <MonthTaskChip key={t.id} task={t} />
                       ))}
@@ -366,7 +347,7 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
                           type="button"
                           aria-label={`${dayTasks.length - maxChips} more tasks on ${day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
                           onClick={() => setDetailDate(dateStr)}
-                          style={{ fontSize: isMobile ? 11 : 10, color: COLORS.accent, fontWeight: 700, fontFamily: FF, background: 'none', border: 'none', padding: 0, textAlign: 'left', cursor: 'pointer' }}
+                          className={cn('cursor-pointer border-0 bg-transparent p-0 text-left font-bold text-primary', isMobile ? 'text-[11px]' : 'text-[10px]')}
                         >+{dayTasks.length - maxChips}</button>
                       )}
                     </div>
@@ -408,31 +389,31 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
     return (
       <div
         ref={gridRef}
-        style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: 'hidden', userSelect: 'none' }}
+        className="select-none overflow-hidden rounded-xl border border-border bg-card"
       >
         {/* Header row */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', borderBottom: `1px solid ${COLORS.line}`, height: 36 }}>
+        <div className="grid h-9 grid-cols-7 border-b border-border">
           {days.map((d, i) => {
             const isTodayCol = d.toDateString() === TODAY.toDateString();
             return (
-              <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: isTodayCol ? '#FFFBF5' : '#FFFFFF', borderBottom: isTodayCol ? `2px solid ${COLORS.accent}` : undefined }}>
-                <span style={{ fontSize: 10, fontWeight: 600, color: COLORS.gray, fontFamily: FF, lineHeight: 1.2 }}>{DAY_NAMES_SHORT[i]}</span>
-                <span style={{ fontSize: 14, fontWeight: isTodayCol ? 700 : 500, color: isTodayCol ? COLORS.accent : COLORS.ink, fontFamily: FF, lineHeight: 1.3 }}>{d.getDate()}</span>
+              <div key={i} className={cn('flex flex-col items-center justify-center', isTodayCol ? 'border-b-2 border-b-primary bg-amber-wash' : 'bg-card')}>
+                <span className="text-[10px] leading-tight font-semibold text-muted-foreground">{DAY_NAMES_SHORT[i]}</span>
+                <span className={cn('text-sm leading-tight', isTodayCol ? 'font-bold text-primary' : 'font-medium text-foreground')}>{d.getDate()}</span>
               </div>
             );
           })}
         </div>
         {/* Time grid */}
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="flex flex-col">
           {hours.map(hour => (
-            <div key={hour} style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', height: CELL_HEIGHT, borderBottom: `1px solid ${COLORS.lineLight}` }}>
+            <div key={hour} className="grid h-12 grid-cols-7 border-b border-line-soft">
               {days.map((d, di) => {
                 const isTodayCol = d.toDateString() === TODAY.toDateString();
                 const cellTasks = getTasksForCell(d, hour);
                 return (
-                  <div key={di} style={{ position: 'relative', borderRight: di < 6 ? `1px solid ${COLORS.lineLight}` : undefined, background: isTodayCol ? '#FFFBF5' : '#FFFFFF' }}>
+                  <div key={di} className={cn('relative', di < 6 && 'border-r border-line-soft', isTodayCol ? 'bg-amber-wash' : 'bg-card')}>
                     {di === 0 && (
-                      <span style={{ position: 'absolute', left: -36, top: -8, fontSize: 10, color: COLORS.grayLight, fontFamily: FF, width: 32, textAlign: 'right' }}>
+                      <span className="absolute -left-9 -top-2 w-8 text-right text-[10px] text-ink-faint">
                         {hour === 0 ? '12am' : hour < 12 ? `${hour}am` : hour === 12 ? '12pm' : `${hour - 12}pm`}
                       </span>
                     )}
@@ -442,7 +423,8 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
                         title={t.name}
                         onClick={() => onOpenTask(t.id)}
                         onPointerDown={(e) => handlePillPointerDown(e, t)}
-                        style={{ ...taskPillStyle(t.status), top: 2 + ti * 16, touchAction: 'none' }}
+                        className={cn(TASK_PILL_CLASSES, taskPillClasses(t.status))}
+                        style={{ top: 2 + ti * 16 }} // dynamic stack offset from pill index
                       >{t.name}</div>
                     ))}
                   </div>
@@ -476,37 +458,38 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
     return (
       <div
         ref={gridRef}
-        style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: 'hidden', userSelect: 'none' }}
+        className="select-none overflow-hidden rounded-xl border border-border bg-card"
       >
         {/* Header */}
-        <div style={{ padding: '8px 16px', background: isTodayCol ? '#FFFBF5' : '#FFFFFF', borderBottom: isTodayCol ? `2px solid ${COLORS.accent}` : `1px solid ${COLORS.line}` }}>
-          <span style={{ fontSize: 13.5, fontWeight: 700, fontFamily: FF, color: isTodayCol ? COLORS.accent : COLORS.ink }}>{day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
+        <div className={cn('px-4 py-2', isTodayCol ? 'border-b-2 border-b-primary bg-amber-wash' : 'border-b border-border bg-card')}>
+          <span className={cn('text-[13.5px] font-bold', isTodayCol ? 'text-primary' : 'text-foreground')}>{day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
         </div>
         {/* Time grid */}
-        <div style={{ display: 'flex' }}>
+        <div className="flex">
           {/* Hour labels */}
-          <div style={{ display: 'flex', flexDirection: 'column', width: 52, flexShrink: 0 }}>
+          <div className="flex w-[52px] shrink-0 flex-col">
             {hours.map(hour => (
-              <div key={hour} style={{ height: CELL_HEIGHT, display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', paddingRight: 8, paddingTop: 2 }}>
-                <span style={{ fontSize: 10, color: COLORS.grayLight, fontFamily: FF, marginTop: -7 }}>
+              <div key={hour} className="flex h-12 items-start justify-end pr-2 pt-0.5">
+                <span className="-mt-[7px] text-[10px] text-ink-faint">
                   {hour === 0 ? '12am' : hour < 12 ? `${hour}am` : hour === 12 ? '12pm' : `${hour - 12}pm`}
                 </span>
               </div>
             ))}
           </div>
           {/* Day column */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', borderLeft: `1px solid ${COLORS.lineLight}` }}>
+          <div className="flex flex-1 flex-col border-l border-line-soft">
             {hours.map(hour => {
               const cellTasks = getTasksForHour(hour);
               return (
-                <div key={hour} style={{ position: 'relative', height: CELL_HEIGHT, borderBottom: `1px solid ${COLORS.lineLight}`, background: isTodayCol ? '#FFFBF5' : '#FFFFFF' }}>
+                <div key={hour} className={cn('relative h-12 border-b border-line-soft', isTodayCol ? 'bg-amber-wash' : 'bg-card')}>
                   {cellTasks.map((t, ti) => (
                     <div
                       key={t.id}
                       title={t.name}
                       onClick={() => onOpenTask(t.id)}
                       onPointerDown={(e) => handlePillPointerDown(e, t)}
-                      style={{ ...taskPillStyle(t.status), top: 2 + ti * 16, touchAction: 'none' }}
+                      className={cn(TASK_PILL_CLASSES, taskPillClasses(t.status))}
+                      style={{ top: 2 + ti * 16 }} // dynamic stack offset from pill index
                     >{t.name}</div>
                   ))}
                 </div>
@@ -521,42 +504,27 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
   return (
     <div>
       <SectionHeader title="Calendar" subtitle={viewMode === 'month' ? 'Tasks plotted by their scheduled dates' : viewMode === 'week' ? 'Weekly hourly schedule' : 'Daily hourly schedule'} right={
-        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 4 : 8 }}>
+        <div className={cn('flex items-center', isMobile ? 'gap-1' : 'gap-2')}>
           {pillBtn('Month', 'month')}
           {pillBtn('Week', 'week')}
           {pillBtn('Day', 'day')}
-          <div style={{ width: 1, height: 20, background: COLORS.line, margin: '0 2px' }} />
-          <button onClick={handlePrev} style={iconBtnStyle}><ChevronLeft size={16} /></button>
-          <span style={{ fontSize: isMobile ? 11.5 : 13.5, fontWeight: 700, minWidth: isMobile ? 80 : 160, textAlign: 'center', letterSpacing: -0.3, fontFamily: FF, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis' }}>{getNavLabel()}</span>
-          <button onClick={handleNext} style={iconBtnStyle}><ChevronRight size={16} /></button>
-          <button onClick={handleToday} style={{ ...iconBtnStyle, width: 'auto', padding: '0 12px', fontSize: 12, fontWeight: 600 }}>Today</button>
+          <div className="mx-0.5 h-5 w-px bg-border" />
+          <button onClick={handlePrev} className={ICON_BTN_CLASSES}><ChevronLeft size={16} /></button>
+          <span className={cn('truncate text-center font-bold tracking-[-0.3px] whitespace-nowrap', isMobile ? 'min-w-[80px] text-[11.5px]' : 'min-w-[160px] text-[13.5px]')}>{getNavLabel()}</span>
+          <button onClick={handleNext} className={ICON_BTN_CLASSES}><ChevronRight size={16} /></button>
+          <button onClick={handleToday} className={cn(ICON_BTN_CLASSES, 'w-auto px-3 text-xs font-semibold')}>Today</button>
         </div>
       } />
       {viewMode === 'month' && renderMonthView()}
       {viewMode === 'week' && renderWeekView()}
       {viewMode === 'day' && renderDayView()}
-      {viewMode === 'month' && onQuickAdd && <div style={{ fontSize: 11.5, color: COLORS.gray, fontFamily: FF, marginTop: 8, textAlign: 'center' }}>Double-click a date or click + to create a task</div>}
+      {viewMode === 'month' && onQuickAdd && <div className="mt-2 text-center text-[11.5px] text-muted-foreground">Double-click a date or click + to create a task</div>}
       {/* Ghost drag pill */}
       {dragTask && dragPos && (
-        <div style={{
-          position: 'fixed',
-          left: dragPos.x - 40,
-          top: dragPos.y - 10,
-          pointerEvents: 'none',
-          opacity: 0.8,
-          fontSize: 10,
-          padding: '2px 5px',
-          borderRadius: 4,
-          background: STATUS_META[dragTask.status]?.bg || '#F3F4F6',
-          color: STATUS_META[dragTask.status]?.color || COLORS.ink,
-          fontWeight: 600,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap' as const,
-          fontFamily: FF,
-          zIndex: 9999,
-          boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-        }}>{dragTask.name}</div>
+        <div
+          className={cn('pointer-events-none fixed z-[9999] truncate rounded px-[5px] py-0.5 text-[10px] font-semibold opacity-80 shadow-[0_2px_8px_rgba(0,0,0,0.15)]', taskPillClasses(dragTask.status))}
+          style={{ left: dragPos.x - 40, top: dragPos.y - 10 }} // dynamic drag position
+        >{dragTask.name}</div>
       )}
       {/* Day-detail sheet (audit Table 6.1): lists every task scheduled on a
           month-view date. Opened from the "+N" overflow badge; bottom sheet
@@ -576,27 +544,27 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
           const detailDay = new Date(`${detailDate}T00:00:00`);
           const detailTasks = tasksOnDay(detailDay);
           return (
-            <div style={{ fontFamily: FF, color: COLORS.ink }}>
-              <h2 style={{ fontSize: 16, fontWeight: 700, margin: '4px 0 2px' }}>
+            <div className="text-foreground">
+              <h2 className="mt-1 mb-0.5 text-base font-bold">
                 {detailDay.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
               </h2>
-              <p style={{ fontSize: 12, color: COLORS.gray, margin: '0 0 14px' }}>
+              <p className="mb-3.5 text-xs text-muted-foreground">
                 {detailTasks.length} {detailTasks.length === 1 ? 'task' : 'tasks'} scheduled
               </p>
               {detailTasks.length === 0 ? (
-                <p style={{ fontSize: 13, color: COLORS.gray }}>No tasks on this day.</p>
+                <p className="text-[13px] text-muted-foreground">No tasks on this day.</p>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
+                <div className="mb-2 flex flex-col gap-1.5">
                   {detailTasks.map(t => (
                     <button
                       key={t.id}
                       type="button"
                       onClick={() => { setDetailDate(null); onOpenTask(t.id); }}
-                      style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '10px 12px', border: `1px solid ${COLORS.line}`, borderRadius: 10, background: '#FFFFFF', cursor: 'pointer', fontFamily: FF }}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-btn border border-border bg-card px-3 py-2.5 text-left"
                     >
-                      <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, background: STATUS_META[t.status]?.color || COLORS.gray }} />
-                      <span style={{ flex: 1, fontSize: 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
-                      <span style={{ fontSize: 11.5, color: COLORS.gray, flexShrink: 0 }}>{STATUS_META[t.status]?.label || t.status}</span>
+                      <span aria-hidden="true" className={cn('h-2.5 w-2.5 shrink-0 rounded-full', statusDotClasses(t.status))} />
+                      <span className="flex-1 truncate text-[13.5px] font-semibold">{t.name}</span>
+                      <span className="shrink-0 text-[11.5px] text-muted-foreground">{STATUS_META[t.status]?.label || t.status}</span>
                     </button>
                   ))}
                 </div>

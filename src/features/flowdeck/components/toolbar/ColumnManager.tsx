@@ -2,9 +2,9 @@
 
 import React from 'react';
 import { Plus, X } from 'lucide-react';
-import { COLORS } from '@/features/flowdeck/model';
 import type { CustomColumn } from '@/features/flowdeck/model';
-import { selectStyle, popoverRowStyle, FF } from '../ui/styles';
+import { selectClasses, popoverRowClasses } from '../ui/styles';
+import { cn } from '@/lib/utils';
 
 export function ColumnManager({ projectId, customCols, onAddColumn, onRemoveColumn }: { projectId: string; customCols: CustomColumn[]; onAddColumn: (projectId: string, def: CustomColumn) => void; onRemoveColumn: (projectId: string, key: string) => void }) {
   const [adding, setAdding] = React.useState(false);
@@ -18,29 +18,32 @@ export function ColumnManager({ projectId, customCols, onAddColumn, onRemoveColu
   }
 
   return (
-    <div style={{ width: 220 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.gray, marginBottom: 6, fontFamily: FF }}>CUSTOM COLUMNS</div>
-      {customCols.length === 0 && <div style={{ fontSize: 12, color: COLORS.gray, marginBottom: 8, fontFamily: FF }}>None yet.</div>}
+    <div className="w-[220px]">
+      <div className="mb-1.5 text-[11px] font-bold text-muted-foreground">CUSTOM COLUMNS</div>
+      {customCols.length === 0 && <div className="mb-2 text-xs text-muted-foreground">None yet.</div>}
       {customCols.map(c => (
-        <div key={c.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 2px', fontSize: 12.5, fontFamily: FF }}>
-          <span>{c.label} <span style={{ color: COLORS.gray, fontSize: 11 }}>({c.type})</span></span>
-          <button onClick={() => onRemoveColumn(projectId, c.key)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4 }}><X size={13} /></button>
+        <div key={c.key} className="flex items-center justify-between px-0.5 py-1.5 text-xs">
+          <span>{c.label} <span className="text-[11px] text-muted-foreground">({c.type})</span></span>
+          <button onClick={() => onRemoveColumn(projectId, c.key)} className="cursor-pointer border-0 bg-transparent p-1 text-muted-foreground"><X size={13} /></button>
         </div>
       ))}
-      <div style={{ height: 1, background: COLORS.line, margin: '8px 0' }} />
+      <div className="my-2 h-px bg-border" />
       {!adding ? (
-        <button onClick={() => setAdding(true)} style={{ ...popoverRowStyle, color: COLORS.accent, fontWeight: 700 }}>
+        <button onClick={() => setAdding(true)} className={cn(popoverRowClasses, 'font-bold text-primary')}>
           <Plus size={13} /> Add column
         </button>
       ) : (
         <div>
-          <input autoFocus placeholder="Column name" value={label} onChange={e => setLabel(e.target.value)} style={{ ...selectStyle, marginBottom: 6, fontSize: 13, minHeight: 38 }} />
-          <select value={type} onChange={e => setType(e.target.value as CustomColumn['type'])} style={{ ...selectStyle, marginBottom: 6, fontSize: 13, minHeight: 38 }}>
+          <input autoFocus placeholder="Column name" value={label} onChange={e => setLabel(e.target.value)} className={cn(selectClasses, 'mb-1.5 min-h-[38px] text-[13px]')} />
+          <select value={type} onChange={e => setType(e.target.value as CustomColumn['type'])} className={cn(selectClasses, 'mb-1.5 min-h-[38px] text-[13px]')}>
             <option value="text">Text</option>
             <option value="number">Number</option>
             <option value="date">Date</option>
           </select>
-          <button onClick={submit} disabled={!label.trim()} style={{ width: '100%', background: label.trim() ? COLORS.accent : COLORS.line, color: '#FFFFFF', border: 'none', borderRadius: 10, padding: '8px 0', fontSize: 13, fontWeight: 700, cursor: label.trim() ? 'pointer' : 'not-allowed', fontFamily: FF, minHeight: 40 }}>
+          <button onClick={submit} disabled={!label.trim()} className={cn(
+            'min-h-10 w-full rounded-btn border-0 py-2 text-[13px] font-bold text-white',
+            label.trim() ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border',
+          )}>
             Add
           </button>
         </div>

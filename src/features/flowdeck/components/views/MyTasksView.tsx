@@ -3,13 +3,15 @@
 import React, { useMemo } from 'react';
 import { Calendar, AlertTriangle, Clock, CheckCircle2 } from 'lucide-react';
 import {
-  COLORS, STATUS_META, TODAY,
-  getDueDateStatus, DUE_STATUS, dueDateOffsetLabel,
+  TODAY,
+  getDueDateStatus, dueDateOffsetLabel,
   type Task, type Tag,
 } from '@/features/flowdeck/model';
-import { TaskCheckbox, TagPills, Avatar, SectionHeader, FF, useMemberDirectory } from '../ui';
+import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
+import { TaskCheckbox, TagPills, Avatar, SectionHeader, useMemberDirectory } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import type { MyTaskItem } from '../../hooks/useMyTasks';
+import { cn } from '@/lib/utils';
 
 export interface MyTasksViewProps {
   tasks: MyTaskItem[];
@@ -73,59 +75,55 @@ export function MyTasksView({
   function renderSection(title: string, icon: React.ReactNode, items: MyTaskItem[], _accentColor?: string) {
     if (items.length === 0) return null;
     return (
-      <div style={{ marginBottom: 24 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+      <div className="mb-6">
+        <div className="mb-2.5 flex items-center gap-2">
           {icon}
-          <span style={{ fontSize: 14, fontWeight: 700, fontFamily: FF, color: COLORS.ink }}>{title}</span>
-          <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{items.length}</span>
+          <span className="text-sm font-bold text-foreground">{title}</span>
+          <span className="text-xs text-muted-foreground">{items.length}</span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div className="flex flex-col gap-1.5">
           {items.map(t => {
             const dueStatus = getDueDateStatus(t.dueDate, t.status);
-            const dueMeta = DUE_STATUS[dueStatus];
             // Resolve the assignee via the MemberDirectory (populated by
             // `useProjectMembers` for every opened project). Falls back to
             // undefined when the id is not yet registered.
             const assigneeId = t.assignee || '';
             const member = lookup(assigneeId);
             const projectName = t.project?.name ?? t.projectId ?? '';
-            const projectColor = t.project?.color ?? COLORS.accent;
+            const projectColor = t.project?.color ?? 'var(--primary)';
             return (
               <div
                 key={t.id}
-                style={{
-                  background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12,
-                  padding: isMobile ? '12px 14px' : '10px 14px',
-                  display: 'flex', alignItems: 'center', gap: 12,
-                  cursor: 'pointer', transition: 'box-shadow 0.15s',
-                }}
+                className={cn(
+                  'flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-card transition-shadow duration-150',
+                  isMobile ? 'px-3.5 py-3' : 'px-3.5 py-2.5',
+                )}
                 onClick={() => onOpenTask(t.id, t.projectId)}
               >
                 <TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id, t.projectId); }} size={20} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <span style={{
-                      fontSize: isMobile ? 14 : 13.5, fontWeight: 600, fontFamily: FF,
-                      textDecoration: t.status === 'done' ? 'line-through' : 'none',
-                      color: t.status === 'done' ? COLORS.gray : COLORS.ink,
-                      lineHeight: 1.3,
-                    }}>{t.name}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className={cn(
+                      'font-semibold leading-tight',
+                      isMobile ? 'text-sm' : 'text-[13.5px]',
+                      t.status === 'done' ? 'line-through text-muted-foreground' : 'text-foreground',
+                    )}>{t.name}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4, flexWrap: 'wrap' }}>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
                     {projectName && (
-                      <span style={{ fontSize: 11.5, fontWeight: 600, color: projectColor, fontFamily: FF, background: `${projectColor}18`, padding: '2px 8px', borderRadius: 6 }}>
+                      <span
+                        className="rounded-md bg-(--data-color)/10 px-2 py-0.5 text-[11.5px] font-semibold text-(--data-color)"
+                        style={dataColorStyle(projectColor)} // data-driven project color
+                      >
                         {projectName}
                       </span>
                     )}
                     {t.tags && t.tags.length > 0 && <TagPills tags={t.tags} tagMap={allTagMap} />}
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <div className="flex shrink-0 items-center gap-2">
                   {t.dueDate && dueStatus !== 'none' && (
-                    <span style={{
-                      fontSize: 11, fontWeight: 600, fontFamily: FF, padding: '3px 8px', borderRadius: 9999,
-                      background: dueMeta.bg, color: dueMeta.color, whiteSpace: 'nowrap',
-                    }}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
+                    <span className={cn('whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-semibold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
                   )}
                   {member && <Avatar id={assigneeId} size={24} />}
                 </div>
@@ -146,36 +144,36 @@ export function MyTasksView({
       <SectionHeader title="My Tasks" subtitle={`${totalPending} pending · ${totalDone} completed`} />
 
       {/* Summary bar */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
+      <div className="mb-5 flex flex-wrap gap-2.5">
         {overdue.length > 0 && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: '#FEE2E2', border: '1px solid #FECACA' }}>
-            <AlertTriangle size={15} color="#DC2626" />
-            <span style={{ fontSize: 12.5, fontWeight: 700, fontFamily: FF, color: '#991B1B' }}>{overdue.length} overdue</span>
+          <div className="flex items-center gap-1.5 rounded-btn border border-red-200 bg-red-soft px-3.5 py-2">
+            <AlertTriangle size={15} className="text-red" />
+            <span className="text-[12.5px] font-bold text-red-800">{overdue.length} overdue</span>
           </div>
         )}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: '#FEF3C7', border: '1px solid #FDE68A' }}>
-          <Calendar size={15} color="#D97706" />
-          <span style={{ fontSize: 12.5, fontWeight: 700, fontFamily: FF, color: '#92400E' }}>{dueToday.length} due today</span>
+        <div className="flex items-center gap-1.5 rounded-btn border border-amber-200 bg-amber-soft px-3.5 py-2">
+          <Calendar size={15} className="text-amber" />
+          <span className="text-[12.5px] font-bold text-amber-800">{dueToday.length} due today</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 10, background: '#F3F4F6', border: `1px solid ${COLORS.line}` }}>
-          <Clock size={15} color={COLORS.gray} />
-          <span style={{ fontSize: 12.5, fontWeight: 700, fontFamily: FF, color: COLORS.gray }}>{totalPending} remaining</span>
+        <div className="flex items-center gap-1.5 rounded-btn border border-border bg-muted px-3.5 py-2">
+          <Clock size={15} className="text-muted-foreground" />
+          <span className="text-[12.5px] font-bold text-muted-foreground">{totalPending} remaining</span>
         </div>
       </div>
 
       {myTasks.length === 0 && (
-        <div style={{ textAlign: 'center', padding: 48, color: COLORS.gray, fontFamily: FF }}>
-          <CheckCircle2 size={40} color={COLORS.line} style={{ marginBottom: 12 }} />
-          <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>No tasks assigned to you</div>
-          <div style={{ fontSize: 13 }}>Tasks assigned to you will appear here.</div>
+        <div className="p-12 text-center text-muted-foreground">
+          <CheckCircle2 size={40} className="mb-3 text-border" />
+          <div className="mb-1 text-[15px] font-semibold">No tasks assigned to you</div>
+          <div className="text-[13px]">Tasks assigned to you will appear here.</div>
         </div>
       )}
 
-      {renderSection('Overdue', <AlertTriangle size={16} color="#DC2626" />, overdue, '#DC2626')}
-      {renderSection('Today', <Calendar size={16} color="#D97706" />, dueToday, '#D97706')}
-      {renderSection('Upcoming', <Clock size={16} color="#0891B2" />, upcoming, '#0891B2')}
-      {renderSection('Later', <Clock size={16} color={COLORS.gray} />, later)}
-      {completed.length > 0 && renderSection('Recently completed', <CheckCircle2 size={16} color={COLORS.green} />, completed)}
+      {renderSection('Overdue', <AlertTriangle size={16} className="text-red" />, overdue, '#DC2626')}
+      {renderSection('Today', <Calendar size={16} className="text-amber" />, dueToday, '#D97706')}
+      {renderSection('Upcoming', <Clock size={16} className="text-teal" />, upcoming, '#0891B2')}
+      {renderSection('Later', <Clock size={16} className="text-muted-foreground" />, later)}
+      {completed.length > 0 && renderSection('Recently completed', <CheckCircle2 size={16} className="text-green" />, completed)}
     </div>
   );
 }

@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
-  COLORS, FF, TODAY, TEAM, teamById, CURRENT_USER_ID, MEMBER_CAPACITY,
+  TODAY, TEAM, teamById, MEMBER_CAPACITY,
   type TimesheetEntry, type Task, type Project,
 } from '@/features/flowdeck/model';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { SectionHeader, Avatar } from '../ui';
+import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
 import { toast } from 'sonner';
 import {
@@ -42,16 +44,11 @@ interface TimesheetViewProps {
   onApprove?: (entryIds: string[]) => void | Promise<void>;
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Helpers                                                                    */
-/* -------------------------------------------------------------------------- */
-
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function getWeekDays(date: Date): Date[] {
   const d = new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday start
+  const diff = d.getDate() - d.getDay() + 1;
   const monday = new Date(d.setDate(diff));
   return Array.from({ length: 7 }, (_, i) => {
     const dd = new Date(monday);
@@ -83,6 +80,32 @@ function isToday(d: Date): boolean {
     d.getDate() === TODAY.getDate()
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Styles (migrated from inline style objects to Tailwind utilities)         */
+/* -------------------------------------------------------------------------- */
+
+/** Shared icon-button style for the week nav (was the `btnStyle` object). */
+const NAV_BTN =
+  'flex cursor-pointer items-center justify-center rounded-lg border border-border bg-card px-2 py-1.5 text-foreground transition-colors duration-150';
+
+/** Neutral summary-card surface (radius 12 + hairline shadow). */
+const SUMMARY_CARD =
+  'rounded-xl border border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)]';
+
+const SUMMARY_LABEL_ROW = 'mb-0.5 flex items-center gap-1.5';
+
+/** Sticky table regions — solid bg + inset shadow replaces the cell border,
+ * which border-collapse does not paint on sticky cells. */
+/* Sticky first column: while the 680px grid is panned on a phone, the task
+   name must stay pinned (audit Table 6.1). Solid bg + inset shadow replace
+   the cell border, which border-collapse does not paint on sticky cells. */
+const STICKY_FIRST_HEADER = 'sticky left-0 z-[3] bg-muted shadow-[inset_-1px_0_0_var(--border)]';
+/* Sticky header row: the grid scrolls inside a bounded panel once it outgrows
+   the viewport, so the day labels stay visible (documents.module.css pattern,
+   audit Table 6.1). z-index 2 sits under the corner cell (3) but above rows. */
+const STICKY_THEAD = 'sticky top-0 z-[2] bg-muted';
+const STICKY_FIRST_CELL = 'sticky left-0 z-[1] bg-card shadow-[inset_-1px_0_0_var(--border)]';
 
 /* -------------------------------------------------------------------------- */
 /*  Component                                                                  */
@@ -284,91 +307,72 @@ export function TimesheetView({
   const projectName = currentProjectId ? projects[currentProjectId]?.name : '';
 
   const summaryBar = (
-    <div style={{
-      display: 'flex', gap: isMobile ? 8 : 14, flexWrap: 'wrap', marginBottom: isMobile ? 14 : 18,
-    }}>
-      <div style={{
-        background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12,
-        padding: isMobile ? '10px 14px' : '14px 18px', flex: 1, minWidth: 120,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-          <Clock size={isMobile ? 13 : 15} color={COLORS.accent} />
-          <span style={{ fontSize: isMobile ? 10.5 : 11.5, fontWeight: 600, color: COLORS.gray, fontFamily: FF, textTransform: 'uppercase', letterSpacing: 0.6 }}>Total Hours</span>
+    <div className={cn('flex flex-wrap', isMobile ? 'mb-3.5 gap-2' : 'mb-4.5 gap-3.5')}>
+      <div className={cn(SUMMARY_CARD, 'min-w-[120px] flex-1', isMobile ? 'px-3.5 py-2.5' : 'px-4.5 py-3.5')}>
+        <div className={SUMMARY_LABEL_ROW}>
+          <Clock size={isMobile ? 13 : 15} className="text-primary" />
+          <span className={cn('font-semibold uppercase tracking-[0.6px] text-muted-foreground', isMobile ? 'text-[10.5px]' : 'text-[11.5px]')}>Total Hours</span>
         </div>
-        <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, fontFamily: FF }}>{totalHours}h</div>
+        <div className={cn('font-bold', isMobile ? 'text-[20px]' : 'text-2xl')}>{totalHours}h</div>
       </div>
-      <div style={{
-        background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12,
-        padding: isMobile ? '10px 14px' : '14px 18px', flex: 1, minWidth: 120,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-          <BarChart3 size={isMobile ? 13 : 15} color={COLORS.teal} />
-          <span style={{ fontSize: isMobile ? 10.5 : 11.5, fontWeight: 600, color: COLORS.gray, fontFamily: FF, textTransform: 'uppercase', letterSpacing: 0.6 }}>Capacity</span>
+      <div className={cn(SUMMARY_CARD, 'min-w-[120px] flex-1', isMobile ? 'px-3.5 py-2.5' : 'px-4.5 py-3.5')}>
+        <div className={SUMMARY_LABEL_ROW}>
+          <BarChart3 size={isMobile ? 13 : 15} className="text-teal" />
+          <span className={cn('font-semibold uppercase tracking-[0.6px] text-muted-foreground', isMobile ? 'text-[10.5px]' : 'text-[11.5px]')}>Capacity</span>
         </div>
-        <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, fontFamily: FF }}>{capacity}h</div>
+        <div className={cn('font-bold', isMobile ? 'text-[20px]' : 'text-2xl')}>{capacity}h</div>
       </div>
-      <div style={{
-        background: isOvertime ? COLORS.redSoft : COLORS.greenSoft, border: `1px solid ${isOvertime ? '#FECACA' : '#BBF7D0'}`, borderRadius: 12,
-        padding: isMobile ? '10px 14px' : '14px 18px', flex: 1, minWidth: 120,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-          {isOvertime ? <AlertTriangle size={isMobile ? 13 : 15} color={COLORS.red} /> : <CheckCircle size={isMobile ? 13 : 15} color={COLORS.green} />}
-          <span style={{ fontSize: isMobile ? 10.5 : 11.5, fontWeight: 600, color: isOvertime ? COLORS.red : COLORS.green, fontFamily: FF, textTransform: 'uppercase', letterSpacing: 0.6 }}>Utilization</span>
+      <div className={cn(
+        'min-w-[120px] flex-1 rounded-xl border',
+        isMobile ? 'px-3.5 py-2.5' : 'px-4.5 py-3.5',
+        isOvertime ? 'border-[#FECACA] bg-red-soft' : 'border-[#BBF7D0] bg-green-soft',
+      )}>
+        <div className={SUMMARY_LABEL_ROW}>
+          {isOvertime ? <AlertTriangle size={isMobile ? 13 : 15} className="text-red" /> : <CheckCircle size={isMobile ? 13 : 15} className="text-green" />}
+          <span className={cn('font-semibold uppercase tracking-[0.6px]', isMobile ? 'text-[10.5px]' : 'text-[11.5px]', isOvertime ? 'text-red' : 'text-green')}>Utilization</span>
         </div>
-        <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, fontFamily: FF, color: isOvertime ? COLORS.red : COLORS.green }}>
+        <div className={cn('font-bold', isMobile ? 'text-[20px]' : 'text-2xl', isOvertime ? 'text-red' : 'text-green')}>
           {utilization}%
-          {isOvertime && <span style={{ fontSize: isMobile ? 10 : 11, fontWeight: 600, marginLeft: 6 }}>OVERTIME</span>}
+          {isOvertime && <span className={cn('ml-1.5 font-semibold', isMobile ? 'text-[10px]' : 'text-[11px]')}>OVERTIME</span>}
         </div>
       </div>
     </div>
   );
 
   const weekNav = (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: isMobile ? 6 : 10, marginBottom: isMobile ? 10 : 14,
-    }}>
-      <button onClick={goPrev} style={btnStyle} title="Previous week">
+    <div className={cn('flex items-center', isMobile ? 'mb-2.5 gap-1.5' : 'mb-3.5 gap-2.5')}>
+      <button onClick={goPrev} className={NAV_BTN} title="Previous week">
         <ChevronLeft size={isMobile ? 16 : 18} />
       </button>
-      <div style={{
-        fontSize: isMobile ? 13 : 14, fontWeight: 600, fontFamily: FF, color: COLORS.ink,
-        minWidth: isMobile ? 140 : 200, textAlign: 'center',
-      }}>
+      <div className={cn('text-center font-semibold text-foreground', isMobile ? 'min-w-[140px] text-[13px]' : 'min-w-[200px] text-sm')}>
         {fmtWeekRange(weekDays)}
       </div>
-      <button onClick={goNext} style={btnStyle} title="Next week">
+      <button onClick={goNext} className={NAV_BTN} title="Next week">
         <ChevronRight size={isMobile ? 16 : 18} />
       </button>
-      <button onClick={goToday} style={{
-        ...btnStyle,
-        background: COLORS.accentSoft, color: COLORS.accent, fontSize: isMobile ? 11 : 12,
-        fontWeight: 600, padding: isMobile ? '4px 10px' : '5px 14px', borderRadius: 8,
-      }}>
+      <button onClick={goToday} className={cn(
+        NAV_BTN,
+        'rounded-lg bg-accent font-semibold text-primary',
+        isMobile ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-[5px] text-xs',
+      )}>
         Today
       </button>
     </div>
   );
 
   const memberSelector = (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 6, marginBottom: isMobile ? 10 : 14,
-      flexWrap: 'wrap',
-    }}>
-      <span style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginRight: 2 }}>Member:</span>
+    <div className={cn('mb-2.5 flex flex-wrap items-center gap-1.5', isMobile ? 'mb-2.5' : 'mb-3.5')}>
+      <span className="mr-0.5 text-xs font-semibold text-muted-foreground">Member:</span>
       {TEAM.map(m => (
         <button
           key={m.id}
           onClick={() => setSelectedUserId(m.id)}
-          style={{
-            display: 'flex', alignItems: 'center', gap: 5,
-            padding: '4px 10px', borderRadius: 20, border: 'none', cursor: 'pointer',
-            background: selectedUserId === m.id ? m.color + '18' : COLORS.graySoft,
-            color: selectedUserId === m.id ? m.color : COLORS.gray,
-            fontFamily: FF, fontSize: isMobile ? 11 : 12, fontWeight: 600,
-            transition: 'all 0.15s',
-          }}
+          style={dataColorStyle(m.color)}
+          className={cn(
+            'flex cursor-pointer items-center gap-[5px] rounded-[20px] border-0 px-2.5 py-1 font-semibold transition-colors duration-150',
+            isMobile ? 'text-[11px]' : 'text-xs',
+            selectedUserId === m.id ? 'bg-(--data-color)/10 text-(--data-color)' : 'bg-muted text-muted-foreground',
+          )}
         >
           <Avatar id={m.id} size={18} />
           {m.name.split(' ')[0]}
@@ -384,15 +388,12 @@ export function TimesheetView({
         <SectionHeader title="Timesheet" subtitle={`${member?.name || 'Team member'} \u2022 ${projectName}`} />
         {weekNav}
         {memberSelector}
-        <div style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          padding: '60px 20px', background: COLORS.card, borderRadius: 16, border: `1px solid ${COLORS.line}`,
-        }}>
-          <ClipboardList size={48} color={COLORS.grayLight} style={{ marginBottom: 16 }} />
-          <div style={{ fontSize: 15, fontWeight: 600, fontFamily: FF, color: COLORS.ink, marginBottom: 6 }}>
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-5 py-[60px]">
+          <ClipboardList size={48} className="mb-4 text-ink-faint" />
+          <div className="mb-1.5 text-[15px] font-semibold text-foreground">
             No assigned tasks
           </div>
-          <div style={{ fontSize: 13, fontFamily: FF, color: COLORS.gray, textAlign: 'center' }}>
+          <div className="text-center text-[13px] text-muted-foreground">
             {member?.name} has no tasks assigned in this project. Assign tasks to see the timesheet grid.
           </div>
         </div>
@@ -401,95 +402,49 @@ export function TimesheetView({
   }
 
   /* ---- Desktop Table ---- */
-  const headerCellStyle: React.CSSProperties = {
-    fontSize: isMobile ? 10 : 11.5,
-    fontWeight: 700,
-    color: COLORS.gray,
-    fontFamily: FF,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 0.6,
-    padding: isMobile ? '8px 4px' : '10px 8px',
-    textAlign: 'center' as const,
-    whiteSpace: 'nowrap' as const,
-  };
+  const headerCellCls = cn(
+    'whitespace-nowrap text-center font-bold uppercase tracking-[0.6px] text-muted-foreground',
+    isMobile ? 'px-1 py-2 text-[10px]' : 'px-2 py-2.5 text-[11.5px]',
+  );
 
-  const cellInputStyle = (focused: boolean): React.CSSProperties => ({
-    width: isMobile ? 40 : 52,
-    height: isMobile ? 28 : 32,
-    border: focused ? `2px solid ${COLORS.accent}` : `1px solid ${COLORS.line}`,
-    borderRadius: 6,
-    textAlign: 'center' as const,
-    fontSize: isMobile ? 12 : 13,
-    fontFamily: FF,
-    fontWeight: 600,
-    color: COLORS.ink,
-    background: focused ? COLORS.accentSoft : COLORS.card,
-    outline: 'none',
-    padding: 0,
-    transition: 'border-color 0.15s, background 0.15s',
-  });
-
-  /* Sticky first column: while the 680px grid is panned on a phone, the task
-     name must stay pinned (audit Table 6.1). Solid bg + inset shadow replace
-     the cell border, which border-collapse does not paint on sticky cells. */
-  const stickyFirstHeader: React.CSSProperties = {
-    position: 'sticky', left: 0, zIndex: 3, background: COLORS.graySoft,
-    boxShadow: `inset -1px 0 0 ${COLORS.line}`,
-  };
-  /* Sticky header row: the grid scrolls inside a bounded panel once it outgrows
-     the viewport, so the day labels stay visible (documents.module.css pattern,
-     audit Table 6.1). z-index 2 sits under the corner cell (3) but above rows. */
-  const stickyThead: React.CSSProperties = {
-    position: 'sticky', top: 0, zIndex: 2, background: COLORS.graySoft,
-  };
-  const stickyFirstCell: React.CSSProperties = {
-    position: 'sticky', left: 0, zIndex: 1, background: COLORS.card,
-    boxShadow: `inset -1px 0 0 ${COLORS.line}`,
-  };
+  /* Hour-cell input; the focused variant swaps the border/background pair. */
+  const cellInputCls = (focused: boolean) => cn(
+    'rounded-md p-0 text-center font-semibold text-foreground outline-none transition-colors duration-150',
+    isMobile ? 'h-7 w-10 text-xs' : 'h-8 w-13 text-[13px]',
+    focused ? 'border-2 border-primary bg-accent' : 'border border-border bg-card',
+  );
 
   const desktopTable = (
-    <div style={{
-      background: COLORS.card, borderRadius: 14, border: `1px solid ${COLORS.line}`,
-      boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-      overflow: 'hidden',
-    }}>
-      <div style={{ overflow: 'auto', maxHeight: 'min(600px, 70dvh)' }}>
-        <table style={{ borderCollapse: 'collapse', width: '100%', fontFamily: FF, minWidth: 680 }}>
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+      <div className="max-h-[min(600px,70dvh)] overflow-auto">
+        <table className="w-full min-w-[680px] border-collapse">
           <thead>
-            <tr style={{ background: COLORS.graySoft }}>
-              <th style={{ ...headerCellStyle, ...stickyFirstHeader, ...stickyThead, zIndex: 3, textAlign: 'left', paddingLeft: isMobile ? 12 : 16, width: isMobile ? 120 : 220 }}>Task</th>
+            <tr className="bg-muted">
+              <th className={cn(headerCellCls, STICKY_FIRST_HEADER, 'top-0 text-left', isMobile ? 'w-[120px] pl-3' : 'w-[220px] pl-4')}>Task</th>
               {weekDays.map((d, i) => (
-                <th key={i} style={{
-                  ...headerCellStyle,
-                  ...stickyThead,
-                  color: isToday(d) ? COLORS.accent : COLORS.gray,
-                  position: 'sticky',
-                }}>
+                <th key={i} className={cn(headerCellCls, STICKY_THEAD, 'sticky', isToday(d) && 'text-primary')}>
                   {DAY_LABELS[i]} {d.getDate()}
                   {isToday(d) && (
-                    <span style={{
-                      position: 'absolute', bottom: 2, left: '50%', transform: 'translateX(-50%)',
-                      width: 4, height: 4, borderRadius: '50%', background: COLORS.accent,
-                    }} />
+                    <span className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-primary" />
                   )}
                 </th>
               ))}
-              <th style={{ ...headerCellStyle, ...stickyThead, color: COLORS.ink, fontWeight: 800 }}>Total</th>
+              <th className={cn(headerCellCls, STICKY_THEAD, 'font-extrabold text-foreground')}>Total</th>
             </tr>
           </thead>
           <tbody>
             {userTasks.map((task, rowIdx) => {
               const rowTotal = getRowTotal(task.id);
               return (
-                <tr key={task.id} style={{
-                  borderBottom: rowIdx < userTasks.length - 1 ? `1px solid ${COLORS.lineLight}` : 'none',
-                }}>
-                  <td style={{
-                    ...stickyFirstCell,
-                    padding: isMobile ? '6px 12px' : '8px 16px', fontSize: isMobile ? 12 : 13,
-                    fontWeight: 500, color: COLORS.ink, fontFamily: FF, maxWidth: isMobile ? 120 : 220,
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }} title={task.name}>
+                <tr key={task.id} className={rowIdx < userTasks.length - 1 ? 'border-b border-line-soft' : undefined}>
+                  <td
+                    className={cn(
+                      STICKY_FIRST_CELL,
+                      'max-w-[220px] truncate font-medium text-foreground',
+                      isMobile ? 'max-w-[120px] px-3 py-1.5 text-xs' : 'px-4 py-2 text-[13px]',
+                    )}
+                    title={task.name}
+                  >
                     {task.name}
                   </td>
                   {weekDays.map((d, colIdx) => {
@@ -498,11 +453,8 @@ export function TimesheetView({
                     const note = hasNote(task.id, dk);
                     const cellKey = `${task.id}::${colIdx}`;
                     return (
-                      <td key={colIdx} style={{
-                        padding: isMobile ? '4px 2px' : '6px 4px', textAlign: 'center',
-                        position: 'relative',
-                      }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                      <td key={colIdx} className={cn('relative text-center', isMobile ? 'px-0.5 py-1' : 'px-1 py-1.5')}>
+                        <div className="flex items-center justify-center gap-0.5">
                           <input
                             ref={el => { inputRefs.current[cellKey] = el; }}
                             type="number"
@@ -514,29 +466,26 @@ export function TimesheetView({
                             onChange={e => handleHourChange(task.id, dk, e.target.value)}
                             onFocus={ev => { setFocusedCell(cellKey); ev.target.select(); }}
                             onBlur={() => setFocusedCell(null)}
-                            style={cellInputStyle(focusedCell === cellKey)}
+                            className={cellInputCls(focusedCell === cellKey)}
                           />
                           {note && (
                             <button
                               onClick={() => openNotePopover(task.id, dk)}
                               title={getCellNote(task.id, dk)}
-                              style={{
-                                background: 'none', border: 'none', cursor: 'pointer',
-                                padding: 0, display: 'flex', alignItems: 'center',
-                              }}
+                              className="flex cursor-pointer items-center border-0 bg-transparent p-0"
                             >
-                              <StickyNote size={12} color={COLORS.amber} />
+                              <StickyNote size={12} className="text-amber" />
                             </button>
                           )}
                         </div>
                       </td>
                     );
                   })}
-                  <td style={{
-                    padding: isMobile ? '6px 8px' : '8px 12px', textAlign: 'center',
-                    fontSize: isMobile ? 12 : 13, fontWeight: 700, fontFamily: FF,
-                    color: rowTotal > 0 ? COLORS.ink : COLORS.grayLight,
-                  }}>
+                  <td className={cn(
+                    'text-center font-bold',
+                    isMobile ? 'px-2 py-1.5 text-xs' : 'px-3 py-2 text-[13px]',
+                    rowTotal > 0 ? 'text-foreground' : 'text-ink-faint',
+                  )}>
                     {rowTotal || '\u2014'}
                   </td>
                 </tr>
@@ -544,25 +493,16 @@ export function TimesheetView({
             })}
           </tbody>
           <tfoot>
-            <tr style={{ background: COLORS.graySoft, borderTop: `2px solid ${COLORS.line}` }}>
-              <td style={{
-                ...headerCellStyle, textAlign: 'left', paddingLeft: isMobile ? 12 : 16,
-                fontWeight: 800, color: COLORS.ink, fontSize: isMobile ? 11 : 12,
-              }}>
+            <tr className="border-t-2 border-border bg-muted">
+              <td className={cn(headerCellCls, 'text-left font-extrabold text-foreground', isMobile ? 'pl-3 text-[11px]' : 'pl-4 text-xs')}>
                 Daily Totals
               </td>
               {dailyTotals.map((total, i) => (
-                <td key={i} style={{
-                  ...headerCellStyle, fontWeight: 800, color: total > 0 ? COLORS.ink : COLORS.grayLight,
-                  fontSize: isMobile ? 11 : 12,
-                }}>
+                <td key={i} className={cn(headerCellCls, 'font-extrabold', isMobile ? 'text-[11px]' : 'text-xs', total > 0 ? 'text-foreground' : 'text-ink-faint')}>
                   {total || '\u2014'}
                 </td>
               ))}
-              <td style={{
-                ...headerCellStyle, fontWeight: 800, color: COLORS.accent,
-                fontSize: isMobile ? 11 : 12,
-              }}>
+              <td className={cn(headerCellCls, 'font-extrabold text-primary', isMobile ? 'text-[11px]' : 'text-xs')}>
                 {totalHours || '\u2014'}
               </td>
             </tr>
@@ -574,46 +514,33 @@ export function TimesheetView({
 
   /* ---- Mobile Card List ---- */
   const mobileCards = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div className="flex flex-col gap-2.5">
       {userTasks.map(task => {
         const rowTotal = getRowTotal(task.id);
         return (
-          <div key={task.id} style={{
-            background: COLORS.card, borderRadius: 12, border: `1px solid ${COLORS.line}`,
-            padding: 14, boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-          }}>
-            <div style={{
-              fontSize: 13, fontWeight: 600, fontFamily: FF, color: COLORS.ink,
-              marginBottom: 10, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-            }} title={task.name}>
+          <div key={task.id} className="rounded-xl border border-border bg-card p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+            <div className="mb-2.5 truncate text-[13px] font-semibold text-foreground" title={task.name}>
               {task.name}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div className="flex flex-col gap-1.5">
               {weekDays.map((d, i) => {
                 const dk = weekKeys[i];
                 const hours = getCellHours(task.id, dk);
                 const note = hasNote(task.id, dk);
                 const isTodayCol = isToday(d);
                 return (
-                  <div key={i} style={{
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    padding: '6px 10px', borderRadius: 8,
-                    background: isTodayCol ? COLORS.accentSoft : COLORS.graySoft,
-                  }}>
-                    <span style={{
-                      fontSize: 12, fontWeight: isTodayCol ? 700 : 500, fontFamily: FF,
-                      color: isTodayCol ? COLORS.accent : COLORS.gray,
-                    }}>
+                  <div key={i} className={cn('flex items-center justify-between rounded-lg px-2.5 py-1.5', isTodayCol ? 'bg-accent' : 'bg-muted')}>
+                    <span className={cn('text-xs', isTodayCol ? 'font-bold text-primary' : 'font-medium text-muted-foreground')}>
                       {DAY_LABELS[i]} {d.getDate()}
                     </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div className="flex items-center gap-1.5">
                       {note && (
                         <button
                           onClick={() => openNotePopover(task.id, dk)}
                           title={getCellNote(task.id, dk)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex' }}
+                          className="flex cursor-pointer border-0 bg-transparent p-0"
                         >
-                          <StickyNote size={13} color={COLORS.amber} />
+                          <StickyNote size={13} className="text-amber" />
                         </button>
                       )}
                       <input
@@ -625,23 +552,16 @@ export function TimesheetView({
                         placeholder="\u2014"
                         onChange={e => handleHourChange(task.id, dk, e.target.value)}
                         onFocus={e => e.target.select()}
-                        style={{
-                          width: 48, height: 28, border: `1px solid ${COLORS.line}`,
-                          borderRadius: 6, textAlign: 'center', fontSize: 12, fontFamily: FF,
-                          fontWeight: 600, color: COLORS.ink, background: COLORS.card, outline: 'none',
-                        }}
+                        className="h-7 w-12 rounded-md border border-border bg-card p-0 text-center text-xs font-semibold text-foreground outline-none"
                       />
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div style={{
-              marginTop: 8, paddingTop: 8, borderTop: `1px solid ${COLORS.lineLight}`,
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            }}>
-              <span style={{ fontSize: 11, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>Total</span>
-              <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.ink, fontFamily: FF }}>{rowTotal}h</span>
+            <div className="mt-2 flex items-center justify-between border-t border-line-soft pt-2">
+              <span className="text-[11px] font-semibold text-muted-foreground">Total</span>
+              <span className="text-sm font-bold text-foreground">{rowTotal}h</span>
             </div>
           </div>
         );
@@ -654,17 +574,13 @@ export function TimesheetView({
     <button
       onClick={handleSubmit}
       disabled={allSubmitted}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 6,
-        padding: isMobile ? '8px 14px' : '9px 18px',
-        borderRadius: 10, border: 'none', cursor: allSubmitted ? 'default' : 'pointer',
-        background: allSubmitted ? COLORS.greenSoft : COLORS.accent,
-        color: allSubmitted ? COLORS.green : '#FFFFFF',
-        fontFamily: FF, fontSize: isMobile ? 12 : 13, fontWeight: 600,
-        opacity: allSubmitted ? 0.8 : 1,
-        transition: 'all 0.15s',
-        boxShadow: allSubmitted ? 'none' : '0 2px 8px rgba(254,128,41,0.25)',
-      }}
+      className={cn(
+        'flex items-center gap-1.5 rounded-btn border-0 font-semibold transition-colors duration-150',
+        isMobile ? 'px-3.5 py-2 text-xs' : 'px-4.5 py-[9px] text-[13px]',
+        allSubmitted
+          ? 'cursor-default bg-green-soft text-green opacity-80'
+          : 'cursor-pointer bg-primary text-white shadow-[0_2px_8px_rgba(254,128,41,0.25)]',
+      )}
     >
       {allSubmitted ? (
         <><CheckCircle size={isMobile ? 14 : 16} /> Submitted</>
@@ -681,23 +597,18 @@ export function TimesheetView({
   const approveBtn = (onApprove && hasSubmittedNotApproved) ? (
     <button
       onClick={handleApprove}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 6,
-        padding: isMobile ? '8px 14px' : '9px 18px',
-        borderRadius: 10, border: 'none', cursor: 'pointer',
-        background: COLORS.green,
-        color: '#FFFFFF',
-        fontFamily: FF, fontSize: isMobile ? 12 : 13, fontWeight: 600,
-        transition: 'all 0.15s',
-        boxShadow: '0 2px 8px rgba(22,163,74,0.25)',
-      }}
+      className={cn(
+        'flex items-center gap-1.5 rounded-btn border-0 font-semibold text-white transition-colors duration-150',
+        isMobile ? 'px-3.5 py-2 text-xs' : 'px-4.5 py-[9px] text-[13px]',
+        'cursor-pointer bg-green shadow-[0_2px_8px_rgba(22,163,74,0.25)]',
+      )}
     >
       <CheckCircle size={isMobile ? 14 : 16} /> Approve
     </button>
   ) : null;
 
   const headerActions = (
-    <div style={{ display: 'flex', gap: 8 }}>
+    <div className="flex gap-2">
       {approveBtn}
       {submitBtn}
     </div>
@@ -707,22 +618,18 @@ export function TimesheetView({
   const notePopoverEl = notePopover ? (
     <div
       data-note-popover
-      style={{
-        position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        background: COLORS.card, borderRadius: 14, border: `1px solid ${COLORS.line}`,
-        boxShadow: '0 20px 60px rgba(0,0,0,0.15)', padding: 20, width: 320, zIndex: 100,
-      }}
+      className="fixed left-1/2 top-1/2 z-[100] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-5 shadow-[0_20px_60px_rgba(0,0,0,0.15)]"
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-        <span style={{ fontSize: 14, fontWeight: 700, fontFamily: FF, color: COLORS.ink }}>Add Note</span>
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-sm font-bold text-foreground">Add Note</span>
         <button
           onClick={() => setNotePopover(null)}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, borderRadius: 6, color: COLORS.gray }}
+          className="cursor-pointer rounded-md border-0 bg-transparent p-1 text-muted-foreground"
         >
           <X size={16} />
         </button>
       </div>
-      <div style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, marginBottom: 10 }}>
+      <div className="mb-2.5 text-xs text-muted-foreground">
         {notePopover.dateKey} \u2022 {tasks.find(t => t.id === notePopover.taskId)?.name}
       </div>
       <input
@@ -731,30 +638,18 @@ export function TimesheetView({
         onChange={e => setNoteDraft(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') saveNote(); if (e.key === 'Escape') setNotePopover(null); }}
         placeholder="What did you work on?"
-        style={{
-          width: '100%', padding: '8px 12px', border: `1px solid ${COLORS.line}`,
-          borderRadius: 8, fontSize: 13, fontFamily: FF, color: COLORS.ink,
-          outline: 'none', background: COLORS.graySoft,
-        }}
+        className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-[13px] text-foreground outline-none"
       />
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 }}>
+      <div className="mt-3 flex justify-end gap-2">
         <button
           onClick={() => setNotePopover(null)}
-          style={{
-            padding: '6px 14px', borderRadius: 8, border: `1px solid ${COLORS.line}`,
-            background: COLORS.card, cursor: 'pointer', fontSize: 12, fontFamily: FF,
-            fontWeight: 600, color: COLORS.gray,
-          }}
+          className="cursor-pointer rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-muted-foreground"
         >
           Cancel
         </button>
         <button
           onClick={saveNote}
-          style={{
-            padding: '6px 14px', borderRadius: 8, border: 'none',
-            background: COLORS.accent, cursor: 'pointer', fontSize: 12, fontFamily: FF,
-            fontWeight: 600, color: '#FFFFFF',
-          }}
+          className="cursor-pointer rounded-lg border-0 bg-primary px-3.5 py-1.5 text-xs font-semibold text-white"
         >
           Save
         </button>
@@ -765,9 +660,7 @@ export function TimesheetView({
   const backdrop = notePopover ? (
     <div
       onClick={() => setNotePopover(null)}
-      style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.2)', zIndex: 99,
-      }}
+      className="fixed inset-0 z-[99] bg-black/20"
     />
   ) : null;
 
@@ -787,11 +680,3 @@ export function TimesheetView({
     </div>
   );
 }
-
-/* ---- Shared button style ---- */
-const btnStyle: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', justifyContent: 'center',
-  padding: '6px 8px', borderRadius: 8, border: `1px solid ${COLORS.line}`,
-  background: COLORS.card, cursor: 'pointer', color: COLORS.ink,
-  transition: 'all 0.15s',
-};

@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react';
 import { X, Plus, Trash2, Type, Hash, Calendar, List } from 'lucide-react';
-import { COLORS } from '@/features/flowdeck/model';
 import { useViewport } from '../../hooks/useViewport';
-import { selectStyle, FF } from '../ui/styles';
+import { selectClasses } from '../ui/styles';
+import { cn } from '@/lib/utils';
 import type { CustomColumn } from '@/features/flowdeck/model';
 
 interface CustomFieldsModalProps {
@@ -23,6 +23,11 @@ const TYPE_OPTIONS = [
   { value: 'date' as const, label: 'Date', icon: Calendar, desc: 'Date picker' },
   { value: 'select' as const, label: 'Dropdown', icon: List, desc: 'Pick from options' },
 ];
+
+/* Shared class strings for the mobile/desktop copies below. */
+const SECTION_LABEL = 'text-xs font-semibold uppercase tracking-[0.5px] text-muted-foreground';
+const FIELD_LABEL = 'mb-1 block text-xs font-semibold text-foreground';
+const TYPE_TILE = 'flex cursor-pointer rounded-btn border-[1.5px] px-3 py-2.5 text-left transition-colors duration-150';
 
 export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose }: CustomFieldsModalProps) {
   const { isMobile } = useViewport();
@@ -57,27 +62,27 @@ export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose 
 
   const modalContent = (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h3 style={{ fontFamily: FF, fontSize: isMobile ? 18 : 17, margin: 0, fontWeight: 700 }}>Custom Fields</h3>
-        <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 4 }}><X size={18} /></button>
+      <div className="mb-5 flex items-center justify-between">
+        <h3 className="m-0 text-[17px] font-bold">Custom Fields</h3>
+        <button onClick={onClose} className="cursor-pointer border-0 bg-transparent p-1"><X size={18} /></button>
       </div>
 
       {/* Existing fields */}
       {columns.length > 0 && (
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.gray, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>
+        <div className="mb-5">
+          <div className={cn(SECTION_LABEL, 'mb-2')}>
             Active Fields ({columns.length})
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="flex flex-col gap-2">
             {columns.map(col => {
               const typeInfo = TYPE_OPTIONS.find(t => t.value === col.type);
               const Icon = typeInfo?.icon || Type;
               return (
-                <div key={col.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, border: `1px solid ${COLORS.line}`, background: '#FFFFFF' }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 8, background: COLORS.graySoft, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <Icon size={15} color={COLORS.gray} />
+                <div key={col.key} className="flex items-center gap-3 rounded-btn border border-border bg-card px-3 py-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <Icon size={15} className="text-muted-foreground" />
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="min-w-0 flex-1">
                     {editingKey === col.key ? (
                       <input
                         autoFocus
@@ -85,14 +90,14 @@ export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose 
                         onChange={e => setEditLabel(e.target.value)}
                         onBlur={() => saveEdit(col.key)}
                         onKeyDown={e => { if (e.key === 'Enter') saveEdit(col.key); if (e.key === 'Escape') setEditingKey(null); }}
-                        style={{ fontSize: 13, fontWeight: 600, fontFamily: FF, border: `1.5px solid ${COLORS.accent}`, borderRadius: 6, padding: '4px 8px', outline: 'none', width: '100%' }}
+                        className="w-full rounded-md border-[1.5px] border-primary px-2 py-1 text-[13px] font-semibold outline-none"
                       />
                     ) : (
-                      <div onClick={() => startEdit(col)} style={{ fontSize: 13.5, fontWeight: 600, fontFamily: FF, color: COLORS.ink, cursor: 'pointer' }}>{col.label}</div>
+                      <div onClick={() => startEdit(col)} className="cursor-pointer text-[13.5px] font-semibold text-foreground">{col.label}</div>
                     )}
-                    <div style={{ fontSize: 11.5, color: COLORS.gray, fontFamily: FF, marginTop: 1 }}>{typeInfo?.desc}{col.options ? ` (${col.options.length} options)` : ''}</div>
+                    <div className="mt-px text-[11.5px] text-muted-foreground">{typeInfo?.desc}{col.options ? ` (${col.options.length} options)` : ''}</div>
                   </div>
-                  <button onClick={() => onRemove(col.key)} style={{ width: 32, height: 32, borderRadius: 8, border: 'none', background: COLORS.redSoft, color: COLORS.red, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <button onClick={() => onRemove(col.key)} className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-red-soft text-red">
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -103,32 +108,30 @@ export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose 
       )}
 
       {/* Add new field */}
-      <div style={{ borderTop: `1px solid ${COLORS.line}`, paddingTop: 16 }}>
-        <div style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.gray, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>
+      <div className="border-t border-border pt-4">
+        <div className={cn(SECTION_LABEL, 'mb-2.5')}>
           Add New Field
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="flex flex-col gap-2.5">
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink, display: 'block', marginBottom: 4 }}>Field Name</label>
-            <input value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Budget, Client, Sprint" style={selectStyle} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); }} />
+            <label className={FIELD_LABEL}>Field Name</label>
+            <input value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Budget, Client, Sprint" className={selectClasses} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); }} />
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink, display: 'block', marginBottom: 6 }}>Field Type</label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <label className={cn(FIELD_LABEL, 'mb-1.5')}>Field Type</label>
+            <div className="grid grid-cols-2 gap-2">
               {TYPE_OPTIONS.map(opt => {
                 const Icon = opt.icon;
                 return (
-                  <button key={opt.value} onClick={() => setType(opt.value)} style={{
-                    padding: '10px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left',
-                    border: `1.5px solid ${type === opt.value ? COLORS.accent : COLORS.line}`,
-                    background: type === opt.value ? COLORS.accentSoft : '#FFFFFF',
-                    transition: 'all 0.15s',
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <Icon size={15} color={type === opt.value ? COLORS.accent : COLORS.gray} />
+                  <button key={opt.value} onClick={() => setType(opt.value)} className={cn(
+                    TYPE_TILE,
+                    type === opt.value ? 'border-primary bg-accent' : 'border-border bg-card',
+                  )}>
+                    <div className="flex items-center gap-2">
+                      <Icon size={15} className={type === opt.value ? 'text-primary' : 'text-muted-foreground'} />
                       <div>
-                        <div style={{ fontSize: 12.5, fontWeight: 600, fontFamily: FF, color: type === opt.value ? COLORS.accent : COLORS.ink }}>{opt.label}</div>
-                        <div style={{ fontSize: 10.5, fontFamily: FF, color: COLORS.gray, marginTop: 1 }}>{opt.desc}</div>
+                        <div className={cn('text-xs font-semibold', type === opt.value ? 'text-primary' : 'text-foreground')}>{opt.label}</div>
+                        <div className="mt-px text-[10.5px] text-muted-foreground">{opt.desc}</div>
                       </div>
                     </div>
                   </button>
@@ -138,21 +141,18 @@ export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose 
           </div>
           {type === 'select' && (
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink, display: 'block', marginBottom: 4 }}>Options (comma-separated)</label>
-              <input value={options} onChange={e => setOptions(e.target.value)} placeholder="e.g. Pending, Approved, Rejected" style={selectStyle} />
+              <label className={FIELD_LABEL}>Options (comma-separated)</label>
+              <input value={options} onChange={e => setOptions(e.target.value)} placeholder="e.g. Pending, Approved, Rejected" className={selectClasses} />
             </div>
           )}
           <button
             onClick={handleAdd}
             disabled={!label.trim()}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              width: '100%', padding: '10px 0', borderRadius: 10, border: 'none',
-              background: label.trim() ? COLORS.accent : COLORS.line,
-              color: '#FFFFFF', fontSize: 13, fontWeight: 700, fontFamily: FF,
-              cursor: label.trim() ? 'pointer' : 'not-allowed',
-              transition: 'all 0.15s',
-            }}
+            className={cn(
+              'flex w-full cursor-pointer items-center justify-center gap-2 rounded-btn border-0 py-2.5 text-[13px] font-bold text-white transition-colors duration-150',
+              label.trim() ? 'bg-primary' : 'bg-border',
+              label.trim() ? 'cursor-pointer' : 'cursor-not-allowed',
+            )}
           >
             <Plus size={16} /> Add Field
           </button>
@@ -163,36 +163,36 @@ export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose 
 
   if (isMobile) {
     return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', background: '#FFFFFF' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: `1px solid ${COLORS.line}`, flexShrink: 0 }}>
-          <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.ink, padding: 6, borderRadius: 10, minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={20} /></button>
-          <span style={{ fontSize: 15, fontWeight: 700, fontFamily: FF, flex: 1 }}>Custom Fields</span>
+      <div className="fixed inset-0 z-50 flex flex-col bg-card">
+        <div className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-3">
+          <button onClick={onClose} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-btn border-0 bg-transparent p-1.5 text-foreground"><X size={20} /></button>
+          <span className="flex-1 text-[15px] font-bold">Custom Fields</span>
         </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: 20 }}>
+        <div className="flex-1 overflow-y-auto p-5">
           {/* Same content but without the header/close button */}
           {columns.length > 0 && (
-            <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.gray, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8 }}>
+            <div className="mb-5">
+              <div className={cn(SECTION_LABEL, 'mb-2')}>
                 Active Fields ({columns.length})
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="flex flex-col gap-2">
                 {columns.map(col => {
                   const typeInfo = TYPE_OPTIONS.find(t => t.value === col.type);
                   const Icon = typeInfo?.icon || Type;
                   return (
-                    <div key={col.key} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 10, border: `1px solid ${COLORS.line}`, background: '#FFFFFF' }}>
-                      <div style={{ width: 32, height: 32, borderRadius: 8, background: COLORS.graySoft, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <Icon size={15} color={COLORS.gray} />
+                    <div key={col.key} className="flex items-center gap-3 rounded-btn border border-border bg-card px-3 py-2.5">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+                        <Icon size={15} className="text-muted-foreground" />
                       </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="min-w-0 flex-1">
                         {editingKey === col.key ? (
-                          <input autoFocus value={editLabel} onChange={e => setEditLabel(e.target.value)} onBlur={() => saveEdit(col.key)} onKeyDown={e => { if (e.key === 'Enter') saveEdit(col.key); if (e.key === 'Escape') setEditingKey(null); }} style={{ fontSize: 13, fontWeight: 600, fontFamily: FF, border: `1.5px solid ${COLORS.accent}`, borderRadius: 6, padding: '4px 8px', outline: 'none', width: '100%' }} />
+                          <input autoFocus value={editLabel} onChange={e => setEditLabel(e.target.value)} onBlur={() => saveEdit(col.key)} onKeyDown={e => { if (e.key === 'Enter') saveEdit(col.key); if (e.key === 'Escape') setEditingKey(null); }} className="w-full rounded-md border-[1.5px] border-primary px-2 py-1 text-[13px] font-semibold outline-none" />
                         ) : (
-                          <div onClick={() => startEdit(col)} style={{ fontSize: 14, fontWeight: 600, fontFamily: FF, color: COLORS.ink, cursor: 'pointer' }}>{col.label}</div>
+                          <div onClick={() => startEdit(col)} className="cursor-pointer text-sm font-semibold text-foreground">{col.label}</div>
                         )}
-                        <div style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, marginTop: 1 }}>{typeInfo?.desc}</div>
+                        <div className="mt-px text-xs text-muted-foreground">{typeInfo?.desc}</div>
                       </div>
-                      <button onClick={() => onRemove(col.key)} style={{ width: 36, height: 36, borderRadius: 8, border: 'none', background: COLORS.redSoft, color: COLORS.red, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <button onClick={() => onRemove(col.key)} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-red-soft text-red">
                         <Trash2 size={15} />
                       </button>
                     </div>
@@ -201,23 +201,26 @@ export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose 
               </div>
             </div>
           )}
-          <div style={{ borderTop: `1px solid ${COLORS.line}`, paddingTop: 16 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.gray, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 10 }}>Add New Field</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="border-t border-border pt-4">
+            <div className={cn(SECTION_LABEL, 'mb-2.5')}>Add New Field</div>
+            <div className="flex flex-col gap-2.5">
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink, display: 'block', marginBottom: 4 }}>Field Name</label>
-                <input value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Budget, Client" style={selectStyle} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); }} />
+                <label className={FIELD_LABEL}>Field Name</label>
+                <input value={label} onChange={e => setLabel(e.target.value)} placeholder="e.g. Budget, Client" className={selectClasses} onKeyDown={e => { if (e.key === 'Enter') handleAdd(); }} />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink, display: 'block', marginBottom: 6 }}>Field Type</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <label className={cn(FIELD_LABEL, 'mb-1.5')}>Field Type</label>
+                <div className="grid grid-cols-2 gap-2">
                   {TYPE_OPTIONS.map(opt => {
                     const Icon = opt.icon;
                     return (
-                      <button key={opt.value} onClick={() => setType(opt.value)} style={{ padding: '10px 12px', borderRadius: 10, cursor: 'pointer', textAlign: 'left', border: `1.5px solid ${type === opt.value ? COLORS.accent : COLORS.line}`, background: type === opt.value ? COLORS.accentSoft : '#FFFFFF', transition: 'all 0.15s' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <Icon size={15} color={type === opt.value ? COLORS.accent : COLORS.gray} />
-                          <div><div style={{ fontSize: 13, fontWeight: 600, fontFamily: FF, color: type === opt.value ? COLORS.accent : COLORS.ink }}>{opt.label}</div><div style={{ fontSize: 11, fontFamily: FF, color: COLORS.gray, marginTop: 1 }}>{opt.desc}</div></div>
+                      <button key={opt.value} onClick={() => setType(opt.value)} className={cn(
+                        TYPE_TILE,
+                        type === opt.value ? 'border-primary bg-accent' : 'border-border bg-card',
+                      )}>
+                        <div className="flex items-center gap-2">
+                          <Icon size={15} className={type === opt.value ? 'text-primary' : 'text-muted-foreground'} />
+                          <div><div className={cn('text-[13px] font-semibold', type === opt.value ? 'text-primary' : 'text-foreground')}>{opt.label}</div><div className="mt-px text-[11px] text-muted-foreground">{opt.desc}</div></div>
                         </div>
                       </button>
                     );
@@ -226,11 +229,14 @@ export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose 
               </div>
               {type === 'select' && (
                 <div>
-                  <label style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink, display: 'block', marginBottom: 4 }}>Options (comma-separated)</label>
-                  <input value={options} onChange={e => setOptions(e.target.value)} placeholder="e.g. Pending, Approved" style={selectStyle} />
+                  <label className={FIELD_LABEL}>Options (comma-separated)</label>
+                  <input value={options} onChange={e => setOptions(e.target.value)} placeholder="e.g. Pending, Approved" className={selectClasses} />
                 </div>
               )}
-              <button onClick={handleAdd} disabled={!label.trim()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', padding: '12px 0', borderRadius: 12, border: 'none', background: label.trim() ? COLORS.accent : COLORS.line, color: '#FFFFFF', fontSize: 14, fontWeight: 700, fontFamily: FF, cursor: label.trim() ? 'pointer' : 'not-allowed' }}><Plus size={17} /> Add Field</button>
+              <button onClick={handleAdd} disabled={!label.trim()} className={cn(
+                'flex w-full items-center justify-center gap-2 rounded-xl border-0 py-3 text-sm font-bold text-white',
+                label.trim() ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border',
+              )}><Plus size={17} /> Add Field</button>
             </div>
           </div>
         </div>
@@ -239,9 +245,9 @@ export function CustomFieldsModal({ columns, onAdd, onRemove, onRename, onClose 
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)' }} />
-      <div style={{ position: 'relative', background: '#FFFFFF', borderRadius: 16, padding: 24, width: 'min(460px, 92vw)', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)' }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div onClick={onClose} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
+      <div className="relative max-h-[85vh] w-[min(460px,92vw)] overflow-y-auto rounded-2xl bg-card p-6 shadow-card-lg">
         {modalContent}
       </div>
     </div>

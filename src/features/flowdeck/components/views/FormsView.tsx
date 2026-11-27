@@ -20,8 +20,6 @@ import {
   LayoutList,
 } from 'lucide-react';
 import {
-  COLORS,
-  FF,
   fmtDate,
   type Form,
   type FormField,
@@ -32,6 +30,8 @@ import {
 import { SectionHeader } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -59,71 +59,21 @@ const FIELD_TYPE_OPTIONS: { value: FieldType; label: string }[] = [
 ];
 
 /* -------------------------------------------------------------------------- */
-/*  Shared styles                                                             */
+/*  Shared class strings (were shared inline-style objects)                    */
 /* -------------------------------------------------------------------------- */
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  border: `1px solid ${COLORS.line}`,
-  borderRadius: 10,
-  padding: '10px 12px',
-  fontSize: 14,
-  background: COLORS.paper,
-  fontFamily: FF,
-  minHeight: 44,
-  boxSizing: 'border-box',
-  outline: 'none',
-};
+const INPUT_CLASSES = 'w-full min-h-11 rounded-btn border border-border bg-background px-3 py-2.5 text-sm outline-none';
 
-const selectInputStyle: React.CSSProperties = {
-  ...inputStyle,
-  background: COLORS.graySoft,
-  appearance: 'none' as any,
-  WebkitAppearance: 'none' as any,
-  paddingRight: 36,
-  cursor: 'pointer',
-  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236B7280' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E")`,
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'right 12px center',
-};
+const SELECT_INPUT_CLASSES =
+  INPUT_CLASSES +
+  ' cursor-pointer appearance-none bg-muted bg-none pr-9 ' +
+  'bg-[url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2716%27%20height=%2716%27%20fill=%27%236B7280%27%20viewBox=%270%200%2016%2016%27%3E%3Cpath%20d=%27M4.646%205.646a.5.5%200%200%201%20.708%200L8%208.293l2.646-2.647a.5.5%200%200%201%20.708.708l-3%203a.5.5%200%200%201-.708%200l-3-3a.5.5%200%200%201%200-.708z%27/%3E%3C/svg%3E")] ' +
+  'bg-no-repeat [background-position:right_12px_center]';
 
-const primaryBtnStyle: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  padding: '10px 18px',
-  borderRadius: 10,
-  border: 'none',
-  background: COLORS.accent,
-  color: '#fff',
-  fontSize: 14,
-  fontWeight: 600,
-  cursor: 'pointer',
-  fontFamily: FF,
-};
-
-const secondaryBtnStyle: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  padding: '10px 18px',
-  borderRadius: 10,
-  border: `1px solid ${COLORS.line}`,
-  background: COLORS.card,
-  color: COLORS.ink,
-  fontSize: 14,
-  fontWeight: 500,
-  cursor: 'pointer',
-  fontFamily: FF,
-};
-
-const cardStyle: React.CSSProperties = {
-  background: COLORS.card,
-  borderRadius: 14,
-  border: `1px solid ${COLORS.line}`,
-  padding: 18,
-  marginBottom: 10,
-};
+const PRIMARY_BTN_CLASSES = 'inline-flex cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-[18px] py-2.5 text-sm font-semibold text-white';
+const SECONDARY_BTN_CLASSES = 'inline-flex cursor-pointer items-center gap-1.5 rounded-btn border border-border bg-card px-[18px] py-2.5 text-sm font-medium text-foreground';
+const CARD_BASE = 'rounded-2xl border border-border bg-card p-[18px]';
+const FORM_LABEL = 'mb-[5px] block text-xs font-semibold text-muted-foreground';
 
 /* -------------------------------------------------------------------------- */
 /*  Helpers                                                                   */
@@ -159,52 +109,14 @@ function EmptyState({
 }) {
   const { isMobile } = useViewport();
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: isMobile ? '48px 20px' : '72px 24px',
-        textAlign: 'center',
-      }}
-    >
-      <div
-        style={{
-          width: isMobile ? 56 : 64,
-          height: isMobile ? 56 : 64,
-          borderRadius: '50%',
-          background: COLORS.accentSoft,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: 16,
-          color: COLORS.accent,
-        }}
-      >
+    <div className={cn('flex flex-col items-center justify-center text-center', isMobile ? 'px-5 py-12' : 'px-6 py-[72px]')}>
+      <div className={cn('mb-4 flex items-center justify-center rounded-full bg-accent text-primary', isMobile ? 'h-14 w-14' : 'h-16 w-16')}>
         {icon}
       </div>
-      <div
-        style={{
-          fontSize: isMobile ? 15 : 16,
-          fontWeight: 600,
-          color: COLORS.ink,
-          fontFamily: FF,
-          marginBottom: 6,
-        }}
-      >
+      <div className={cn('mb-1.5 font-semibold text-foreground', isMobile ? 'text-[15px]' : 'text-base')}>
         {title}
       </div>
-      <div
-        style={{
-          fontSize: 13,
-          color: COLORS.gray,
-          fontFamily: FF,
-          maxWidth: 360,
-          lineHeight: 1.5,
-          marginBottom: action ? 20 : 0,
-        }}
-      >
+      <div className={cn('max-w-[360px] text-[13px] leading-snug text-muted-foreground', action ? 'mb-5' : 'mb-0')}>
         {description}
       </div>
       {action}
@@ -227,50 +139,26 @@ function TabBar({
 }) {
   const { isMobile } = useViewport();
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 0,
-        borderBottom: `1px solid ${COLORS.line}`,
-        marginBottom: 20,
-      }}
-    >
+    <div className="mb-5 flex border-b border-border">
       {tabs.map((t) => {
         const isActive = t.id === active;
         return (
           <button
             key={t.id}
             onClick={() => onChange(t.id)}
-            style={{
-              background: 'none',
-              border: 'none',
-              borderBottom: isActive
-                ? `2px solid ${COLORS.accent}`
-                : '2px solid transparent',
-              color: isActive ? COLORS.ink : COLORS.gray,
-              fontWeight: isActive ? 600 : 400,
-              fontSize: isMobile ? 13 : 14,
-              fontFamily: FF,
-              padding: isMobile ? '8px 14px' : '10px 20px',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
+            className={cn(
+              'cursor-pointer whitespace-nowrap border-0 border-b-2 bg-none transition-colors duration-150',
+              isActive ? 'border-primary font-semibold text-foreground' : 'border-transparent font-normal text-muted-foreground',
+              isMobile ? 'px-3.5 py-2 text-[13px]' : 'px-5 py-2.5 text-sm',
+            )}
           >
             {t.label}
             {t.count !== undefined && (
               <span
-                style={{
-                  marginLeft: 6,
-                  fontSize: 11,
-                  background: isActive
-                    ? COLORS.accentSoft
-                    : COLORS.graySoft,
-                  color: isActive ? COLORS.accent : COLORS.gray,
-                  padding: '1px 7px',
-                  borderRadius: 10,
-                  fontWeight: 600,
-                }}
+                className={cn(
+                  'ml-1.5 rounded-btn px-[7px] py-px text-[11px] font-semibold',
+                  isActive ? 'bg-accent text-primary' : 'bg-muted text-muted-foreground',
+                )}
               >
                 {t.count}
               </span>
@@ -308,88 +196,43 @@ function FormCard({
   const { isMobile } = useViewport();
 
   return (
-    <div style={cardStyle}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: isMobile ? 'flex-start' : 'center',
-          justifyContent: 'space-between',
-          gap: 12,
-          flexDirection: isMobile ? 'column' : 'row',
-        }}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              marginBottom: 6,
-              flexWrap: 'wrap',
-            }}
-          >
-            <span
-              style={{
-                fontSize: 15,
-                fontWeight: 600,
-                color: COLORS.ink,
-                fontFamily: FF,
-              }}
-            >
+    <div className={cn(CARD_BASE, 'mb-2.5')}>
+      <div className={cn('flex justify-between gap-3', isMobile ? 'flex-col items-start' : 'items-center')}>
+        <div className="min-w-0 flex-1">
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <span className="text-[15px] font-semibold text-foreground">
               {form.name}
             </span>
             <span
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                fontFamily: FF,
-                padding: '2px 8px',
-                borderRadius: 8,
-                background: form.isActive ? COLORS.greenSoft : COLORS.graySoft,
-                color: form.isActive ? COLORS.green : COLORS.gray,
-              }}
+              className={cn(
+                'rounded-lg px-2 py-0.5 text-[11px] font-semibold',
+                form.isActive ? 'bg-green-soft text-green' : 'bg-muted text-muted-foreground',
+              )}
             >
               {form.isActive ? 'Active' : 'Inactive'}
             </span>
           </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 14,
-              flexWrap: 'wrap',
-              fontSize: 12,
-              color: COLORS.gray,
-              fontFamily: FF,
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <div className="flex flex-wrap items-center gap-3.5 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1">
               <LayoutList size={13} />
               {projectName}
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <span className="inline-flex items-center gap-1">
               <FileText size={13} />
               {form.fields.length} field{form.fields.length !== 1 ? 's' : ''}
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <span className="inline-flex items-center gap-1">
               <Send size={13} />
               {submissionCount} submission{submissionCount !== 1 ? 's' : ''}
             </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <span className="inline-flex items-center gap-1">
               <Calendar size={13} />
               {fmtDate(form.createdAt)}
             </span>
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-            flexShrink: 0,
-          }}
-        >
+        <div className="flex shrink-0 items-center gap-1">
           <ActionButton
             icon={form.isActive ? <EyeOff size={15} /> : <Eye size={15} />}
             title={form.isActive ? 'Deactivate' : 'Activate'}
@@ -399,7 +242,7 @@ function FormCard({
             icon={<Eye size={15} />}
             title="Preview"
             onClick={onPreview}
-            tint={COLORS.teal}
+            tint="var(--teal)"
           />
           <ActionButton
             icon={<Copy size={15} />}
@@ -415,7 +258,7 @@ function FormCard({
             icon={<Trash2 size={15} />}
             title="Delete"
             onClick={onDelete}
-            tint={COLORS.red}
+            tint="var(--red)"
           />
         </div>
       </div>
@@ -438,25 +281,11 @@ function ActionButton({
     <button
       onClick={onClick}
       title={title}
-      style={{
-        background: 'none',
-        border: 'none',
-        cursor: 'pointer',
-        padding: 6,
-        borderRadius: 8,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: tint || COLORS.gray,
-        transition: 'background 0.15s ease',
-      }}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.background =
-          COLORS.graySoft;
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.background = 'none';
-      }}
+      style={tint ? dataColorStyle(tint) : undefined}
+      className={cn(
+        'flex cursor-pointer items-center justify-center rounded-lg border-0 bg-none p-1.5 transition-colors duration-150 hover:bg-muted',
+        tint ? 'text-(--data-color)' : 'text-muted-foreground',
+      )}
     >
       {icon}
     </button>
@@ -606,42 +435,18 @@ function FormBuilder({
   }, [name, projectId, description, fields, initial, onSave]);
 
   return (
-    <div
-      style={{
-        ...cardStyle,
-        border: `2px solid ${COLORS.accent}`,
-        background: COLORS.accentSoft,
-        marginBottom: 20,
-      }}
-    >
-      <div
-        style={{
-          fontSize: isMobile ? 14 : 15,
-          fontWeight: 600,
-          color: COLORS.ink,
-          fontFamily: FF,
-          marginBottom: 16,
-        }}
-      >
+    <div className={cn(CARD_BASE, 'mb-5 border-2 border-primary bg-accent')}>
+      <div className={cn('mb-4 font-semibold text-foreground', isMobile ? 'text-sm' : 'text-[15px]')}>
         {initial ? 'Edit Form' : 'Create New Form'}
       </div>
 
       {/* Form name */}
-      <div style={{ marginBottom: 14 }}>
-        <label
-          style={{
-            display: 'block',
-            fontSize: 12,
-            fontWeight: 600,
-            color: COLORS.gray,
-            fontFamily: FF,
-            marginBottom: 5,
-          }}
-        >
-          Form Name <span style={{ color: COLORS.red }}>*</span>
+      <div className="mb-3.5">
+        <label className={FORM_LABEL}>
+          Form Name <span className="text-red">*</span>
         </label>
         <input
-          style={inputStyle}
+          className={INPUT_CLASSES}
           placeholder="e.g. Feature Request Form"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -649,21 +454,12 @@ function FormBuilder({
       </div>
 
       {/* Project selector */}
-      <div style={{ marginBottom: 14 }}>
-        <label
-          style={{
-            display: 'block',
-            fontSize: 12,
-            fontWeight: 600,
-            color: COLORS.gray,
-            fontFamily: FF,
-            marginBottom: 5,
-          }}
-        >
-          Project <span style={{ color: COLORS.red }}>*</span>
+      <div className="mb-3.5">
+        <label className={FORM_LABEL}>
+          Project <span className="text-red">*</span>
         </label>
         <select
-          style={selectInputStyle}
+          className={SELECT_INPUT_CLASSES}
           value={projectId}
           onChange={(e) => setProjectId(e.target.value)}
         >
@@ -677,25 +473,12 @@ function FormBuilder({
       </div>
 
       {/* Description */}
-      <div style={{ marginBottom: 18 }}>
-        <label
-          style={{
-            display: 'block',
-            fontSize: 12,
-            fontWeight: 600,
-            color: COLORS.gray,
-            fontFamily: FF,
-            marginBottom: 5,
-          }}
-        >
+      <div className="mb-[18px]">
+        <label className={FORM_LABEL}>
           Description (optional)
         </label>
         <textarea
-          style={{
-            ...inputStyle,
-            minHeight: 72,
-            resize: 'vertical' as const,
-          }}
+          className={cn(INPUT_CLASSES, 'min-h-[72px] resize-y')}
           placeholder="Describe the purpose of this form…"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -703,41 +486,14 @@ function FormBuilder({
       </div>
 
       {/* Fields */}
-      <div style={{ marginBottom: 14 }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 10,
-          }}
-        >
-          <span
-            style={{
-              fontSize: 13,
-              fontWeight: 600,
-              color: COLORS.ink,
-              fontFamily: FF,
-            }}
-          >
+      <div className="mb-3.5">
+        <div className="mb-2.5 flex items-center justify-between">
+          <span className="text-[13px] font-semibold text-foreground">
             Fields ({fields.length})
           </span>
           <button
             onClick={addField}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              background: 'none',
-              border: `1px dashed ${COLORS.line}`,
-              borderRadius: 8,
-              padding: '5px 12px',
-              fontSize: 12,
-              fontWeight: 500,
-              color: COLORS.accent,
-              cursor: 'pointer',
-              fontFamily: FF,
-            }}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed border-border bg-none px-3 py-[5px] text-xs font-medium text-primary"
           >
             <Plus size={14} />
             Add Field
@@ -745,18 +501,7 @@ function FormBuilder({
         </div>
 
         {fields.length === 0 && (
-          <div
-            style={{
-              textAlign: 'center',
-              padding: '24px 12px',
-              color: COLORS.gray,
-              fontSize: 13,
-              fontFamily: FF,
-              background: COLORS.card,
-              borderRadius: 10,
-              border: `1px dashed ${COLORS.line}`,
-            }}
-          >
+          <div className="rounded-btn border border-dashed border-border bg-card px-3 py-6 text-center text-[13px] text-muted-foreground">
             No fields yet. Click &quot;Add Field&quot; to get started.
           </div>
         )}
@@ -764,45 +509,19 @@ function FormBuilder({
         {fields.map((field, idx) => (
           <div
             key={field.id}
-            style={{
-              background: COLORS.card,
-              border: `1px solid ${COLORS.line}`,
-              borderRadius: 12,
-              padding: isMobile ? 12 : 14,
-              marginBottom: 10,
-            }}
+            className={cn('mb-2.5 rounded-xl border border-border bg-card', isMobile ? 'p-3' : 'p-3.5')}
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 8,
-              }}
-            >
+            <div className="flex items-start gap-2">
               {/* Drag handle (visual only) */}
-              <div
-                style={{
-                  color: COLORS.grayLight,
-                  cursor: 'default',
-                  paddingTop: 12,
-                  flexShrink: 0,
-                }}
-              >
+              <div className="shrink-0 cursor-default pt-3 text-ink-faint">
                 <GripVertical size={16} />
               </div>
 
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    gap: 8,
-                    marginBottom: 8,
-                    flexDirection: isMobile ? 'column' : 'row',
-                  }}
-                >
-                  <div style={{ flex: 1 }}>
+              <div className="min-w-0 flex-1">
+                <div className={cn('mb-2 flex gap-2', isMobile ? 'flex-col' : 'flex-row')}>
+                  <div className="flex-1">
                     <input
-                      style={inputStyle}
+                      className={INPUT_CLASSES}
                       placeholder="Field label"
                       value={field.label}
                       onChange={(e) =>
@@ -810,9 +529,9 @@ function FormBuilder({
                       }
                     />
                   </div>
-                  <div style={{ width: isMobile ? '100%' : 160, flexShrink: 0 }}>
+                  <div className={cn('shrink-0', isMobile ? 'w-full' : 'w-40')}>
                     <select
-                      style={selectInputStyle}
+                      className={SELECT_INPUT_CLASSES}
                       value={field.type}
                       onChange={(e) =>
                         updateField(idx, {
@@ -831,17 +550,10 @@ function FormBuilder({
 
                 {/* Required checkbox */}
                 <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    fontSize: 12,
-                    color: COLORS.gray,
-                    fontFamily: FF,
-                    cursor: 'pointer',
-                    marginBottom: field.type === 'select' ? 10 : 0,
-                    userSelect: 'none',
-                  }}
+                  className={cn(
+                    'inline-flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground',
+                    field.type === 'select' ? 'mb-2.5' : 'mb-0',
+                  )}
                 >
                   <input
                     type="checkbox"
@@ -849,44 +561,24 @@ function FormBuilder({
                     onChange={(e) =>
                       updateField(idx, { required: e.target.checked })
                     }
-                    style={{
-                      width: 16,
-                      height: 16,
-                      accentColor: COLORS.accent,
-                      cursor: 'pointer',
-                    }}
+                    className="h-4 w-4 cursor-pointer accent-primary"
                   />
                   Required
                 </label>
 
                 {/* Select options */}
                 {field.type === 'select' && (
-                  <div style={{ marginTop: 8 }}>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        color: COLORS.gray,
-                        fontFamily: FF,
-                        marginBottom: 6,
-                        textTransform: 'uppercase',
-                        letterSpacing: 0.5,
-                      }}
-                    >
+                  <div className="mt-2">
+                    <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground">
                       Options
                     </div>
                     {field.options.map((opt, oi) => (
                       <div
                         key={oi}
-                        style={{
-                          display: 'flex',
-                          gap: 6,
-                          marginBottom: 6,
-                          alignItems: 'center',
-                        }}
+                        className="mb-1.5 flex items-center gap-1.5"
                       >
                         <input
-                          style={{ ...inputStyle, flex: 1 }}
+                          className={cn(INPUT_CLASSES, 'flex-1')}
                           value={opt}
                           placeholder={`Option ${oi + 1}`}
                           onChange={(e) =>
@@ -895,16 +587,7 @@ function FormBuilder({
                         />
                         <button
                           onClick={() => removeOption(idx, oi)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: COLORS.grayLight,
-                            padding: 4,
-                            borderRadius: 6,
-                            display: 'flex',
-                            flexShrink: 0,
-                          }}
+                          className="flex shrink-0 cursor-pointer rounded-md border-0 bg-none p-1 text-ink-faint"
                           title="Remove option"
                         >
                           <X size={15} />
@@ -913,19 +596,7 @@ function FormBuilder({
                     ))}
                     <button
                       onClick={() => addOption(idx)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        background: 'none',
-                        border: `1px dashed ${COLORS.line}`,
-                        borderRadius: 8,
-                        padding: '4px 10px',
-                        fontSize: 12,
-                        color: COLORS.accent,
-                        cursor: 'pointer',
-                        fontFamily: FF,
-                      }}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-dashed border-border bg-none px-2.5 py-1 text-xs text-primary"
                     >
                       <Plus size={13} />
                       Add option
@@ -937,17 +608,7 @@ function FormBuilder({
               {/* Remove field */}
               <button
                 onClick={() => removeField(idx)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: COLORS.grayLight,
-                  padding: 6,
-                  borderRadius: 8,
-                  display: 'flex',
-                  flexShrink: 0,
-                  marginTop: isMobile ? 0 : 4,
-                }}
+                className={cn('flex shrink-0 cursor-pointer rounded-lg border-0 bg-none p-1.5 text-ink-faint', isMobile ? 'mt-0' : 'mt-1')}
                 title="Remove field"
               >
                 <Trash2 size={15} />
@@ -958,19 +619,11 @@ function FormBuilder({
       </div>
 
       {/* Save / Cancel */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 10,
-          justifyContent: 'flex-end',
-          paddingTop: 8,
-          borderTop: `1px solid ${COLORS.line}`,
-        }}
-      >
-        <button onClick={onCancel} style={secondaryBtnStyle}>
+      <div className="flex justify-end gap-2.5 border-t border-border pt-2">
+        <button onClick={onCancel} className={SECONDARY_BTN_CLASSES}>
           Cancel
         </button>
-        <button onClick={handleSave} style={primaryBtnStyle}>
+        <button onClick={handleSave} className={PRIMARY_BTN_CLASSES}>
           <CheckCircle2 size={16} />
           {initial ? 'Update Form' : 'Create Form'}
         </button>
@@ -992,176 +645,68 @@ function FormPreview({
 }) {
   const { isMobile } = useViewport();
   return (
-    <div
-      style={{
-        ...cardStyle,
-        border: `2px solid ${COLORS.teal}`,
-        background: COLORS.card,
-        marginBottom: 20,
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 6,
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
-          <Eye size={16} style={{ color: COLORS.teal }} />
-          <span
-            style={{
-              fontSize: 15,
-              fontWeight: 600,
-              color: COLORS.ink,
-              fontFamily: FF,
-            }}
-          >
+    <div className={cn(CARD_BASE, 'mb-5 border-2 border-teal bg-card')}>
+      <div className="mb-1.5 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Eye size={16} className="text-teal" />
+          <span className="text-[15px] font-semibold text-foreground">
             Preview: {form.name}
           </span>
         </div>
         <button
           onClick={onClose}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: COLORS.gray,
-            padding: 4,
-            borderRadius: 6,
-            display: 'flex',
-          }}
+          className="flex cursor-pointer rounded-md border-0 bg-none p-1 text-muted-foreground"
         >
           <X size={18} />
         </button>
       </div>
 
       {form.description && (
-        <div
-          style={{
-            fontSize: 13,
-            color: COLORS.gray,
-            fontFamily: FF,
-            lineHeight: 1.5,
-            marginBottom: 16,
-          }}
-        >
+        <div className="mb-4 text-[13px] leading-snug text-muted-foreground">
           {form.description}
         </div>
       )}
 
-      <div
-        style={{
-          background: COLORS.graySoft,
-          borderRadius: 10,
-          padding: isMobile ? 14 : 20,
-        }}
-      >
+      <div className={cn('rounded-btn bg-muted', isMobile ? 'p-3.5' : 'p-5')}>
         {form.fields.length === 0 ? (
-          <div
-            style={{
-              textAlign: 'center',
-              color: COLORS.gray,
-              fontSize: 13,
-              fontFamily: FF,
-              padding: '16px 0',
-            }}
-          >
+          <div className="py-4 text-center text-[13px] text-muted-foreground">
             This form has no fields.
           </div>
         ) : (
           form.fields.map((field) => (
             <div
               key={field.id}
-              style={{
-                marginBottom: 16,
-              }}
+              className="mb-4"
             >
-              <label
-                style={{
-                  display: 'block',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: COLORS.ink,
-                  fontFamily: FF,
-                  marginBottom: 5,
-                }}
-              >
+              <label className="mb-[5px] block text-[13px] font-semibold text-foreground">
                 {field.label}
                 {field.required && (
-                  <span style={{ color: COLORS.red }}> *</span>
+                  <span className="text-red"> *</span>
                 )}
               </label>
 
               {field.type === 'textarea' ? (
-                <div
-                  style={{
-                    ...inputStyle,
-                    minHeight: 72,
-                    background: COLORS.card,
-                    color: COLORS.grayLight,
-                  }}
-                >
+                <div className={cn(INPUT_CLASSES, 'min-h-[72px] bg-card text-ink-faint')}>
                   Text area input
                 </div>
               ) : field.type === 'select' ? (
-                <div
-                  style={{
-                    ...selectInputStyle,
-                    background: COLORS.card,
-                    color: COLORS.grayLight,
-                    minHeight: 44,
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                >
+                <div className={cn(SELECT_INPUT_CLASSES, 'bg-card text-ink-faint flex items-center')}>
                   Select an option…
                 </div>
               ) : field.type === 'date' ? (
-                <div
-                  style={{
-                    ...inputStyle,
-                    background: COLORS.card,
-                    color: COLORS.grayLight,
-                  }}
-                >
+                <div className={cn(INPUT_CLASSES, 'bg-card text-ink-faint')}>
                   Date picker
                 </div>
               ) : field.type === 'number' ? (
-                <div
-                  style={{
-                    ...inputStyle,
-                    background: COLORS.card,
-                    color: COLORS.grayLight,
-                  }}
-                >
+                <div className={cn(INPUT_CLASSES, 'bg-card text-ink-faint')}>
                   Number input
                 </div>
               ) : field.type === 'email' ? (
-                <div
-                  style={{
-                    ...inputStyle,
-                    background: COLORS.card,
-                    color: COLORS.grayLight,
-                  }}
-                >
+                <div className={cn(INPUT_CLASSES, 'bg-card text-ink-faint')}>
                   Email input
                 </div>
               ) : (
-                <div
-                  style={{
-                    ...inputStyle,
-                    background: COLORS.card,
-                    color: COLORS.grayLight,
-                  }}
-                >
+                <div className={cn(INPUT_CLASSES, 'bg-card text-ink-faint')}>
                   Text input
                 </div>
               )}
@@ -1217,69 +762,35 @@ function SubmissionsList({
           return (
             <div
               key={sub.id}
-              style={{
-                ...cardStyle,
-                marginBottom: 8,
-              }}
+              className={cn(CARD_BASE, 'mb-2')}
             >
-              <div
-                style={{
-                  fontSize: 14,
-                  fontWeight: 600,
-                  color: COLORS.ink,
-                  fontFamily: FF,
-                  marginBottom: 6,
-                }}
-              >
+              <div className="mb-1.5 text-sm font-semibold text-foreground">
                 {form?.name ?? 'Unknown Form'}
               </div>
-              <div
-                style={{
-                  fontSize: 12,
-                  color: COLORS.gray,
-                  fontFamily: FF,
-                  marginBottom: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                }}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+              <div className="mb-2 flex items-center gap-2.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-[3px]">
                   <Calendar size={12} />
                   {fmtDate(sub.submittedAt)}
                 </span>
                 {proj && (
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 3,
-                    }}
-                  >
+                  <span className="inline-flex items-center gap-[3px]">
                     <LayoutList size={12} />
                     {proj.name}
                   </span>
                 )}
               </div>
               {firstTwo.length > 0 && (
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: COLORS.gray,
-                    fontFamily: FF,
-                    lineHeight: 1.6,
-                  }}
-                >
+                <div className="text-xs leading-relaxed text-muted-foreground">
                   {firstTwo.map(([key, val]) => (
                     <div key={key}>
-                      <span style={{ fontWeight: 600, color: COLORS.ink }}>
+                      <span className="font-semibold text-foreground">
                         {key}:
                       </span>{' '}
                       {val}
                     </div>
                   ))}
                   {dataEntries.length > 2 && (
-                    <div style={{ color: COLORS.grayLight, marginTop: 2 }}>
+                    <div className="mt-0.5 text-ink-faint">
                       +{dataEntries.length - 2} more field
                       {dataEntries.length - 2 > 1 ? 's' : ''}
                     </div>
@@ -1294,51 +805,19 @@ function SubmissionsList({
   }
 
   /* Desktop: table */
-  const thStyle: React.CSSProperties = {
-    textAlign: 'left',
-    fontSize: 11,
-    fontWeight: 600,
-    color: COLORS.gray,
-    fontFamily: FF,
-    textTransform: 'uppercase' as const,
-    letterSpacing: 0.5,
-    padding: '8px 12px',
-    borderBottom: `1px solid ${COLORS.line}`,
-    whiteSpace: 'nowrap',
-  };
-
-  const tdStyle: React.CSSProperties = {
-    fontSize: 13,
-    color: COLORS.ink,
-    fontFamily: FF,
-    padding: '12px 12px',
-    borderBottom: `1px solid ${COLORS.lineLight}`,
-    verticalAlign: 'top',
-  };
+  const thClasses = 'whitespace-nowrap border-b border-border px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.5px] text-muted-foreground';
+  const tdClasses = 'border-b border-line-soft p-3 align-top text-[13px] text-foreground';
 
   return (
-    <div
-      style={{
-        background: COLORS.card,
-        borderRadius: 14,
-        border: `1px solid ${COLORS.line}`,
-        overflow: 'hidden',
-      }}
-    >
-      <div style={{ overflowX: 'auto' }}>
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse' as const,
-            minWidth: 560,
-          }}
-        >
+    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[560px] border-collapse">
           <thead>
             <tr>
-              <th style={thStyle}>Form</th>
-              <th style={thStyle}>Submitted</th>
-              <th style={thStyle}>Project</th>
-              <th style={thStyle}>Data Summary</th>
+              <th className={thClasses}>Form</th>
+              <th className={thClasses}>Submitted</th>
+              <th className={thClasses}>Project</th>
+              <th className={thClasses}>Data Summary</th>
             </tr>
           </thead>
           <tbody>
@@ -1352,61 +831,45 @@ function SubmissionsList({
 
               return (
                 <tr key={sub.id}>
-                  <td style={tdStyle}>
-                    <span style={{ fontWeight: 600 }}>
+                  <td className={tdClasses}>
+                    <span className="font-semibold">
                       {form?.name ?? 'Unknown Form'}
                     </span>
                   </td>
-                  <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                  <td className={cn(tdClasses, 'whitespace-nowrap')}>
                     {fmtDate(sub.submittedAt)}
                   </td>
-                  <td style={tdStyle}>
+                  <td className={tdClasses}>
                     {proj ? (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 5,
-                        }}
-                      >
+                      <span className="inline-flex items-center gap-[5px]">
+                        {/* proj.color is user data; bridged as a CSS variable. */}
                         <span
-                          style={{
-                            width: 8,
-                            height: 8,
-                            borderRadius: '50%',
-                            background: proj.color,
-                            flexShrink: 0,
-                          }}
+                          className="h-2 w-2 shrink-0 rounded-full bg-(--data-color)"
+                          style={dataColorStyle(proj.color)}
                         />
                         {proj.name}
                       </span>
                     ) : (
-                      <span style={{ color: COLORS.grayLight }}>—</span>
+                      <span className="text-ink-faint">—</span>
                     )}
                   </td>
-                  <td style={tdStyle}>
+                  <td className={tdClasses}>
                     {firstTwo.length > 0 ? (
-                      <div style={{ lineHeight: 1.6 }}>
+                      <div className="leading-relaxed">
                         {firstTwo.map(([key, val]) => (
                           <div key={key}>
-                            <span style={{ fontWeight: 600 }}>{key}:</span>{' '}
-                            <span style={{ color: COLORS.gray }}>{val}</span>
+                            <span className="font-semibold">{key}:</span>{' '}
+                            <span className="text-muted-foreground">{val}</span>
                           </div>
                         ))}
                         {dataEntries.length > 2 && (
-                          <div
-                            style={{
-                              fontSize: 11,
-                              color: COLORS.grayLight,
-                              marginTop: 2,
-                            }}
-                          >
+                          <div className="mt-0.5 text-[11px] text-ink-faint">
                             +{dataEntries.length - 2} more
                           </div>
                         )}
                       </div>
                     ) : (
-                      <span style={{ color: COLORS.grayLight }}>—</span>
+                      <span className="text-ink-faint">—</span>
                     )}
                   </td>
                 </tr>
@@ -1521,7 +984,7 @@ export function FormsView({
         }
         right={
           activeTab === 'forms' && !showBuilder ? (
-            <button onClick={handleCreate} style={primaryBtnStyle}>
+            <button onClick={handleCreate} className={PRIMARY_BTN_CLASSES}>
               <Plus size={16} />
               {isMobile ? 'Create' : 'Create Form'}
             </button>
@@ -1568,7 +1031,7 @@ export function FormsView({
               title="No forms yet"
               description="Create a form to start collecting structured requests. Submissions will automatically become tasks in your project."
               action={
-                <button onClick={handleCreate} style={primaryBtnStyle}>
+                <button onClick={handleCreate} className={PRIMARY_BTN_CLASSES}>
                   <Plus size={16} />
                   Create Your First Form
                 </button>

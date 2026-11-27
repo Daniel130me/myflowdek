@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import {
   Plus,
   Trash2,
@@ -10,21 +10,20 @@ import {
   TrendingUp,
   ChevronDown,
   ChevronUp,
-  DollarSign,
   CircleDollarSign,
-  FolderOpen,
   CalendarDays,
 } from 'lucide-react';
 import {
-  COLORS,
-  FF,
   fmtDate,
   TODAY,
   type Budget,
   type Expense,
   type Project,
 } from '@/features/flowdeck/model';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { SectionHeader, Avatar, useMemberDirectory } from '../ui';
+import { selectClasses } from '../ui/styles';
+import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
 import { useAuth } from '../auth';
 import { toast } from 'sonner';
@@ -60,28 +59,21 @@ const CURRENCIES: CurrencyCode[] = ['USD', 'EUR', 'GBP', 'NGN'];
 const EXPENSE_CATEGORIES = ['Travel', 'Software', 'Hardware', 'Marketing', 'Legal', 'Freelance', 'Other'] as const;
 
 /* -------------------------------------------------------------------------- */
-/*  Styles                                                                    */
+/*  Styles (migrated from inline style objects to Tailwind utilities)         */
 /* -------------------------------------------------------------------------- */
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  border: `1px solid ${COLORS.line}`,
-  borderRadius: 10,
-  padding: '10px 12px',
-  fontSize: 14,
-  background: COLORS.graySoft,
-  fontFamily: FF,
-  minHeight: 44,
-  boxSizing: 'border-box',
-  outline: 'none',
-  color: COLORS.ink,
-};
+/** Form label — repeated 8×, hoisted per the shared-constants rule. */
+const FORM_LABEL = 'mb-1 block text-xs font-semibold text-muted-foreground';
 
-const selectStyle: React.CSSProperties = {
-  ...inputStyle,
-  cursor: 'pointer',
-  appearance: 'auto',
-};
+/** Standard secondary/primary action buttons (radius 10, min-height 40). */
+const BTN_SECONDARY =
+  'min-h-10 cursor-pointer rounded-btn border border-border bg-card px-4.5 py-2.5 text-[13px] font-semibold text-muted-foreground';
+const BTN_PRIMARY =
+  'min-h-10 cursor-pointer rounded-btn border-0 bg-primary px-4.5 py-2.5 text-[13px] font-semibold text-white';
+
+/** Neutral summary-card surface shared by three of the four KPI cards. */
+const SUMMARY_CARD =
+  'rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)]';
 
 /* -------------------------------------------------------------------------- */
 /*  Helpers                                                                   */
@@ -92,29 +84,29 @@ function fmtCurrency(amount: number, currency: string): string {
   return `${symbol}${formatNumber(amount)}`;
 }
 
-function getBarColor(pct: number): string {
-  if (pct > 90) return COLORS.red;
-  if (pct >= 75) return COLORS.amber;
-  return COLORS.green;
+/**
+ * Budget bar palette — the >90 / >=75 thresholds pick from a closed 3-state
+ * set, expressed as utility classes instead of hex values.
+ */
+function getBarColor(pct: number): { text: string; fill: string } {
+  if (pct > 90) return { text: 'text-red', fill: 'bg-red' };
+  if (pct >= 75) return { text: 'text-amber', fill: 'bg-amber' };
+  return { text: 'text-green', fill: 'bg-green' };
 }
 
-function getBarBg(pct: number): string {
-  if (pct > 90) return COLORS.redSoft;
-  if (pct >= 75) return COLORS.amberSoft;
-  return COLORS.greenSoft;
-}
+/** Expense-category badge palette — closed enum → constant class pairs. */
+const CATEGORY_BADGE_CLASSES: Record<string, string> = {
+  Travel: 'text-teal bg-teal-soft',
+  Software: 'text-purple bg-purple-soft',
+  Hardware: 'text-red bg-red-soft',
+  Marketing: 'text-accent-bright bg-accent',
+  Legal: 'text-amber bg-amber-soft',
+  Freelance: 'text-pink bg-pink-soft',
+  Other: 'text-muted-foreground bg-muted',
+};
 
-function categoryBadgeColor(cat: string): { color: string; bg: string } {
-  const map: Record<string, { color: string; bg: string }> = {
-    Travel: { color: '#0891B2', bg: '#CFFAFE' },
-    Software: { color: '#7C3AED', bg: '#EDE9FE' },
-    Hardware: { color: '#DC2626', bg: '#FEE2E2' },
-    Marketing: { color: '#FE8029', bg: '#FFF4EB' },
-    Legal: { color: '#D97706', bg: '#FEF3C7' },
-    Freelance: { color: '#DB2777', bg: '#FCE7F3' },
-    Other: { color: '#6B7280', bg: '#F3F4F6' },
-  };
-  return map[cat] || map.Other;
+function categoryBadgeClasses(cat: string): string {
+  return CATEGORY_BADGE_CLASSES[cat] || CATEGORY_BADGE_CLASSES.Other;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -264,7 +256,7 @@ export function BudgetView({
 
   /* ---- Render ---- */
   return (
-    <div style={{ padding: isMobile ? 16 : 24, maxWidth: 960, margin: '0 auto' }}>
+    <div className={cn('mx-auto w-full max-w-[960px]', isMobile ? 'p-4' : 'p-6')}>
       {/* Header */}
       <SectionHeader
         title="Budget & Expenses"
@@ -272,15 +264,11 @@ export function BudgetView({
         right={
           <button
             onClick={() => setShowBudgetForm(f => !f)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              background: showBudgetForm ? COLORS.navy : COLORS.accent,
-              color: '#FFFFFF', border: 'none', borderRadius: 10,
-              padding: isMobile ? '8px 14px' : '10px 16px',
-              fontSize: isMobile ? 12.5 : 13, fontWeight: 600,
-              fontFamily: FF, cursor: 'pointer', whiteSpace: 'nowrap',
-              minHeight: 40,
-            }}
+            className={cn(
+              'flex min-h-10 cursor-pointer items-center gap-1.5 rounded-btn border-0 font-semibold whitespace-nowrap text-white',
+              showBudgetForm ? 'bg-sidebar' : 'bg-primary',
+              isMobile ? 'px-3.5 py-2 text-xs' : 'px-4 py-2.5 text-[13px]',
+            )}
           >
             {showBudgetForm ? <X size={15} /> : <Plus size={15} />}
             {showBudgetForm ? 'Cancel' : 'Add Budget'}
@@ -289,71 +277,47 @@ export function BudgetView({
       />
 
       {/* Summary cards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)',
-        gap: isMobile ? 8 : 12,
-        marginBottom: 20,
-      }}>
-        <div style={{
-          background: COLORS.card,
-          border: `1px solid ${COLORS.line}`,
-          borderRadius: 14,
-          padding: isMobile ? '12px 14px' : '16px 18px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: isMobile ? 10.5 : 12.5, color: COLORS.gray, fontWeight: 600, fontFamily: FF }}>Total Budget</span>
-            <Wallet size={isMobile ? 14 : 16} color={COLORS.accent} />
+      <div className={cn('mb-5 grid', isMobile ? 'grid-cols-2 gap-2' : 'grid-cols-4 gap-3')}>
+        <div className={cn(SUMMARY_CARD, isMobile ? 'px-3.5 py-3' : 'px-4.5 py-4')}>
+          <div className="flex items-center justify-between">
+            <span className={cn('font-semibold text-muted-foreground', isMobile ? 'text-[10.5px]' : 'text-xs')}>Total Budget</span>
+            <Wallet size={isMobile ? 14 : 16} className="text-primary" />
           </div>
-          <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, marginTop: 4, fontFamily: FF, color: COLORS.ink }}>
+          <div className={cn('mt-1 font-bold text-foreground', isMobile ? 'text-[20px]' : 'text-2xl')}>
             {fmtCurrency(totalBudget, 'USD')}
           </div>
         </div>
 
-        <div style={{
-          background: COLORS.card,
-          border: `1px solid ${COLORS.line}`,
-          borderRadius: 14,
-          padding: isMobile ? '12px 14px' : '16px 18px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: isMobile ? 10.5 : 12.5, color: COLORS.gray, fontWeight: 600, fontFamily: FF }}>Total Spent</span>
-            <Receipt size={isMobile ? 14 : 16} color={COLORS.amber} />
+        <div className={cn(SUMMARY_CARD, isMobile ? 'px-3.5 py-3' : 'px-4.5 py-4')}>
+          <div className="flex items-center justify-between">
+            <span className={cn('font-semibold text-muted-foreground', isMobile ? 'text-[10.5px]' : 'text-xs')}>Total Spent</span>
+            <Receipt size={isMobile ? 14 : 16} className="text-amber" />
           </div>
-          <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, marginTop: 4, fontFamily: FF, color: COLORS.ink }}>
+          <div className={cn('mt-1 font-bold text-foreground', isMobile ? 'text-[20px]' : 'text-2xl')}>
             {fmtCurrency(totalSpent, 'USD')}
           </div>
         </div>
 
-        <div style={{
-          background: remaining >= 0 ? COLORS.greenSoft : COLORS.redSoft,
-          border: `1px solid ${remaining >= 0 ? COLORS.green : COLORS.red}22`,
-          borderRadius: 14,
-          padding: isMobile ? '12px 14px' : '16px 18px',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: isMobile ? 10.5 : 12.5, color: COLORS.gray, fontWeight: 600, fontFamily: FF }}>Remaining</span>
-            <TrendingUp size={isMobile ? 14 : 16} color={remaining >= 0 ? COLORS.green : COLORS.red} />
+        <div className={cn(
+          'rounded-2xl border',
+          remaining >= 0 ? 'border-green/15 bg-green-soft' : 'border-red/15 bg-red-soft',
+          isMobile ? 'px-3.5 py-3' : 'px-4.5 py-4',
+        )}>
+          <div className="flex items-center justify-between">
+            <span className={cn('font-semibold text-muted-foreground', isMobile ? 'text-[10.5px]' : 'text-xs')}>Remaining</span>
+            <TrendingUp size={isMobile ? 14 : 16} className={remaining >= 0 ? 'text-green' : 'text-red'} />
           </div>
-          <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, marginTop: 4, fontFamily: FF, color: remaining >= 0 ? COLORS.green : COLORS.red }}>
+          <div className={cn('mt-1 font-bold', isMobile ? 'text-[20px]' : 'text-2xl', remaining >= 0 ? 'text-green' : 'text-red')}>
             {remaining < 0 ? '-' : ''}{fmtCurrency(Math.abs(remaining), 'USD')}
           </div>
         </div>
 
-        <div style={{
-          background: COLORS.card,
-          border: `1px solid ${COLORS.line}`,
-          borderRadius: 14,
-          padding: isMobile ? '12px 14px' : '16px 18px',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: isMobile ? 10.5 : 12.5, color: COLORS.gray, fontWeight: 600, fontFamily: FF }}>Active Budgets</span>
-            <CircleDollarSign size={isMobile ? 14 : 16} color={COLORS.teal} />
+        <div className={cn(SUMMARY_CARD, isMobile ? 'px-3.5 py-3' : 'px-4.5 py-4')}>
+          <div className="flex items-center justify-between">
+            <span className={cn('font-semibold text-muted-foreground', isMobile ? 'text-[10.5px]' : 'text-xs')}>Active Budgets</span>
+            <CircleDollarSign size={isMobile ? 14 : 16} className="text-teal" />
           </div>
-          <div style={{ fontSize: isMobile ? 20 : 24, fontWeight: 700, marginTop: 4, fontFamily: FF, color: COLORS.ink }}>
+          <div className={cn('mt-1 font-bold text-foreground', isMobile ? 'text-[20px]' : 'text-2xl')}>
             {filteredBudgets.length}
           </div>
         </div>
@@ -361,27 +325,23 @@ export function BudgetView({
 
       {/* Add Budget Form */}
       {showBudgetForm && (
-        <div style={{
-          background: COLORS.card,
-          border: `2px solid ${COLORS.accent}`,
-          borderRadius: 14,
-          padding: isMobile ? 14 : 20,
-          marginBottom: 20,
-          boxShadow: '0 2px 8px rgba(254,128,41,0.08)',
-        }}>
-          <div style={{ fontSize: isMobile ? 14 : 15, fontWeight: 700, fontFamily: FF, marginBottom: 14, color: COLORS.ink }}>
+        <div className={cn(
+          'mb-5 rounded-2xl border-2 border-primary bg-card shadow-[0_2px_8px_rgba(254,128,41,0.08)]',
+          isMobile ? 'p-3.5' : 'p-5',
+        )}>
+          <div className={cn('mb-3.5 font-bold text-foreground', isMobile ? 'text-sm' : 'text-[15px]')}>
             New Budget
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="flex flex-col gap-3">
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 4, display: 'block' }}>Budget Name</label>
-              <input value={formName} onChange={e => setFormName(e.target.value)} placeholder="e.g. Q4 Marketing Budget" style={inputStyle} />
+              <label className={FORM_LABEL}>Budget Name</label>
+              <input value={formName} onChange={e => setFormName(e.target.value)} placeholder="e.g. Q4 Marketing Budget" className={selectClasses} />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
+            <div className={cn('grid gap-3', isMobile ? 'grid-cols-1' : 'grid-cols-2')}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 4, display: 'block' }}>Project</label>
-                <select value={formProjectId} onChange={e => setFormProjectId(e.target.value)} style={selectStyle}>
+                <label className={FORM_LABEL}>Project</label>
+                <select value={formProjectId} onChange={e => setFormProjectId(e.target.value)} className={cn(selectClasses, 'cursor-pointer')}>
                   <option value="">Select project...</option>
                   {projectOptions.map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
@@ -389,8 +349,8 @@ export function BudgetView({
                 </select>
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 4, display: 'block' }}>Currency</label>
-                <select value={formCurrency} onChange={e => setFormCurrency(e.target.value as CurrencyCode)} style={selectStyle}>
+                <label className={FORM_LABEL}>Currency</label>
+                <select value={formCurrency} onChange={e => setFormCurrency(e.target.value as CurrencyCode)} className={cn(selectClasses, 'cursor-pointer')}>
                   {CURRENCIES.map(c => (
                     <option key={c} value={c}>{c} ({CURRENCY_SYMBOLS[c]})</option>
                   ))}
@@ -399,22 +359,22 @@ export function BudgetView({
             </div>
 
             <div>
-              <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 4, display: 'block' }}>Total Budget</label>
-              <input type="number" value={formTotal} onChange={e => setFormTotal(e.target.value)} placeholder="10000" min="0" style={inputStyle} />
+              <label className={FORM_LABEL}>Total Budget</label>
+              <input type="number" value={formTotal} onChange={e => setFormTotal(e.target.value)} placeholder="10000" min="0" className={selectClasses} />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
+            <div className={cn('grid gap-3', isMobile ? 'grid-cols-1' : 'grid-cols-2')}>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 4, display: 'block' }}>Start Date</label>
-                <input type="date" value={formStart} onChange={e => setFormStart(e.target.value)} style={inputStyle} />
+                <label className={FORM_LABEL}>Start Date</label>
+                <input type="date" value={formStart} onChange={e => setFormStart(e.target.value)} className={selectClasses} />
               </div>
               <div>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 4, display: 'block' }}>End Date</label>
-                <input type="date" value={formEnd} onChange={e => setFormEnd(e.target.value)} style={inputStyle} />
+                <label className={FORM_LABEL}>End Date</label>
+                <input type="date" value={formEnd} onChange={e => setFormEnd(e.target.value)} className={selectClasses} />
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+            <div className="mt-1 flex justify-end gap-2">
               <button
                 onClick={() => {
                   setShowBudgetForm(false);
@@ -422,21 +382,13 @@ export function BudgetView({
                   setFormTotal(''); setFormCurrency('USD');
                   setFormStart(TODAY.toISOString().slice(0, 10)); setFormEnd('');
                 }}
-                style={{
-                  border: `1px solid ${COLORS.line}`, background: '#FFFFFF', borderRadius: 10,
-                  padding: '10px 18px', fontSize: 13, fontWeight: 600, fontFamily: FF,
-                  cursor: 'pointer', color: COLORS.gray, minHeight: 40,
-                }}
+                className={BTN_SECONDARY}
               >
                 Cancel
               </button>
               <button
                 onClick={handleAddBudget}
-                style={{
-                  background: COLORS.accent, color: '#FFFFFF', border: 'none', borderRadius: 10,
-                  padding: '10px 18px', fontSize: 13, fontWeight: 600, fontFamily: FF,
-                  cursor: 'pointer', minHeight: 40,
-                }}
+                className={BTN_PRIMARY}
               >
                 Create Budget
               </button>
@@ -447,35 +399,25 @@ export function BudgetView({
 
       {/* Budget List */}
       {filteredBudgets.length === 0 && !showBudgetForm ? (
-        <div style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          padding: isMobile ? 40 : 60, textAlign: 'center',
-        }}>
-          <div style={{
-            width: 56, height: 56, borderRadius: '50%', background: COLORS.graySoft,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16,
-          }}>
-            <Wallet size={26} color={COLORS.grayLight} />
+        <div className={cn('flex flex-col items-center justify-center text-center', isMobile ? 'p-10' : 'p-15')}>
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+            <Wallet size={26} className="text-ink-faint" />
           </div>
-          <div style={{ fontSize: isMobile ? 15 : 17, fontWeight: 700, fontFamily: FF, color: COLORS.ink, marginBottom: 6 }}>
+          <div className={cn('mb-1.5 font-bold text-foreground', isMobile ? 'text-[15px]' : 'text-[17px]')}>
             No budgets yet
           </div>
-          <div style={{ fontSize: 13, color: COLORS.gray, fontFamily: FF, lineHeight: 1.5, maxWidth: 360 }}>
+          <div className="max-w-[360px] text-[13px] leading-snug text-muted-foreground">
             Create your first budget to start tracking project expenses.
           </div>
           <button
             onClick={() => setShowBudgetForm(true)}
-            style={{
-              marginTop: 16, display: 'flex', alignItems: 'center', gap: 6,
-              background: COLORS.accent, color: '#FFFFFF', border: 'none', borderRadius: 10,
-              padding: '10px 18px', fontSize: 13, fontWeight: 600, fontFamily: FF, cursor: 'pointer',
-            }}
+            className="mt-4 flex cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-4.5 py-2.5 text-[13px] font-semibold text-white"
           >
             <Plus size={15} /> Create Budget
           </button>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div className="flex flex-col gap-3.5">
           {filteredBudgets.map(budget => {
             const project = projects[budget.projectId];
             const budgetExpenses = expenses.filter(e => e.budgetId === budget.id);
@@ -486,83 +428,68 @@ export function BudgetView({
             const isAddingExpense = addingExpenseFor === budget.id;
 
             return (
-              <div key={budget.id} style={{
-                background: COLORS.card,
-                border: `1px solid ${COLORS.line}`,
-                borderRadius: 14,
-                padding: isMobile ? 14 : 18,
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)',
-              }}>
+              <div key={budget.id} className={cn('rounded-2xl border border-border bg-card shadow-card', isMobile ? 'p-3.5' : 'p-4.5')}>
                 {/* Top: project + name + delete */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: isMobile ? 14 : 15.5, fontWeight: 700, fontFamily: FF, color: COLORS.ink, marginBottom: 4, lineHeight: 1.3 }}>
+                <div className="mb-2.5 flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
+                    <div className={cn('mb-1 font-bold leading-tight text-foreground', isMobile ? 'text-sm' : 'text-[15.5px]')}>
                       {budget.name}
                     </div>
                     {project && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <div style={{ width: 8, height: 8, borderRadius: '50%', background: project.color, flexShrink: 0 }} />
-                        <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, fontWeight: 500 }}>{project.name}</span>
-                        <span style={{ fontSize: 12, color: COLORS.grayLight, fontFamily: FF }}>·</span>
-                        <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="h-2 w-2 shrink-0 rounded-full bg-(--data-color)" style={dataColorStyle(project.color)} />
+                        <span className="text-xs font-medium text-muted-foreground">{project.name}</span>
+                        <span className="text-xs text-ink-faint">·</span>
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
                           <CalendarDays size={11} />
                           {fmtDate(budget.startDate)} – {fmtDate(budget.endDate)}
                         </span>
-                        <span style={{ fontSize: 12, color: COLORS.grayLight, fontFamily: FF }}>·</span>
-                        <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, fontWeight: 600 }}>{budget.currency}</span>
+                        <span className="text-xs text-ink-faint">·</span>
+                        <span className="text-xs font-semibold text-muted-foreground">{budget.currency}</span>
                       </div>
                     )}
                   </div>
                   <button
                     onClick={() => handleDeleteBudget(budget.id)}
                     title="Delete budget"
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      background: COLORS.redSoft, color: COLORS.red, border: 'none',
-                      borderRadius: 10, padding: '8px 10px', cursor: 'pointer', flexShrink: 0,
-                      minHeight: 36,
-                    }}
+                    className="flex min-h-9 shrink-0 cursor-pointer items-center justify-center rounded-btn border-0 bg-red-soft px-2.5 py-2 text-red"
                   >
                     <Trash2 size={14} />
                   </button>
                 </div>
 
                 {/* Progress bar + amounts */}
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <span style={{ fontSize: isMobile ? 13 : 14.5, fontWeight: 700, fontFamily: FF, color: barColor }}>
+                <div className="mb-3">
+                  <div className="mb-1.5 flex items-baseline justify-between">
+                    <span className={cn('font-bold', barColor.text, isMobile ? 'text-[13px]' : 'text-[14.5px]')}>
                       {fmtCurrency(spent, budget.currency)}
                     </span>
-                    <span style={{ fontSize: isMobile ? 12 : 13, color: COLORS.gray, fontFamily: FF }}>
+                    <span className={cn('text-muted-foreground', isMobile ? 'text-xs' : 'text-[13px]')}>
                       of {fmtCurrency(budget.totalBudget, budget.currency)}
                     </span>
                   </div>
-                  <div style={{ width: '100%', height: 10, borderRadius: 5, background: COLORS.lineLight, overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', borderRadius: 5, background: barColor, transition: 'width 0.3s' }} />
+                  <div className="h-2.5 w-full overflow-hidden rounded-[5px] bg-line-soft">
+                    {/* dynamic % width computed from expense data */}
+                    <div style={{ width: `${pct}%` }} className={cn('h-full rounded-[5px] transition-[width] duration-300', barColor.fill)} />
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
-                    <span style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="text-[11px] text-muted-foreground">
                       {Math.round(pct)}% used
                     </span>
-                    <span style={{ fontSize: 11, color: barColor, fontWeight: 600, fontFamily: FF }}>
+                    <span className={cn('text-[11px] font-semibold', barColor.text)}>
                       {fmtCurrency(Math.max(budget.totalBudget - spent, 0), budget.currency)} remaining
                     </span>
                   </div>
                 </div>
 
                 {/* Action row: Add Expense + Expand */}
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => setAddingExpenseFor(isAddingExpense ? null : budget.id)}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 6,
-                      background: isAddingExpense ? COLORS.teal : COLORS.tealSoft,
-                      color: isAddingExpense ? '#FFFFFF' : COLORS.teal,
-                      border: 'none', borderRadius: 10,
-                      padding: '7px 14px', cursor: 'pointer',
-                      fontSize: 12.5, fontWeight: 600, fontFamily: FF,
-                      minHeight: 36,
-                    }}
+                    className={cn(
+                      'flex min-h-9 cursor-pointer items-center gap-1.5 rounded-btn border-0 px-3.5 py-[7px] text-xs font-semibold',
+                      isAddingExpense ? 'bg-teal text-white' : 'bg-teal-soft text-teal',
+                    )}
                   >
                     <Receipt size={14} />
                     {isAddingExpense ? 'Cancel' : 'Add Expense'}
@@ -571,13 +498,7 @@ export function BudgetView({
                   {budgetExpenses.length > 0 && (
                     <button
                       onClick={() => toggleExpand(budget.id)}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 5,
-                        background: 'none', border: `1px solid ${COLORS.line}`,
-                        borderRadius: 10, padding: '7px 14px', cursor: 'pointer',
-                        fontSize: 12.5, fontWeight: 500, fontFamily: FF,
-                        color: COLORS.gray, minHeight: 36,
-                      }}
+                      className="flex min-h-9 cursor-pointer items-center gap-[5px] rounded-btn border border-border bg-transparent px-3.5 py-[7px] text-xs font-medium text-muted-foreground"
                     >
                       {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                       {budgetExpenses.length} expense{budgetExpenses.length !== 1 ? 's' : ''}
@@ -587,31 +508,30 @@ export function BudgetView({
 
                 {/* Add Expense Form */}
                 {isAddingExpense && (
-                  <div style={{
-                    marginTop: 14, background: COLORS.tealSoft,
-                    border: `1px solid ${COLORS.teal}33`,
-                    borderRadius: 12, padding: isMobile ? 12 : 16,
-                  }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, fontFamily: FF, color: COLORS.ink, marginBottom: 10 }}>
+                  <div className={cn(
+                    'mt-3.5 rounded-xl border border-teal/20 bg-teal-soft',
+                    isMobile ? 'p-3' : 'p-4',
+                  )}>
+                    <div className="mb-2.5 text-[13px] font-bold text-foreground">
                       New Expense
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div className="flex flex-col gap-2.5">
                       <input
                         value={expDesc}
                         onChange={e => setExpDesc(e.target.value)}
                         placeholder="Description"
-                        style={inputStyle}
+                        className={selectClasses}
                       />
-                      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : '2fr 1fr 1fr', gap: 10 }}>
+                      <div className={cn('grid gap-2.5', isMobile ? 'grid-cols-2' : 'grid-cols-[2fr_1fr_1fr]')}>
                         <input
                           type="number"
                           value={expAmount}
                           onChange={e => setExpAmount(e.target.value)}
                           placeholder="Amount"
                           min="0"
-                          style={inputStyle}
+                          className={selectClasses}
                         />
-                        <select value={expCategory} onChange={e => setExpCategory(e.target.value)} style={selectStyle}>
+                        <select value={expCategory} onChange={e => setExpCategory(e.target.value)} className={cn(selectClasses, 'cursor-pointer')}>
                           {EXPENSE_CATEGORIES.map(c => (
                             <option key={c} value={c}>{c}</option>
                           ))}
@@ -620,30 +540,23 @@ export function BudgetView({
                           type="date"
                           value={expDate}
                           onChange={e => setExpDate(e.target.value)}
-                          style={inputStyle}
+                          className={selectClasses}
                         />
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                      <div className="flex justify-end gap-2">
                         <button
                           onClick={() => { setAddingExpenseFor(null); setExpDesc(''); setExpAmount(''); setExpCategory('Other'); }}
-                          style={{
-                            border: `1px solid ${COLORS.line}`, background: '#FFFFFF', borderRadius: 10,
-                            padding: '8px 16px', fontSize: 12.5, fontWeight: 600, fontFamily: FF,
-                            cursor: 'pointer', color: COLORS.gray, minHeight: 38,
-                          }}
+                          className="min-h-[38px] cursor-pointer rounded-btn border border-border bg-card px-4 py-2 text-xs font-semibold text-muted-foreground"
                         >
                           Cancel
                         </button>
                         <button
                           onClick={() => handleAddExpense(budget.id)}
                           disabled={!expDesc.trim() || !expAmount || Number(expAmount) <= 0}
-                          style={{
-                            background: COLORS.teal, color: '#FFFFFF', border: 'none', borderRadius: 10,
-                            padding: '8px 16px', fontSize: 12.5, fontWeight: 600, fontFamily: FF,
-                            cursor: expDesc.trim() && expAmount && Number(expAmount) > 0 ? 'pointer' : 'not-allowed',
-                            opacity: expDesc.trim() && expAmount && Number(expAmount) > 0 ? 1 : 0.5,
-                            minHeight: 38,
-                          }}
+                          className={cn(
+                            'min-h-[38px] rounded-btn border-0 px-4 py-2 text-xs font-semibold text-white',
+                            expDesc.trim() && expAmount && Number(expAmount) > 0 ? 'cursor-pointer bg-teal' : 'cursor-not-allowed bg-teal opacity-50',
+                          )}
                         >
                           Add Expense
                         </button>
@@ -654,61 +567,44 @@ export function BudgetView({
 
                 {/* Expense list (collapsible) */}
                 {isExpanded && budgetExpenses.length > 0 && (
-                  <div style={{ marginTop: 14 }}>
+                  <div className="mt-3.5">
                     {budgetExpenses.length === 0 ? (
-                      <div style={{
-                        textAlign: 'center', padding: '20px 0',
-                        fontSize: 13, color: COLORS.gray, fontFamily: FF,
-                      }}>
+                      <div className="py-5 text-center text-[13px] text-muted-foreground">
                         No expenses recorded yet.
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      <div className="flex flex-col gap-2">
                         {[...budgetExpenses].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).map(expense => {
                           const creator = lookupMember(expense.createdBy);
-                          const catStyle = categoryBadgeColor(expense.category);
                           return (
-                            <div key={expense.id} style={{
-                              display: 'flex', alignItems: 'center', gap: 10,
-                              padding: '10px 12px', background: COLORS.graySoft,
-                              borderRadius: 10, flexWrap: 'wrap',
-                            }}>
-                              <div style={{ flex: 1, minWidth: isMobile ? 120 : 200 }}>
-                                <div style={{ fontSize: 13, fontWeight: 600, fontFamily: FF, color: COLORS.ink, marginBottom: 3 }}>
+                            <div key={expense.id} className="flex flex-wrap items-center gap-2.5 rounded-btn bg-muted px-3 py-2.5">
+                              <div className={cn('min-w-0 flex-1', isMobile ? 'min-w-[120px]' : 'min-w-[200px]')}>
+                                <div className="mb-[3px] text-[13px] font-semibold text-foreground">
                                   {expense.description}
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                  <span style={{
-                                    fontSize: 10.5, fontWeight: 700, fontFamily: FF,
-                                    color: catStyle.color, background: catStyle.bg,
-                                    borderRadius: 6, padding: '2px 8px',
-                                  }}>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className={cn('rounded-md px-2 py-0.5 text-[10.5px] font-bold', categoryBadgeClasses(expense.category))}>
                                     {expense.category}
                                   </span>
-                                  <span style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>
+                                  <span className="text-[11px] text-muted-foreground">
                                     {fmtDate(expense.date)}
                                   </span>
                                   {creator && (
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                    <div className="flex items-center gap-1">
                                       <Avatar id={creator.id} size={16} />
-                                      <span style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>{creator.name}</span>
+                                      <span className="text-[11px] text-muted-foreground">{creator.name}</span>
                                     </div>
                                   )}
                                 </div>
                               </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span style={{ fontSize: 14, fontWeight: 700, fontFamily: FF, color: COLORS.ink }}>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-foreground">
                                   {fmtCurrency(expense.amount, budget.currency)}
                                 </span>
                                 <button
                                   onClick={() => handleDeleteExpense(expense.id, budget.id)}
                                   title="Delete expense"
-                                  style={{
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    background: COLORS.redSoft, color: COLORS.red, border: 'none',
-                                    borderRadius: 8, padding: '6px 8px', cursor: 'pointer',
-                                    minHeight: 32,
-                                  }}
+                                  className="flex min-h-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-red-soft px-2 py-1.5 text-red"
                                 >
                                   <Trash2 size={12} />
                                 </button>

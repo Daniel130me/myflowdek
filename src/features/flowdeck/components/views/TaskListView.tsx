@@ -2,8 +2,10 @@
 
 import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { MoreHorizontal, GripVertical, Plus, Repeat, ChevronRight, ChevronDown, Trash2, X } from 'lucide-react';
-import { COLORS, STATUS_META, STATUS_ORDER, fmtRange, getDueDateStatus, DUE_STATUS, dueDateOffsetLabel, type Task, type Tag, type Project, type Section } from '@/features/flowdeck/model';
-import { Avatar, StatusPill, PriorityFlag, SectionHeader, TaskCheckbox, TagPills, TagFilterBar, FF, TaskContextMenu, InlineTaskName, useMemberDirectory, useConfirmDialog } from '../ui';
+import { STATUS_META, STATUS_ORDER, fmtRange, getDueDateStatus, dueDateOffsetLabel, type Task, type Tag, type Project, type Section, type TaskStatus } from '@/features/flowdeck/model';
+import { STATUS_PILL_CLASSES, STATUS_DOT_CLASSES, DUE_CHIP_CLASSES } from '@/features/flowdeck/model/palette';
+import { Avatar, StatusPill, PriorityFlag, SectionHeader, TaskCheckbox, TagPills, TagFilterBar, TaskContextMenu, InlineTaskName, useMemberDirectory, useConfirmDialog } from '../ui';
+import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
 
 function computeNextDateStr(dateStr: string, recurrence: string): string {
@@ -17,6 +19,22 @@ function computeNextDateStr(dateStr: string, recurrence: string): string {
   }
   return d.toISOString().slice(0, 10);
 }
+
+/* ---- Shared desktop-table grid template (rows + headers all align) ---- */
+const GRID_COLS =
+  'grid grid-cols-[28px_36px_2.4fr_1fr_1fr_1fr_1.3fr_40px] items-center';
+
+/** Recurrence pill — closed palette (teal chip), shared mobile + desktop. */
+const RECURRENCE_PILL =
+  'inline-flex items-center gap-[3px] rounded-full bg-teal-soft px-[7px] py-0.5 text-[10px] font-bold text-teal';
+
+/** Section rename / quick-add text inputs (accent ring on focus). */
+const SECTION_INPUT =
+  'min-w-0 flex-1 rounded-md border-[1.5px] border-primary bg-card px-2 py-[3px] text-[13px] font-bold outline-none';
+
+/** Tiny ghost delete button on section rows. */
+const SECTION_DELETE_BTN =
+  'flex cursor-pointer rounded-md border-0 bg-transparent p-1 text-muted-foreground opacity-50';
 
 /* ---- Section header row for desktop table ---- */
 function DesktopSectionRow({ section, collapsed, onToggle, onRename, onDelete }: {
@@ -39,20 +57,12 @@ function DesktopSectionRow({ section, collapsed, onToggle, onRename, onDelete }:
   if (editing) {
     return (
       <div
-        className="fd-section-row"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '28px 36px 2.4fr 1fr 1fr 1fr 1.3fr 40px',
-          alignItems: 'center',
-          padding: '8px 16px',
-          background: '#F9FAFB',
-          borderBottom: `1px solid ${COLORS.line}`,
-        }}
+        className={cn('fd-section-row', GRID_COLS, 'border-b border-border bg-gray-wash px-4 py-2')}
       >
         <div />
         <div />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <ChevronRight size={16} color={COLORS.gray} style={{ flexShrink: 0 }} />
+        <div className="flex items-center gap-1.5">
+          <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
           <input
             ref={inputRef}
             autoFocus
@@ -60,12 +70,12 @@ function DesktopSectionRow({ section, collapsed, onToggle, onRename, onDelete }:
             onChange={e => setDraft(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false); }}
             onBlur={save}
-            style={{ fontSize: 13, fontWeight: 700, fontFamily: FF, border: `1.5px solid ${COLORS.accent}`, borderRadius: 6, padding: '3px 8px', outline: 'none', width: '100%', boxShadow: '0 0 0 3px rgba(254,128,41,0.12)' }}
+            className="w-full rounded-md border-[1.5px] border-primary bg-card px-2 py-[3px] text-[13px] font-bold shadow-[0_0_0_3px_rgba(254,128,41,0.12)] outline-none"
           />
         </div>
         <div />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>{section.name}</span>
+        <div className="flex items-center gap-1">
+          <span className="text-[11px] text-muted-foreground">{section.name}</span>
         </div>
         <div /><div /><div />
       </div>
@@ -74,30 +84,21 @@ function DesktopSectionRow({ section, collapsed, onToggle, onRename, onDelete }:
 
   return (
     <div
-      className="fd-section-row"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: '28px 36px 2.4fr 1fr 1fr 1fr 1.3fr 40px',
-        alignItems: 'center',
-        padding: '8px 16px',
-        background: '#F9FAFB',
-        borderBottom: `1px solid ${COLORS.line}`,
-        cursor: 'pointer',
-      }}
+      className={cn('fd-section-row', GRID_COLS, 'cursor-pointer border-b border-border bg-gray-wash px-4 py-2')}
     >
       <div />
       <div />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }} onClick={onToggle}>
-        {collapsed ? <ChevronRight size={16} color={COLORS.gray} style={{ flexShrink: 0 }} /> : <ChevronDown size={16} color={COLORS.gray} style={{ flexShrink: 0 }} />}
-        <span style={{ fontSize: 13, fontWeight: 700, fontFamily: FF, color: COLORS.ink, textTransform: 'uppercase', letterSpacing: 0.5 }} onDoubleClick={(e) => { e.stopPropagation(); setDraft(section.name); setEditing(true); }}>{section.name}</span>
+      <div className="flex min-w-0 items-center gap-1.5" onClick={onToggle}>
+        {collapsed ? <ChevronRight size={16} className="shrink-0 text-muted-foreground" /> : <ChevronDown size={16} className="shrink-0 text-muted-foreground" />}
+        <span className="text-[13px] font-bold uppercase tracking-[0.5px] text-foreground" onDoubleClick={(e) => { e.stopPropagation(); setDraft(section.name); setEditing(true); }}>{section.name}</span>
       </div>
       <div />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        <span style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>{section.name}</span>
+      <div className="flex items-center gap-1">
+        <span className="text-[11px] text-muted-foreground">{section.name}</span>
       </div>
       <div />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
-        <button onClick={(e) => { e.stopPropagation(); onDelete(); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4, borderRadius: 6, display: 'flex', opacity: 0.5 }} title="Delete section"><Trash2 size={13} /></button>
+      <div className="flex items-center justify-end gap-1">
+        <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className={SECTION_DELETE_BTN} title="Delete section"><Trash2 size={13} /></button>
       </div>
       <div />
     </div>
@@ -122,8 +123,8 @@ function MobileSectionHeader({ section, collapsed, onToggle, onRename, onDelete 
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 4px', cursor: 'pointer' }} onClick={onToggle}>
-      {collapsed ? <ChevronRight size={16} color={COLORS.gray} /> : <ChevronDown size={16} color={COLORS.gray} />}
+    <div className="flex cursor-pointer items-center gap-2 px-1 py-1.5" onClick={onToggle}>
+      {collapsed ? <ChevronRight size={16} className="text-muted-foreground" /> : <ChevronDown size={16} className="text-muted-foreground" />}
       {editing ? (
         <input
           autoFocus
@@ -132,15 +133,15 @@ function MobileSectionHeader({ section, collapsed, onToggle, onRename, onDelete 
           onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false); }}
           onBlur={save}
           onClick={e => e.stopPropagation()}
-          style={{ fontSize: 13, fontWeight: 700, fontFamily: FF, border: `1.5px solid ${COLORS.accent}`, borderRadius: 6, padding: '3px 8px', outline: 'none', flex: 1 }}
+          className={SECTION_INPUT}
         />
       ) : (
         <span
           onDoubleClick={(e) => { e.stopPropagation(); setDraft(section.name); setEditing(true); }}
-          style={{ fontSize: 13, fontWeight: 700, fontFamily: FF, color: COLORS.ink, textTransform: 'uppercase', letterSpacing: 0.5, flex: 1 }}
+          className="flex-1 text-[13px] font-bold uppercase tracking-[0.5px] text-foreground"
         >{section.name}</span>
       )}
-      <button onClick={(e) => { e.stopPropagation(); onDelete(); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4, borderRadius: 6, display: 'flex', opacity: 0.5 }}><Trash2 size={14} /></button>
+      <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className={SECTION_DELETE_BTN}><Trash2 size={14} /></button>
     </div>
   );
 }
@@ -161,7 +162,7 @@ function AddSectionButton({ onAdd }: { onAdd: (name: string) => void }) {
 
   if (adding) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0' }}>
+      <div className="flex items-center gap-1.5 py-1.5">
         <input
           ref={inputRef}
           autoFocus
@@ -170,10 +171,10 @@ function AddSectionButton({ onAdd }: { onAdd: (name: string) => void }) {
           onKeyDown={e => { if (e.key === 'Enter') confirm(); if (e.key === 'Escape') setAdding(false); }}
           onBlur={() => { if (!name.trim()) setAdding(false); }}
           placeholder="Section name..."
-          style={{ flex: 1, border: `1.5px solid ${COLORS.accent}`, borderRadius: 8, fontSize: 12.5, fontFamily: FF, padding: '6px 10px', outline: 'none' }}
+          className="min-w-0 flex-1 rounded-lg border-[1.5px] border-primary bg-card px-2.5 py-1.5 text-xs outline-none"
         />
-        <button onClick={confirm} style={{ border: 'none', background: COLORS.accent, color: '#FFF', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 600, fontFamily: FF, cursor: 'pointer', whiteSpace: 'nowrap' }}>Add</button>
-        <button onClick={() => setAdding(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4 }}><X size={16} /></button>
+        <button onClick={confirm} className="cursor-pointer whitespace-nowrap rounded-lg border-0 bg-primary px-3 py-1.5 text-xs font-semibold text-white">Add</button>
+        <button onClick={() => setAdding(false)} className="cursor-pointer border-0 bg-transparent p-1 text-muted-foreground"><X size={16} /></button>
       </div>
     );
   }
@@ -181,7 +182,7 @@ function AddSectionButton({ onAdd }: { onAdd: (name: string) => void }) {
   return (
     <button
       onClick={() => setAdding(true)}
-      style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 0', border: 'none', background: 'none', cursor: 'pointer', fontFamily: FF, fontSize: 12.5, color: COLORS.accent, fontWeight: 600 }}
+      className="flex cursor-pointer items-center gap-1.5 border-0 bg-transparent px-0 py-1.5 text-xs font-semibold text-primary"
     >
       <Plus size={14} /> Add section
     </button>
@@ -297,7 +298,6 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
     const meta = STATUS_META[t.status];
     const isDone = t.status === 'done';
     const dueStatus = getDueDateStatus(t.dueDate, t.status);
-    const dueMeta = DUE_STATUS[dueStatus];
     return (
       <TaskContextMenu
         key={t.id}
@@ -329,42 +329,43 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
               onOpenTask(t.id);
             }
           }}
-          style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: '14px 16px', cursor: 'pointer' }}
+          className="cursor-pointer rounded-xl border border-border bg-card px-4 py-3.5"
         >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: t.description ? 6 : 8 }}>
+          <div className={cn('flex items-start gap-2.5', t.description ? 'mb-1.5' : 'mb-2')}>
             <TaskCheckbox done={isDone} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={20} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
-                <InlineTaskName name={t.name} isDone={isDone} style={{ flex: 1, fontSize: 14, textDecoration: isDone ? 'line-through' : 'none', color: isDone ? COLORS.gray : COLORS.ink }} onSave={(newName) => onUpdateTask?.(t.id, { name: newName })} onOpenTask={() => onOpenTask(t.id)} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <InlineTaskName name={t.name} isDone={isDone} className={cn('flex-1 text-sm', isDone ? 'line-through text-muted-foreground' : 'text-foreground')} onSave={(newName) => onUpdateTask?.(t.id, { name: newName })} onOpenTask={() => onOpenTask(t.id)} />
                 <PriorityFlag priority={t.priority} />
               </div>
             </div>
           </div>
           {t.description && (
-            <div style={{ fontSize: 12.5, color: COLORS.gray, fontFamily: FF, lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as any, overflow: 'hidden', marginBottom: 6, marginLeft: 30 }}>{t.description}</div>
+            <div className="mb-1.5 ml-[30px] line-clamp-2 text-xs leading-snug text-muted-foreground">{t.description}</div>
           )}
-          {t.tags && t.tags.length > 0 && <div style={{ marginBottom: 8, marginLeft: 30 }}><TagPills tags={t.tags} tagMap={tagMap} /></div>}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginLeft: 30, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {t.tags && t.tags.length > 0 && <div className="mb-2 ml-[30px]"><TagPills tags={t.tags} tagMap={tagMap} /></div>}
+          <div className="ml-[30px] flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
               <Avatar id={t.assignee} size={22} />
-              <span style={{ fontSize: 12.5, color: COLORS.gray, fontFamily: FF }}>{lookupMember(t.assignee)?.name.split(' ')[0]}</span>
+              <span className="text-xs text-muted-foreground">{lookupMember(t.assignee)?.name.split(' ')[0]}</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="flex items-center gap-2">
               {t.recurrence && (
-                <span title={t.dueDate ? `Next: ${computeNextDateStr(t.dueDate, t.recurrence)}` : 'Recurring task'} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 700, color: '#0891B2', background: '#CFFAFE', padding: '2px 7px', borderRadius: 9999, fontFamily: FF }}><Repeat size={9} />{t.recurrence}</span>
+                <span title={t.dueDate ? `Next: ${computeNextDateStr(t.dueDate, t.recurrence)}` : 'Recurring task'} className={RECURRENCE_PILL}><Repeat size={9} />{t.recurrence}</span>
               )}
               {t.dueDate && dueStatus !== 'none' && (
-                <span style={{ fontSize: 11, fontWeight: 600, fontFamily: FF, padding: '2px 8px', borderRadius: 9999, background: dueMeta.bg, color: dueMeta.color }}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
+                <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
               )}
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{fmtRange(t.start, t.duration)}</span>
+              <span className="text-xs text-muted-foreground">{fmtRange(t.start, t.duration)}</span>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginLeft: 30 }}>
+          <div className="ml-[30px] mt-2.5 flex items-center justify-between">
             <StatusPill status={t.status} />
-            <div style={{ height: 4, flex: 1, background: COLORS.line, borderRadius: 2, marginLeft: 12, maxWidth: 100 }}>
-              <div style={{ height: '100%', borderRadius: 2, background: meta.color, width: `${t.progress}%` }} />
+            <div className="ml-3 h-1 max-w-[100px] flex-1 rounded-[2px] bg-border">
+              {/* dynamic % width from task progress data */}
+              <div style={{ width: `${t.progress}%` }} className={cn('h-full rounded-[2px]', STATUS_DOT_CLASSES[t.status as TaskStatus])} />
             </div>
-            <span style={{ fontSize: 11, color: COLORS.gray, marginLeft: 8, fontFamily: FF }}>{t.progress}%</span>
+            <span className="ml-2 text-[11px] text-muted-foreground">{t.progress}%</span>
           </div>
         </div>
       </TaskContextMenu>
@@ -375,7 +376,6 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
   const renderDesktopRow = (t: Task, idx: number) => {
     const isDone = t.status === 'done';
     const dueStatus = getDueDateStatus(t.dueDate, t.status);
-    const dueMeta = DUE_STATUS[dueStatus];
     return (
       <TaskContextMenu
         key={t.id}
@@ -398,54 +398,48 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
         onSetTaskSection={onSetTaskSection}
       >
         <div
-          className="fd-task-row"
+          className={cn(
+            'fd-task-row',
+            GRID_COLS,
+            'relative cursor-default border-b border-border px-4 py-[11px] text-[13px]',
+            dragIdx === idx && 'opacity-40',
+          )}
           draggable
           onDragStart={() => handleDragStart(idx)}
           onDragOver={e => handleDragOver(e, idx)}
           onDragLeave={handleDragLeave}
           onDrop={e => handleDrop(e, idx)}
           onDragEnd={handleDragEnd}
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '28px 36px 2.4fr 1fr 1fr 1fr 1.3fr 40px',
-            alignItems: 'center',
-            padding: '11px 16px',
-            borderBottom: `1px solid ${COLORS.line}`,
-            fontSize: 13,
-            position: 'relative',
-            cursor: 'default',
-            opacity: dragIdx === idx ? 0.4 : 1,
-          }}
         >
           {overIdx === idx && (
-            <div style={{ position: 'absolute', top: -1, left: 0, right: 0, height: 2.5, background: '#2563EB', borderRadius: 1, zIndex: 2 }} />
+            <div className="absolute inset-x-0 -top-px z-[2] h-[2.5px] rounded-[1px] bg-[#2563EB]" />
           )}
-          <div className="fd-grip-handle" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'grab' }}>
-            <GripVertical size={14} color={COLORS.gray} />
+          <div className="fd-grip-handle flex cursor-grab items-center justify-center">
+            <GripVertical size={14} className="text-muted-foreground" />
           </div>
           <div><TaskCheckbox done={isDone} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={18} /></div>
-          <div className="fd-sticky-name" style={{ position: 'sticky', left: 64, background: COLORS.card, zIndex: 1, boxShadow: `inset -1px 0 0 ${COLORS.line}` }}>
-            <InlineTaskName name={t.name} isDone={isDone} style={{ textDecoration: isDone ? 'line-through' : 'none', color: isDone ? COLORS.gray : COLORS.ink }} onSave={(newName) => onUpdateTask?.(t.id, { name: newName })} onOpenTask={() => onOpenTask(t.id)} />
-            {t.tags && t.tags.length > 0 && <div style={{ marginTop: 4 }}><TagPills tags={t.tags} tagMap={tagMap} /></div>}
+          <div className="fd-sticky-name sticky left-16 z-[1] bg-card shadow-[inset_-1px_0_0_var(--border)]">
+            <InlineTaskName name={t.name} isDone={isDone} className={cn(isDone ? 'line-through text-muted-foreground' : 'text-foreground')} onSave={(newName) => onUpdateTask?.(t.id, { name: newName })} onOpenTask={() => onOpenTask(t.id)} />
+            {t.tags && t.tags.length > 0 && <div className="mt-1"><TagPills tags={t.tags} tagMap={tagMap} /></div>}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Avatar id={t.assignee} size={20} /><span style={{ fontSize: 12.5 }}>{lookupMember(t.assignee)?.name.split(' ')[0]}</span></div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <div className="flex items-center gap-1.5"><Avatar id={t.assignee} size={20} /><span className="text-xs">{lookupMember(t.assignee)?.name.split(' ')[0]}</span></div>
+          <div className="flex flex-wrap items-center gap-1.5">
             {t.recurrence && (
-              <span title={t.dueDate ? `Next: ${computeNextDateStr(t.dueDate, t.recurrence)}` : 'Recurring task'} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 700, color: '#0891B2', background: '#CFFAFE', padding: '2px 7px', borderRadius: 9999, fontFamily: FF }}><Repeat size={9} />{t.recurrence}</span>
+              <span title={t.dueDate ? `Next: ${computeNextDateStr(t.dueDate, t.recurrence)}` : 'Recurring task'} className={RECURRENCE_PILL}><Repeat size={9} />{t.recurrence}</span>
             )}
             {t.dueDate ? (
-              <span style={{ fontSize: 12, fontFamily: FF, padding: '2px 8px', borderRadius: 9999, background: dueMeta.bg, color: dueMeta.color, fontWeight: 600 }}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
+              <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
             ) : (
-              <span style={{ fontSize: 12, color: COLORS.gray }}>{fmtRange(t.start, t.duration)}</span>
+              <span className="text-xs text-muted-foreground">{fmtRange(t.start, t.duration)}</span>
             )}
           </div>
           <div><PriorityFlag priority={t.priority} /></div>
           <div>
-            <select value={t.status} onChange={e => onMove(t.id, e.target.value)} style={{ border: `1px solid ${COLORS.line}`, borderRadius: 10, fontSize: 12, padding: '5px 8px', color: STATUS_META[t.status]?.color || COLORS.ink, fontWeight: 600, background: STATUS_META[t.status]?.bg || '#FFFFFF', cursor: 'pointer' }}>
+            <select value={t.status} onChange={e => onMove(t.id, e.target.value)} className={cn('cursor-pointer rounded-btn border border-border px-2 py-[5px] text-xs font-semibold', STATUS_PILL_CLASSES[t.status] ?? 'bg-card text-foreground')}>
               {STATUS_ORDER.map(s => <option key={s} value={s}>{STATUS_META[s].label}</option>)}
             </select>
           </div>
-          <button onClick={() => onOpenTask(t.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray }}><MoreHorizontal size={16} /></button>
+          <button onClick={() => onOpenTask(t.id)} className="cursor-pointer border-0 bg-transparent text-muted-foreground"><MoreHorizontal size={16} /></button>
         </div>
       </TaskContextMenu>
     );
@@ -453,11 +447,15 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
 
   /* ---- Section-aware right side content ---- */
   const headerRight = (
-    <div style={{ display: 'flex', gap: 8, rowGap: 8, alignItems: 'center', justifyContent: isMobile ? 'flex-start' : 'flex-end', flexWrap: 'wrap', width: '100%' }}>
+    <div className={cn('flex w-full flex-wrap items-center gap-2', isMobile ? 'justify-start' : 'justify-end')}>
       {onAddSection && <AddSectionButton onAdd={onAddSection} />}
       <TagFilterBar tags={tags} selectedTagIds={tagFilter} onToggleTag={id => setTagFilter(prev => { const n = new Set(prev); if (n.has(id)) { n.delete(id); } else { n.add(id); } return n; })} onClearAll={() => setTagFilter(new Set())} />
       {!hasSections && ['start', 'priority', 'name'].map(k => (
-        <button key={k} onClick={() => setSortKey(k)} style={{ fontSize: isMobile ? 11 : 12, padding: '6px 10px', borderRadius: 10, cursor: 'pointer', border: `1px solid ${COLORS.line}`, background: sortKey === k ? COLORS.ink : '#F3F4F6', color: sortKey === k ? '#FFFFFF' : COLORS.ink, fontWeight: 600, textTransform: 'capitalize', fontFamily: FF, minHeight: isMobile ? 36 : undefined }}>{isMobile ? k : `Sort: ${k}`}</button>
+        <button key={k} onClick={() => setSortKey(k)} className={cn(
+          'cursor-pointer rounded-btn border border-border px-2.5 py-1.5 font-semibold capitalize',
+          isMobile ? 'min-h-9 text-[11px]' : 'text-xs',
+          sortKey === k ? 'bg-foreground text-white' : 'bg-muted text-foreground',
+        )}>{isMobile ? k : `Sort: ${k}`}</button>
       ))}
     </div>
   );
@@ -482,7 +480,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
       })}
       {tasksBySection.unsectioned.length > 0 && (
         <>
-          {sortedSections.length > 0 && <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.gray, fontFamily: FF, textTransform: 'uppercase', letterSpacing: 0.5, padding: '6px 4px' }}>UNSECTIONED</div>}
+          {sortedSections.length > 0 && <div className="px-1 py-1.5 text-[11px] font-bold uppercase tracking-[0.5px] text-muted-foreground">UNSECTIONED</div>}
           {tasksBySection.unsectioned.map(t => renderMobileCard(t))}
         </>
       )}
@@ -509,7 +507,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
       {tasksBySection.unsectioned.length > 0 && (
         <>
           {sortedSections.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '28px 36px 2.4fr 1fr 1fr 1fr 1.3fr 40px', padding: '6px 16px', fontSize: 10, fontWeight: 700, color: COLORS.gray, letterSpacing: 0.8, background: '#F9FAFB', borderBottom: `1px solid ${COLORS.line}`, fontFamily: FF, textTransform: 'uppercase' }}><div /><div /><div>UNSECTIONED</div><div /><div /><div /><div /><div /></div>
+            <div className={cn('grid grid-cols-[28px_36px_2.4fr_1fr_1fr_1fr_1.3fr_40px] border-b border-border bg-gray-wash px-4 py-1.5 text-[10px] font-bold tracking-[0.8px] text-muted-foreground uppercase')}><div /><div /><div>UNSECTIONED</div><div /><div /><div /><div /><div /></div>
           )}
           {tasksBySection.unsectioned.map((t, idx) => renderDesktopRow(t, idx))}
         </>
@@ -524,9 +522,9 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
     return (
       <div>
         <SectionHeader title="Tasks" subtitle={`${filteredByTag.length}${filteredByTag.length !== tasks.length ? ` of ${tasks.length}` : ''} tasks`} right={headerRight} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="flex flex-col gap-2">
           {mobileSectionsContent || sorted.map(t => renderMobileCard(t))}
-          {sorted.length === 0 && <div style={{ textAlign: 'center', color: COLORS.gray, fontSize: 13, padding: 24, fontFamily: FF }}>No tasks match your search.</div>}
+          {sorted.length === 0 && <div className="p-6 text-center text-[13px] text-muted-foreground">No tasks match your search.</div>}
           <QuickAddRow onQuickAdd={onQuickAdd} placeholder="Type a task name and press Enter..." />
         </div>
       </div>
@@ -541,11 +539,11 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
       <SectionHeader title="Tasks" subtitle={`${filteredByTag.length}${filteredByTag.length !== tasks.length ? ` of ${tasks.length}` : ''} tasks`} right={headerRight} />
       {/* Bounded panel: long task lists scroll inside while the column labels
           stay pinned (documents.module.css pattern, audit Table 6.1). */}
-      <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: 'auto', maxHeight: 'min(600px, 70dvh)' }}>
-        <div style={{ minWidth: 720 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '28px 36px 2.4fr 1fr 1fr 1fr 1.3fr 40px', padding: '10px 16px', fontSize: 11.5, fontWeight: 700, color: COLORS.gray, borderBottom: `1px solid ${COLORS.line}`, letterSpacing: 0.8, position: 'sticky', top: 0, zIndex: 2, background: COLORS.card }}><div /><div /><div style={{ position: 'sticky', left: 64, background: COLORS.card, zIndex: 1, boxShadow: `inset -1px 0 0 ${COLORS.line}` }}>TASK</div><div>ASSIGNEE</div><div>DUE DATE</div><div>PRIORITY</div><div>STATUS</div><div /></div>
+      <div className="max-h-[min(600px,70dvh)] overflow-auto rounded-xl border border-border bg-card">
+        <div className="min-w-[720px]">
+          <div className={cn(GRID_COLS, 'sticky top-0 z-[2] border-b border-border bg-card px-4 py-2.5 text-[11.5px] font-bold tracking-[0.8px] text-muted-foreground')}><div /><div /><div className="sticky left-16 z-[1] bg-card shadow-[inset_-1px_0_0_var(--border)]">TASK</div><div>ASSIGNEE</div><div>DUE DATE</div><div>PRIORITY</div><div>STATUS</div><div /></div>
           {desktopSectionsContent || sorted.map((t, idx) => renderDesktopRow(t, idx))}
-          {sorted.length === 0 && <div style={{ padding: 24, textAlign: 'center', color: COLORS.gray, fontSize: 13, fontFamily: FF }}>No tasks match your search.</div>}
+          {sorted.length === 0 && <div className="p-6 text-center text-[13px] text-muted-foreground">No tasks match your search.</div>}
           <QuickAddRow onQuickAdd={onQuickAdd} placeholder="Type a task name and press Enter..." isDesktop />
           <style>{`
             .fd-task-row:hover .fd-grip-handle { opacity: 1 !important; }
@@ -579,17 +577,10 @@ function QuickAddRow({ onQuickAdd, placeholder, isDesktop = false }: { onQuickAd
 
   if (isDesktop) {
     return (
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '28px 36px 2.4fr 1fr 1fr 1fr 1.3fr 40px',
-        alignItems: 'center',
-        padding: '8px 16px',
-        fontSize: 13,
-        minHeight: 44,
-      }}>
+      <div className={cn(GRID_COLS, 'min-h-11 px-4 py-2 text-[13px]')}>
         <div />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.3 }}>
-          <Plus size={14} color={COLORS.gray} />
+        <div className="flex items-center justify-center opacity-30">
+          <Plus size={14} className="text-muted-foreground" />
         </div>
         <div>
           <input
@@ -598,7 +589,7 @@ function QuickAddRow({ onQuickAdd, placeholder, isDesktop = false }: { onQuickAd
             onChange={e => setVal(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
-            style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 13, fontFamily: FF, color: COLORS.ink, padding: '4px 0' }}
+            className="w-full border-0 bg-transparent py-1 text-[13px] text-foreground outline-none"
           />
         </div>
         <div /><div /><div /><div /><div />
@@ -608,9 +599,9 @@ function QuickAddRow({ onQuickAdd, placeholder, isDesktop = false }: { onQuickAd
 
   /* Mobile quick-add */
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, padding: '10px 14px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', opacity: 0.35 }}>
-        <Plus size={18} color={COLORS.gray} />
+    <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2.5">
+      <div className="flex items-center opacity-35">
+        <Plus size={18} className="text-muted-foreground" />
       </div>
       <input
         ref={inputRef}
@@ -618,7 +609,7 @@ function QuickAddRow({ onQuickAdd, placeholder, isDesktop = false }: { onQuickAd
         onChange={e => setVal(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, fontFamily: FF, color: COLORS.ink, padding: '4px 0' }}
+        className="min-w-0 flex-1 border-0 bg-transparent py-1 text-sm text-foreground outline-none"
       />
     </div>
   );

@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { X, Search, Cloud, RefreshCw, CheckCircle, ExternalLink, Paperclip, AlertCircle } from 'lucide-react';
+import { X, Search, Cloud, RefreshCw, ExternalLink, Paperclip, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import { COLORS } from '@/features/flowdeck/model';
-import { FF } from '../ui/styles';
+import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
 import { GooglePickerButton } from './GooglePickerButton';
 
@@ -204,67 +203,36 @@ export function CloudFilePickerModal({
 
   return (
     <div
-      style={{
-        position: inline ? 'relative' : 'fixed',
-        inset: inline ? 'auto' : 0,
-        zIndex: inline ? 'auto' : 60,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: inline ? '#F9FAFB' : 'rgba(31,33,36,0.5)',
-        backdropFilter: inline ? 'none' : 'blur(4px)',
-        padding: inline ? 0 : isMobile ? 12 : 24,
-      }}
+      className={cn(
+        'flex items-center justify-center',
+        inline
+          ? 'relative inset-auto bg-gray-wash'
+          : 'fixed inset-0 z-[60] bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]',
+        !inline && (isMobile ? 'p-3' : 'p-6'),
+      )}
     >
       <div
-        style={{
-          width: inline ? '100%' : 720,
-          maxWidth: '100%',
-          maxHeight: inline ? 'none' : '90vh',
-          background: '#FFFFFF',
-          borderRadius: inline ? 10 : 16,
-          boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          fontFamily: FF,
-        }}
+        className={cn(
+          'flex w-full max-w-full flex-col overflow-hidden bg-card shadow-[0_20px_40px_rgba(0,0,0,0.15)]',
+          inline ? 'max-h-none rounded-btn' : 'max-h-[90vh] w-[720px] rounded-2xl',
+        )}
       >
         {/* Header */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '16px 20px',
-            borderBottom: `1px solid ${COLORS.line}`,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Cloud size={20} color={COLORS.accent} />
+        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <Cloud size={20} className="text-primary" />
             <div>
-              <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.ink }}>
+              <div className="text-base font-bold text-foreground">
                 Attach Connected File
               </div>
-              <div style={{ fontSize: 12, color: COLORS.gray }}>
+              <div className="text-xs text-muted-foreground">
                 Link files directly from your cloud drive — no copies stored in Flowdek
               </div>
             </div>
           </div>
           <button
             onClick={onClose}
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              border: 'none',
-              background: '#F3F4F6',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: COLORS.gray,
-            }}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-line-soft text-muted-foreground"
           >
             <X size={18} />
           </button>
@@ -272,37 +240,25 @@ export function CloudFilePickerModal({
 
         {/* Toolbar: Provider Selector */}
         <div
-          style={{
-            padding: '12px 20px',
-            background: '#F9FAFB',
-            borderBottom: `1px solid ${COLORS.line}`,
-            display: 'flex',
-            flexDirection: isMobile ? 'column' : 'row',
-            gap: 10,
-            alignItems: isMobile ? 'stretch' : 'center',
-          }}
+          className={cn(
+            'flex gap-2.5 border-b border-border bg-gray-wash px-5 py-3',
+            isMobile ? 'flex-col items-stretch' : 'items-center',
+          )}
         >
           {/* Provider Tabs — only show enabled providers */}
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="flex gap-1.5">
             {ENABLED_PROVIDERS.map((pSlug) => {
               const isSelected = activeProvider === pSlug;
               return (
                 <button
                   key={pSlug}
                   onClick={() => setActiveProvider(pSlug)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: 8,
-                    border: isSelected ? `1.5px solid ${COLORS.accent}` : `1px solid ${COLORS.line}`,
-                    background: isSelected ? COLORS.accentSoft : '#FFFFFF',
-                    color: isSelected ? COLORS.accent : COLORS.ink,
-                    fontWeight: isSelected ? 600 : 500,
-                    fontSize: 12.5,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs',
+                    isSelected
+                      ? 'border-[1.5px] border-primary bg-accent font-semibold text-primary'
+                      : 'border border-border bg-card font-medium text-foreground',
+                  )}
                 >
                   {PROVIDER_NAMES[pSlug]}
                 </button>
@@ -312,75 +268,47 @@ export function CloudFilePickerModal({
 
           {/* Search Box — only for non-Google-Drive providers */}
           {!isGoogleDrive && (
-            <div style={{ position: 'relative', flex: 1 }}>
+            <div className="relative flex-1">
               <Search
                 size={15}
-                color={COLORS.gray}
-                style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
               <input
                 type="text"
                 placeholder={`Search ${PROVIDER_NAMES[activeProvider]} files...`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '7px 10px 7px 32px',
-                  borderRadius: 8,
-                  border: `1px solid ${COLORS.line}`,
-                  fontSize: 13,
-                  outline: 'none',
-                  fontFamily: FF,
-                }}
+                className="w-full rounded-lg border border-border py-[7px] pl-8 pr-2.5 text-[13px] outline-none"
               />
             </div>
           )}
         </div>
 
         {/* Content Area */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: 20, minHeight: 280 }}>
+        <div className="min-h-[280px] flex-1 overflow-y-auto p-5">
 
           {/* ===== GOOGLE DRIVE: Picker button ===== */}
           {isGoogleDrive && (
-            <div style={{ textAlign: 'center', padding: '36px 20px' }}>
+            <div className="px-5 py-9 text-center">
               {googleDriveConnected ? (
                 <>
-                  <Cloud size={40} color={COLORS.accent} style={{ marginBottom: 12 }} />
-                  <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6, color: COLORS.ink }}>
+                  <Cloud size={40} className="mb-3 text-primary" />
+                  <div className="mb-1.5 text-base font-semibold text-foreground">
                     Attach from Google Drive
                   </div>
-                  <div style={{ fontSize: 13, color: COLORS.gray, maxWidth: 420, margin: '0 auto 20px' }}>
+                  <div className="mx-auto mb-5 max-w-[420px] text-[13px] text-muted-foreground">
                     Click below to open the Google Drive file picker. Browse your full Drive,
                     select a file, and Flowdek will attach it by reference — no copies stored.
                   </div>
                   {googleDriveIssue && (
                     <div
-                      style={{
-                        margin: '0 auto 16px',
-                        maxWidth: 560,
-                        padding: '12px 14px',
-                        borderRadius: 10,
-                        border: `1px solid ${COLORS.accent}`,
-                        background: COLORS.accentSoft,
-                        color: COLORS.ink,
-                        fontSize: 13,
-                        textAlign: 'left',
-                      }}
+                      className="mx-auto mb-4 max-w-[560px] rounded-btn border border-primary bg-accent px-3.5 py-3 text-left text-[13px] text-foreground"
                     >
-                      <div style={{ fontWeight: 700, marginBottom: 4, color: COLORS.accent }}>Reconnect Google Drive</div>
-                      <div style={{ marginBottom: 8 }}>{googleDriveIssue}</div>
+                      <div className="mb-1 font-bold text-primary">Reconnect Google Drive</div>
+                      <div className="mb-2">{googleDriveIssue}</div>
                       <button
                         onClick={() => { window.location.href = '/settings'; }}
-                        style={{
-                          background: COLORS.accent,
-                          color: '#FFFFFF',
-                          border: 'none',
-                          borderRadius: 8,
-                          padding: '7px 12px',
-                          fontWeight: 600,
-                          fontSize: 12.5,
-                          cursor: 'pointer',
-                        }}
+                        className="cursor-pointer rounded-lg border-0 bg-primary px-3 py-[7px] text-xs font-semibold text-white"
                       >
                         Open Settings
                       </button>
@@ -394,36 +322,24 @@ export function CloudFilePickerModal({
                     disabled={!!attachingId}
                   />
                   {attachingId && (
-                    <div style={{ marginTop: 12, fontSize: 12, color: COLORS.gray }}>
+                    <div className="mt-3 text-xs text-muted-foreground">
                       Attaching file from Google Drive...
                     </div>
                   )}
                 </>
               ) : (
                 <>
-                  <AlertCircle size={36} color={COLORS.accent} style={{ marginBottom: 12 }} />
-                  <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>
+                  <AlertCircle size={36} className="mb-3 text-primary" />
+                  <div className="mb-1.5 text-base font-semibold">
                     Connect your Google Drive account
                   </div>
-                  <div style={{ fontSize: 13, color: COLORS.gray, maxWidth: 400, margin: '0 auto 16px' }}>
+                  <div className="mx-auto mb-4 max-w-[400px] text-[13px] text-muted-foreground">
                     Flowdek does not upload or copy your files. Authorize access to attach and
                     open files directly from your personal drive.
                   </div>
                   <button
                     onClick={handleConnectOAuth}
-                    style={{
-                      background: COLORS.accent,
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: 8,
-                      padding: '9px 18px',
-                      fontWeight: 600,
-                      fontSize: 13,
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 8,
-                    }}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-primary px-4.5 py-[9px] text-[13px] font-semibold text-white"
                   >
                     Connect Google Drive
                   </button>
@@ -437,47 +353,25 @@ export function CloudFilePickerModal({
             <>
               {/* Not Connected State */}
               {!connected && (
-                <div style={{ textAlign: 'center', padding: '36px 20px' }}>
-                  <AlertCircle size={36} color={COLORS.accent} style={{ marginBottom: 12 }} />
-                  <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>
+                <div className="px-5 py-9 text-center">
+                  <AlertCircle size={36} className="mb-3 text-primary" />
+                  <div className="mb-1.5 text-base font-semibold">
                     Connect your {PROVIDER_NAMES[activeProvider]} account
                   </div>
-                  <div style={{ fontSize: 13, color: COLORS.gray, maxWidth: 400, margin: '0 auto 16px' }}>
+                  <div className="mx-auto mb-4 max-w-[400px] text-[13px] text-muted-foreground">
                     Flowdek does not upload or copy your files. Authorize access to attach and
                     open files directly from your personal drive.
                   </div>
-                  <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'center' }}>
+                  <div className="flex items-center justify-center gap-2.5">
                     <button
                       onClick={handleConnectOAuth}
-                      style={{
-                        background: COLORS.accent,
-                        color: '#FFFFFF',
-                        border: 'none',
-                        borderRadius: 8,
-                        padding: '9px 18px',
-                        fontWeight: 600,
-                        fontSize: 13,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                      }}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-primary px-4.5 py-[9px] text-[13px] font-semibold text-white"
                     >
                       Connect {PROVIDER_NAMES[activeProvider]}
                     </button>
                     <a
                       href="/settings"
-                      style={{
-                        background: '#F3F4F6',
-                        color: COLORS.ink,
-                        borderRadius: 8,
-                        padding: '9px 18px',
-                        fontWeight: 600,
-                        fontSize: 13,
-                        textDecoration: 'none',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                      }}
+                      className="inline-flex items-center rounded-lg bg-line-soft px-4.5 py-[9px] text-[13px] font-semibold text-foreground no-underline"
                     >
                       Workspace Settings
                     </a>
@@ -487,8 +381,8 @@ export function CloudFilePickerModal({
 
               {/* Loading State */}
               {connected && loading && (
-                <div style={{ textAlign: 'center', padding: '48px 20px', color: COLORS.gray }}>
-                  <RefreshCw className="animate-spin" size={24} style={{ marginBottom: 8 }} />
+                <div className="px-5 py-12 text-center text-muted-foreground">
+                  <RefreshCw className="mb-2 animate-spin" size={24} />
                   <div>Fetching files from {PROVIDER_NAMES[activeProvider]}...</div>
                 </div>
               )}
@@ -496,29 +390,13 @@ export function CloudFilePickerModal({
               {/* Error State */}
               {connected && !loading && errorMessage && (
                 <div
-                  style={{
-                    background: '#FEF2F2',
-                    border: '1px solid #FCA5A5',
-                    borderRadius: 10,
-                    padding: 16,
-                    color: '#991B1B',
-                    fontSize: 13,
-                  }}
+                  className="rounded-btn border border-[#FCA5A5] bg-[#FEF2F2] p-4 text-[13px] text-[#991B1B]"
                 >
-                  <div style={{ fontWeight: 600, marginBottom: 4 }}>Connection Error</div>
+                  <div className="mb-1 font-semibold">Connection Error</div>
                   <div>{errorMessage}</div>
                   <button
                     onClick={handleConnectOAuth}
-                    style={{
-                      marginTop: 10,
-                      background: '#DC2626',
-                      color: '#FFFFFF',
-                      border: 'none',
-                      borderRadius: 6,
-                      padding: '6px 12px',
-                      fontSize: 12,
-                      cursor: 'pointer',
-                    }}
+                    className="mt-2.5 cursor-pointer rounded-md border-0 bg-red px-3 py-1.5 text-xs text-white"
                   >
                     Reconnect Account
                   </button>
@@ -527,84 +405,48 @@ export function CloudFilePickerModal({
 
               {/* File List */}
               {connected && !loading && !errorMessage && files.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="flex flex-col gap-2">
                   {files.map((file) => {
                     const isAttaching = attachingId === file.id;
                     return (
                       <div
                         key={file.id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '10px 14px',
-                          borderRadius: 10,
-                          border: `1px solid ${COLORS.line}`,
-                          background: '#FFFFFF',
-                          transition: 'border-color 0.15s',
-                        }}
+                        className="flex items-center justify-between rounded-btn border border-border bg-card px-3.5 py-2.5 transition-colors duration-150"
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
                           {file.thumbnailUrl ? (
                             <img
                               src={file.thumbnailUrl}
                               alt={file.name}
-                              style={{ width: 36, height: 36, borderRadius: 6, objectFit: 'cover' }}
+                              className="h-9 w-9 rounded-md object-cover"
                             />
                           ) : (
                             <div
-                              style={{
-                                width: 36,
-                                height: 36,
-                                borderRadius: 6,
-                                background: '#F3F4F6',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                color: COLORS.gray,
-                                flexShrink: 0,
-                              }}
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-line-soft text-muted-foreground"
                             >
                               <Paperclip size={18} />
                             </div>
                           )}
-                          <div style={{ minWidth: 0, flex: 1 }}>
+                          <div className="min-w-0 flex-1">
                             <div
-                              style={{
-                                fontSize: 13.5,
-                                fontWeight: 600,
-                                color: COLORS.ink,
-                                whiteSpace: 'nowrap',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                              }}
+                              className="truncate text-[13.5px] font-semibold text-foreground"
                             >
                               {file.name}
                             </div>
-                            <div style={{ fontSize: 11.5, color: COLORS.gray, marginTop: 2 }}>
+                            <div className="mt-0.5 text-[11.5px] text-muted-foreground">
                               {file.size ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : 'Cloud file'}
                               {file.ownerEmail ? ` · ${file.ownerEmail}` : ''}
                             </div>
                           </div>
                         </div>
 
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 12 }}>
+                        <div className="ml-3 flex items-center gap-2">
                           {file.webUrl && (
                             <a
                               href={file.webUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              style={{
-                                padding: '6px 10px',
-                                borderRadius: 6,
-                                border: `1px solid ${COLORS.line}`,
-                                color: COLORS.gray,
-                                textDecoration: 'none',
-                                fontSize: 12,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4,
-                              }}
+                              className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground no-underline"
                             >
                               View <ExternalLink size={12} />
                             </a>
@@ -612,19 +454,10 @@ export function CloudFilePickerModal({
                           <button
                             onClick={() => handleAttach(file)}
                             disabled={isAttaching}
-                            style={{
-                              background: COLORS.accent,
-                              color: '#FFFFFF',
-                              border: 'none',
-                              borderRadius: 6,
-                              padding: '6px 14px',
-                              fontWeight: 600,
-                              fontSize: 12.5,
-                              cursor: isAttaching ? 'not-allowed' : 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 6,
-                            }}
+                            className={cn(
+                              'inline-flex items-center gap-1.5 rounded-md border-0 bg-primary px-3.5 py-1.5 text-xs font-semibold text-white',
+                              isAttaching ? 'cursor-not-allowed' : 'cursor-pointer',
+                            )}
                           >
                             {isAttaching ? 'Attaching...' : 'Attach Reference'}
                           </button>
@@ -637,9 +470,9 @@ export function CloudFilePickerModal({
 
               {/* Empty Search Result */}
               {connected && !loading && !errorMessage && files.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '48px 20px', color: COLORS.gray }}>
-                  <Search size={28} style={{ marginBottom: 8, opacity: 0.5 }} />
-                  <div style={{ fontSize: 14, fontWeight: 500 }}>
+                <div className="px-5 py-12 text-center text-muted-foreground">
+                  <Search size={28} className="mb-2 opacity-50" />
+                  <div className="text-sm font-medium">
                     {query ? `No files matching "${query}"` : `No files found in ${PROVIDER_NAMES[activeProvider]}`}
                   </div>
                 </div>

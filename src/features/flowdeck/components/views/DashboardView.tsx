@@ -1,15 +1,42 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { COLORS, PROJECT_COLORS, STATUS_META, STATUS_ORDER, TODAY, dayMs, fmtDate, fmtRange, addDays, type Task, type Project, type FileItem, type ProjectStatusUpdate } from '@/features/flowdeck/model';
+import { PROJECT_COLORS, STATUS_META, STATUS_ORDER, TODAY, dayMs, fmtDate, fmtRange, addDays, type Task, type Project, type FileItem, type TaskStatus, type ProjectStatusUpdate } from '@/features/flowdeck/model';
+import { STATUS_FG_VAR } from '@/features/flowdeck/model/palette';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { Users, AlertTriangle, CheckCircle2, TrendingUp, Star, Archive, Save, Plus, X, UserPlus, Trash2, Pencil } from 'lucide-react';
-import { Avatar, StatusPill, PriorityFlag, Card, SectionHeader, StatCard, FileThumbnailGrid, FF, useMemberDirectory, useProjectMembers } from '../ui';
+import { Avatar, StatusPill, PriorityFlag, Card, SectionHeader, StatCard, FileThumbnailGrid, useMemberDirectory, useProjectMembers } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { formatDateTime } from '@/shared/utils/format';
+import { cn } from '@/lib/utils';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 
-const STATUS_COLORS: Record<string, string> = { green: '#16A34A', yellow: '#D97706', red: '#DC2626' };
 const STATUS_LABELS: Record<string, string> = { green: 'On Track', yellow: 'At Risk', red: 'Off Track' };
+
+/* Class map for the project status-update palette (green/yellow/red). The
+   old STATUS_COLORS hexes fed both DOM styling and nothing else — recharts
+   chart colors come from STATUS_META instead — so DOM styling now uses these
+   token classes (bg-green/10 reproduces the old `${hex}18` alpha wash). */
+const UPDATE_STATUS_CLASSES: Record<string, { dot: string; active: string; line: string; ring: string; label: string }> = {
+  green: { dot: 'bg-green', active: 'border-green bg-green/10 text-green', line: 'bg-green/15', ring: 'border-green', label: 'bg-green/10 text-green' },
+  yellow: { dot: 'bg-amber', active: 'border-amber bg-amber/10 text-amber', line: 'bg-amber/15', ring: 'border-amber', label: 'bg-amber/10 text-amber' },
+  red: { dot: 'bg-red', active: 'border-red bg-red/10 text-red', line: 'bg-red/15', ring: 'border-red', label: 'bg-red/10 text-red' },
+};
+
+/** Shared header action chip (Edit project / Save as template / Archive). */
+const HEADER_ACTION_BTN = 'flex cursor-pointer items-center gap-[5px] rounded-lg border-0 bg-background px-2.5 py-1.5 text-xs font-semibold text-muted-foreground';
+
+/** Modal field label + soft (gray-filled) input used across the two dialogs. */
+const FIELD_LABEL = 'mb-1.5 text-[11.5px] font-bold uppercase tracking-[0.8px] text-muted-foreground';
+const SOFT_INPUT = 'block w-full min-h-11 rounded-btn border border-border bg-muted px-3 py-2.5 text-sm outline-none';
+
+/** Bottom-sheet chrome (mobile) and centered-dialog chrome (desktop). */
+const SHEET_OVERLAY = 'absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]';
+const SHEET_PANEL = 'relative max-h-[90vh] overflow-y-auto rounded-t-[20px] bg-card px-5 pt-2 pb-8';
+const SHEET_HANDLE = 'mx-auto mt-1 mb-4 h-1 w-9 rounded-[2px] bg-border';
+const SHEET_CANCEL = 'flex-1 cursor-pointer rounded-xl border-0 bg-muted py-3.5 text-[15px] font-bold text-foreground';
+const DIALOG_OVERLAY = 'fixed inset-0 z-[49] bg-[rgba(0,0,0,0.3)]';
+const DIALOG_CANCEL = 'cursor-pointer rounded-btn border border-border bg-none px-[18px] py-2 text-[13px] font-semibold text-muted-foreground';
 
 function dateInputValue(value: string): string {
   const date = new Date(value);
@@ -35,7 +62,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
   const { members: projectMembers } = useProjectMembers(project.id);
   const { lookup: lookupMember } = useMemberDirectory();
   const total = tasks.length;
-  const byStatus = STATUS_ORDER.map(s => ({ name: STATUS_META[s].label, value: tasks.filter(t => t.status === s).length, color: STATUS_META[s].color }));
+  const byStatus = STATUS_ORDER.map(s => ({ name: STATUS_META[s].label, value: tasks.filter(t => t.status === s).length, color: STATUS_FG_VAR[s as TaskStatus] }));
   const done = tasks.filter(t => t.status === 'done').length;
   const overallProgress = total ? Math.round(tasks.reduce((a, t) => a + t.progress, 0) / total) : 0;
   const overdue = tasks.filter(t => t.status !== 'done' && addDays(t.start, t.duration) < TODAY);
@@ -86,31 +113,31 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
   return (
     <div>
       {/* Project header with actions */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4, flexWrap: 'wrap', gap: 8 }}>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h1 style={{ fontSize: isMobile ? 18 : 22, fontWeight: 800, fontFamily: FF, letterSpacing: -0.5, color: COLORS.ink }}>{project.name} overview</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className={cn(isMobile ? 'text-lg' : 'text-[22px]', 'font-extrabold tracking-[-0.5px] text-foreground')}>{project.name} overview</h1>
             {onToggleFavorite && (
-              <button onClick={() => onToggleFavorite(project.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2, display: 'flex' }}>
-                <Star size={20} fill={project.isFavorite ? '#FBBF24' : 'none'} color={project.isFavorite ? '#FBBF24' : COLORS.gray} />
+              <button onClick={() => onToggleFavorite(project.id)} className="flex cursor-pointer border-0 bg-none p-0.5">
+                <Star size={20} className={project.isFavorite ? 'fill-[#FBBF24] text-[#FBBF24]' : 'fill-none text-muted-foreground'} />
               </button>
             )}
           </div>
-          <div style={{ fontSize: 13, color: COLORS.gray, fontFamily: FF }}>{fmtDate(project.start)} – {fmtDate(project.end)} · {daysLeft === null ? 'Timeline not set' : `${daysLeft} days remaining`}</div>
+          <div className="text-[13px] text-muted-foreground">{fmtDate(project.start)} – {fmtDate(project.end)} · {daysLeft === null ? 'Timeline not set' : `${daysLeft} days remaining`}</div>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div className="flex gap-1">
           {onUpdateProject && (
-            <button onClick={openEditProject} title='Edit project' style={{ border: 'none', background: COLORS.paper, cursor: 'pointer', color: COLORS.gray, padding: '6px 10px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontFamily: FF, fontWeight: 600 }}>
+            <button onClick={openEditProject} title='Edit project' className={HEADER_ACTION_BTN}>
               <Pencil size={14} /> Edit project
             </button>
           )}
           {onSaveAsTemplate && (
-            <button onClick={() => { setTemplateName(project.name + ' Template'); setShowSaveTemplate(true); }} title='Save as template' style={{ border: 'none', background: COLORS.paper, cursor: 'pointer', color: COLORS.gray, padding: '6px 10px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontFamily: FF, fontWeight: 600 }}>
+            <button onClick={() => { setTemplateName(project.name + ' Template'); setShowSaveTemplate(true); }} title='Save as template' className={HEADER_ACTION_BTN}>
               <Save size={14} /> Save as template
             </button>
           )}
           {onArchive && (
-            <button onClick={() => onArchive(project.id)} title='Archive project' style={{ border: 'none', background: COLORS.paper, cursor: 'pointer', color: COLORS.gray, padding: '6px 10px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontFamily: FF, fontWeight: 600 }}>
+            <button onClick={() => onArchive(project.id)} title='Archive project' className={HEADER_ACTION_BTN}>
               <Archive size={14} /> Archive
             </button>
           )}
@@ -118,52 +145,52 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
       </div>
 
       {/* #36: Project description */}
-      <div style={{ marginTop: 12, marginBottom: 16 }}>
+      <div className="mt-3 mb-4">
         {editingDesc ? (
           <div>
-            <textarea value={descDraft} onChange={e => setDescDraft(e.target.value)} onBlur={() => { onUpdateProject?.(project.id, { description: descDraft || undefined }); setEditingDesc(false); }} autoFocus rows={3} style={{ width: '100%', border: `1.5px solid ${COLORS.accent}`, borderRadius: 10, padding: '10px 14px', fontSize: 13.5, fontFamily: FF, lineHeight: 1.5, resize: 'vertical', outline: 'none', background: COLORS.card, boxShadow: '0 0 0 3px rgba(254,128,41,0.1)' }} />
-            <div style={{ fontSize: 11, color: COLORS.gray, marginTop: 4 }}>Press Esc or click outside to save</div>
+            <textarea value={descDraft} onChange={e => setDescDraft(e.target.value)} onBlur={() => { onUpdateProject?.(project.id, { description: descDraft || undefined }); setEditingDesc(false); }} autoFocus rows={3} className="w-full rounded-btn border-[1.5px] border-primary bg-card px-3.5 py-2.5 text-[13.5px] leading-snug resize-y outline-none shadow-[0_0_0_3px_rgba(254,128,41,0.1)]" />
+            <div className="mt-1 text-[11px] text-muted-foreground">Press Esc or click outside to save</div>
           </div>
         ) : (
-          <div onClick={() => { setDescDraft(project.description || ''); setEditingDesc(true); }} style={{ fontSize: 13.5, color: project.description ? COLORS.ink : COLORS.gray, fontFamily: FF, lineHeight: 1.5, cursor: 'pointer', padding: '8px 12px', borderRadius: 10, minHeight: 38, border: `1px dashed ${COLORS.line}`, transition: 'border-color 0.15s' }}>
+          <div onClick={() => { setDescDraft(project.description || ''); setEditingDesc(true); }} className={cn('cursor-pointer rounded-btn border border-dashed border-border px-3 py-2 text-[13.5px] leading-snug min-h-[38px] transition-colors duration-150', project.description ? 'text-foreground' : 'text-muted-foreground')}>
             {project.description || 'Click to add a project description...'}
           </div>
         )}
       </div>
 
       {/* #37: Members section */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex' }}>
+      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+        <div className="flex">
           {members.map((id, i) => {
             const m = lookupMember(id);
             return (
-              <div key={id} style={{ marginLeft: i === 0 ? 0 : -6, border: '2px solid #FFFFFF', borderRadius: '50%', position: 'relative', cursor: 'default' }} title={m?.name || id}>
+              <div key={id} className={cn('relative cursor-default rounded-full border-2 border-white', i > 0 && '-ml-1.5')} title={m?.name || id}>
                 <Avatar id={id} size={isMobile ? 28 : 32} />
               </div>
             );
           })}
         </div>
-        <span style={{ fontSize: 12, color: COLORS.gray, fontWeight: 500 }}>{members.length} member{members.length !== 1 ? 's' : ''}</span>
+        <span className="text-xs font-medium text-muted-foreground">{members.length} member{members.length !== 1 ? 's' : ''}</span>
         {onSetMembers && (
-          <div style={{ position: 'relative' }}>
-            <button onClick={() => setShowMemberPicker(o => !o)} style={{ border: `1px solid ${COLORS.line}`, background: 'none', cursor: 'pointer', color: COLORS.gray, padding: '4px 10px', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontFamily: FF }}>
+          <div className="relative">
+            <button onClick={() => setShowMemberPicker(o => !o)} className="flex cursor-pointer items-center gap-1 rounded-lg border border-border bg-none px-2.5 py-1 text-xs text-muted-foreground">
               <UserPlus size={13} /> Manage
             </button>
             {showMemberPicker && (
               <>
-                <div onClick={() => setShowMemberPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 49 }} />
-                <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: 4, background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 12, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08)', zIndex: 50, padding: 6, minWidth: 220, maxHeight: 300, overflowY: 'auto' }}>
+                <div onClick={() => setShowMemberPicker(false)} className="fixed inset-0 z-[49]" />
+                <div className="absolute top-full left-0 z-50 mt-1 max-h-[300px] min-w-[220px] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-lg">
                   {projectMembers.map(m => {
                     const isMember = members.includes(m.id);
                     return (
                       <button key={m.id} onClick={() => {
                         const next = isMember ? members.filter(x => x !== m.id) : [...members, m.id];
                         onSetMembers(project.id, next);
-                      }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 8, border: 'none', background: isMember ? COLORS.accentSoft : 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left', fontSize: 13, fontFamily: FF, color: COLORS.ink }}>
-                        <div style={{ border: '2px solid #FFFFFF', borderRadius: '50%' }}><Avatar id={m.id} size={22} /></div>
-                        <span style={{ flex: 1 }}>{m.name}</span>
-                        <span style={{ fontSize: 11, color: COLORS.gray }}>{m.role}</span>
-                        {isMember && <span style={{ color: COLORS.accent, fontWeight: 700 }}>✓</span>}
+                      }} className={cn('flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 px-2.5 py-2 text-left text-[13px] text-foreground', isMember ? 'bg-accent' : 'bg-transparent')}>
+                        <div className="rounded-full border-2 border-white"><Avatar id={m.id} size={22} /></div>
+                        <span className="flex-1">{m.name}</span>
+                        <span className="text-[11px] text-muted-foreground">{m.role}</span>
+                        {isMember && <span className="font-bold text-primary">✓</span>}
                       </button>
                     );
                   })}
@@ -175,31 +202,32 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
       </div>
 
       {/* Tab bar: Overview / Status */}
-      <div style={{ display: 'flex', gap: 0, borderBottom: `2px solid ${COLORS.line}`, marginBottom: 16 }}>
+      <div className="mb-4 flex border-b-2 border-border">
         {(['overview', 'status'] as const).map(tab => (
-          <button key={tab} onClick={() => setActiveTab(tab)} style={{ padding: '8px 16px', border: 'none', background: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600, fontFamily: FF, color: activeTab === tab ? COLORS.ink : COLORS.gray, borderBottom: activeTab === tab ? `2px solid ${COLORS.ink}` : '2px solid transparent', marginBottom: -2, textTransform: 'capitalize' }}>{tab}</button>
+          <button key={tab} onClick={() => setActiveTab(tab)} className={cn('-mb-0.5 cursor-pointer border-0 border-b-2 bg-none px-4 py-2 text-[13px] font-semibold capitalize', activeTab === tab ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground')}>{tab}</button>
         ))}
       </div>
 
       {activeTab === 'overview' ? (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: isMobile ? 8 : 14, marginBottom: isMobile ? 14 : 20 }}>
-            <StatCard label='Progress' value={`${overallProgress}%`} icon={TrendingUp} color={COLORS.accent} />
-            <StatCard label='Done' value={`${done}/${total}`} icon={CheckCircle2} color={COLORS.green} />
-            <StatCard label='Overdue' value={overdue.length} icon={AlertTriangle} color={overdue.length ? COLORS.red : COLORS.gray} />
-            <StatCard label='Team' value={String(members.length)} icon={Users} color={COLORS.teal} />
+          <div className={cn('grid', isMobile ? 'mb-3.5 grid-cols-2 gap-2' : 'mb-5 grid-cols-4 gap-3.5')}>
+            <StatCard label='Progress' value={`${overallProgress}%`} icon={TrendingUp} color='var(--primary)' />
+            <StatCard label='Done' value={`${done}/${total}`} icon={CheckCircle2} color='var(--green)' />
+            <StatCard label='Overdue' value={overdue.length} icon={AlertTriangle} color={overdue.length ? 'var(--red)' : 'var(--muted-foreground)'} />
+            <StatCard label='Team' value={String(members.length)} icon={Users} color='var(--teal)' />
           </div>
-          {mounted && <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.1fr 1fr', gap: 14 }}>
+          {mounted && <div className={cn('grid gap-3.5', isMobile ? 'grid-cols-1' : 'grid-cols-[1.1fr_1fr]')}>
             <Card title='Status breakdown'>
-              <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 12 : 20 }}>
-                <div style={{ width: isMobile ? 120 : 150, height: isMobile ? 120 : 150 }}>
+              <div className={cn('flex items-center', isMobile ? 'gap-3' : 'gap-5')}>
+                <div className={isMobile ? 'h-[120px] w-[120px]' : 'h-[150px] w-[150px]'}>
                   <ResponsiveContainer><PieChart><Pie data={byStatus} dataKey='value' innerRadius={isMobile ? 34 : 44} outerRadius={isMobile ? 54 : 68} paddingAngle={3}>{byStatus.map((s, i) => <Cell key={i} fill={s.color} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="flex flex-col gap-2">
                   {byStatus.map(s => (
-                    <div key={s.name} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: isMobile ? 12 : 13 }}>
-                      <span style={{ width: 9, height: 9, borderRadius: 3, background: s.color }} />
-                      {s.name} <span style={{ color: COLORS.gray }}>({s.value})</span>
+                    <div key={s.name} className={cn('flex items-center gap-2', isMobile ? 'text-xs' : 'text-[13px]')}>
+                      {/* s.color is chart data (it also feeds the recharts Cell fill); bridged as a CSS variable. */}
+                      <span className="h-[9px] w-[9px] rounded-[3px] bg-(--data-color)" style={dataColorStyle(s.color)} />
+                      {s.name} <span className="text-muted-foreground">({s.value})</span>
                     </div>
                   ))}
                 </div>
@@ -207,25 +235,25 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
             </Card>
             <Card title='Active workload'>
               {workload.length > 0 ? (
-                <div style={{ width: '100%', height: isMobile ? 140 : 170 }}>
-                  <ResponsiveContainer><BarChart data={workload} layout='vertical' margin={{ left: 4, right: 12 }}><XAxis type='number' hide allowDecimals={false} /><YAxis type='category' dataKey='name' width={64} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} /><Tooltip cursor={{ fill: COLORS.paper }} /><Bar dataKey='tasks' fill={COLORS.accent} radius={[0, 5, 5, 0]} barSize={14} /></BarChart></ResponsiveContainer>
+                <div className={cn('w-full', isMobile ? 'h-[140px]' : 'h-[170px]')}>
+                  <ResponsiveContainer><BarChart data={workload} layout='vertical' margin={{ left: 4, right: 12 }}><XAxis type='number' hide allowDecimals={false} /><YAxis type='category' dataKey='name' width={64} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} /><Tooltip cursor={{ fill: 'var(--background)' }} /><Bar dataKey='tasks' fill='var(--primary)' radius={[0, 5, 5, 0]} barSize={14} /></BarChart></ResponsiveContainer>
                 </div>
               ) : (
-                <div style={{ textAlign: 'center', color: COLORS.gray, fontSize: 13, padding: '30px 0' }}>No active tasks assigned</div>
+                <div className="py-[30px] text-center text-[13px] text-muted-foreground">No active tasks assigned</div>
               )}
             </Card>
           </div>}
-          <Card title='Coming up' style={{ marginTop: 14 }}>
+          <Card title='Coming up' className="mt-3.5">
             <div>
               {dueSoon.map(t => {
                 const tFiles = filesByTask[t.id] || [];
                 return (
-                  <div key={t.id} onClick={() => onOpenTask(t.id)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 2px', borderBottom: `1px solid ${COLORS.line}`, cursor: 'pointer', minHeight: 52 }}>
+                  <div key={t.id} onClick={() => onOpenTask(t.id)} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-b border-border px-0.5 py-3">
                     <Avatar id={t.assignee} size={isMobile ? 28 : 26} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: isMobile ? 13.5 : 13.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
-                        <span style={{ fontSize: isMobile ? 11 : 12, color: COLORS.gray }}>{fmtRange(t.start, t.duration)}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[13.5px] font-semibold">{t.name}</div>
+                      <div className="mt-0.5 flex items-center gap-2">
+                        <span className={cn('text-muted-foreground', isMobile ? 'text-[11px]' : 'text-xs')}>{fmtRange(t.start, t.duration)}</span>
                         {tFiles.length > 0 && <FileThumbnailGrid files={tFiles} max={2} />}
                       </div>
                     </div>
@@ -234,7 +262,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
                   </div>
                 );
               })}
-              {dueSoon.length === 0 && <div style={{ textAlign: 'center', color: COLORS.gray, fontSize: 13, padding: 20 }}>No upcoming tasks</div>}
+              {dueSoon.length === 0 && <div className="p-5 text-center text-[13px] text-muted-foreground">No upcoming tasks</div>}
             </div>
           </Card>
         </>
@@ -243,18 +271,18 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
         <>
           {/* New status update form */}
           {onAddStatusUpdate && (
-            <Card style={{ marginBottom: 14 }}>
-              <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+            <Card className="mb-3.5">
+              <div className="mb-2.5 flex gap-2">
                 {(['green', 'yellow', 'red'] as const).map(c => (
-                  <button key={c} onClick={() => setNewStatusColor(c)} style={{ padding: '6px 14px', borderRadius: 9999, border: `2px solid ${newStatusColor === c ? STATUS_COLORS[c] : COLORS.line}`, background: newStatusColor === c ? `${STATUS_COLORS[c]}18` : 'transparent', cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: FF, color: newStatusColor === c ? STATUS_COLORS[c] : COLORS.gray, transition: 'all 0.15s' }}>
-                    <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: STATUS_COLORS[c], marginRight: 4 }} />
+                  <button key={c} onClick={() => setNewStatusColor(c)} className={cn('cursor-pointer rounded-full border-2 bg-transparent px-3.5 py-1.5 text-xs font-semibold transition-colors duration-150', newStatusColor === c ? UPDATE_STATUS_CLASSES[c].active : 'border-border text-muted-foreground')}>
+                    <span className={cn('mr-1 inline-block h-2 w-2 rounded-full', UPDATE_STATUS_CLASSES[c].dot)} />
                     {STATUS_LABELS[c]}
                   </button>
                 ))}
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <textarea value={newStatusText} onChange={e => setNewStatusText(e.target.value)} placeholder='Share a project status update...' rows={2} style={{ flex: 1, border: `1.5px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 14px', fontSize: 13.5, fontFamily: FF, resize: 'none', outline: 'none', background: COLORS.card }} />
-                <button onClick={() => { if (newStatusText.trim()) { onAddStatusUpdate(newStatusText.trim(), newStatusColor); setNewStatusText(''); } }} disabled={!newStatusText.trim()} style={{ alignSelf: 'flex-end', border: 'none', background: newStatusText.trim() ? COLORS.ink : COLORS.line, color: '#FFFFFF', cursor: newStatusText.trim() ? 'pointer' : 'not-allowed', padding: '10px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: FF, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="flex gap-2">
+                <textarea value={newStatusText} onChange={e => setNewStatusText(e.target.value)} placeholder='Share a project status update...' rows={2} className="flex-1 rounded-btn border-[1.5px] border-border bg-card px-3.5 py-2.5 text-[13.5px] resize-none outline-none" />
+                <button onClick={() => { if (newStatusText.trim()) { onAddStatusUpdate(newStatusText.trim(), newStatusColor); setNewStatusText(''); } }} disabled={!newStatusText.trim()} className={cn('flex items-center gap-1.5 self-end rounded-btn border-0 px-[18px] py-2.5 text-[13px] font-semibold text-white', newStatusText.trim() ? 'cursor-pointer bg-foreground' : 'cursor-not-allowed bg-border')}>
                   <Plus size={15} /> Post
                 </button>
               </div>
@@ -262,35 +290,35 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
           )}
           {/* Status history timeline */}
           {sortedUpdates.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+            <div className="flex flex-col">
               {sortedUpdates.map(su => {
                 const author = lookupMember(su.authorId);
                 return (
-                  <div key={su.id} style={{ display: 'flex', gap: 14, padding: '14px 0', borderBottom: `1px solid ${COLORS.line}`, position: 'relative' }}>
-                    <div style={{ position: 'absolute', left: 15, top: 0, bottom: 0, width: 2, background: `${STATUS_COLORS[su.color]}22` }} />
-                    <div style={{ position: 'relative', zIndex: 1 }}>
-                      <div style={{ width: 32, height: 32, borderRadius: '50%', border: `2px solid ${STATUS_COLORS[su.color]}`, background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <span style={{ width: 8, height: 8, borderRadius: '50%', background: STATUS_COLORS[su.color] }} />
+                  <div key={su.id} className="relative flex gap-3.5 border-b border-border py-3.5">
+                    <div className={cn('absolute bottom-0 left-[15px] top-0 w-0.5', UPDATE_STATUS_CLASSES[su.color].line)} />
+                    <div className="relative z-1">
+                      <div className={cn('flex h-8 w-8 items-center justify-center rounded-full border-2 bg-card', UPDATE_STATUS_CLASSES[su.color].ring)}>
+                        <span className={cn('h-2 w-2 rounded-full', UPDATE_STATUS_CLASSES[su.color].dot)} />
                       </div>
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-1 flex items-center gap-2">
                         <Avatar id={su.authorId} size={22} />
-                        <span style={{ fontSize: 13, fontWeight: 600, fontFamily: FF }}>{author?.name || 'Unknown'}</span>
-                        <span style={{ fontSize: 11, color: COLORS.gray }}>{formatDateTime(su.createdAt)}</span>
-                        <span style={{ fontSize: 10.5, fontWeight: 700, color: STATUS_COLORS[su.color], background: `${STATUS_COLORS[su.color]}18`, padding: '2px 8px', borderRadius: 9999, fontFamily: FF }}>{STATUS_LABELS[su.color]}</span>
+                        <span className="text-[13px] font-semibold">{author?.name || 'Unknown'}</span>
+                        <span className="text-[11px] text-muted-foreground">{formatDateTime(su.createdAt)}</span>
+                        <span className={cn('rounded-full px-2 py-0.5 text-[10.5px] font-bold', UPDATE_STATUS_CLASSES[su.color].label)}>{STATUS_LABELS[su.color]}</span>
                         {onDeleteStatusUpdate && (
-                          <button onClick={() => onDeleteStatusUpdate(su.id)} style={{ marginLeft: 'auto', border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 2, display: 'flex' }}><Trash2 size={14} /></button>
+                          <button onClick={() => onDeleteStatusUpdate(su.id)} className="ml-auto flex cursor-pointer border-0 bg-none p-0.5 text-muted-foreground"><Trash2 size={14} /></button>
                         )}
                       </div>
-                      <div style={{ fontSize: 13.5, color: COLORS.ink, lineHeight: 1.5, fontFamily: FF }}>{su.text}</div>
+                      <div className="text-[13.5px] leading-snug text-foreground">{su.text}</div>
                     </div>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div style={{ textAlign: 'center', color: COLORS.gray, fontSize: 13, padding: '40px 0' }}>No status updates yet. Post the first one above.</div>
+            <div className="py-10 text-center text-[13px] text-muted-foreground">No status updates yet. Post the first one above.</div>
           )}
         </>
       )}
@@ -298,44 +326,44 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
       {/* #41: Save as Template modal */}
       {showSaveTemplate && onSaveAsTemplate && (
         isMobile ? (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-            <div onClick={() => setShowSaveTemplate(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)' }} />
-            <div style={{ position: 'relative', background: '#FFFFFF', borderRadius: '20px 20px 0 0', padding: '8px 20px 32px', maxHeight: '90vh', overflowY: 'auto' }}>
-              <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.line, margin: '4px auto 16px' }} />
-              <h3 style={{ fontFamily: FF, fontSize: 18, margin: '0 0 18px' }}>Save as Template</h3>
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.gray, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: FF }}>Template name</div>
-                <input autoFocus value={templateName} onChange={e => setTemplateName(e.target.value)} style={{ width: '100%', border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 12px', fontSize: 14, background: '#F3F4F6', fontFamily: FF, minHeight: 44, boxSizing: 'border-box', outline: 'none' }} />
+          <div className="fixed inset-0 z-[60] flex flex-col justify-end">
+            <div onClick={() => setShowSaveTemplate(false)} className={SHEET_OVERLAY} />
+            <div className={SHEET_PANEL}>
+              <div className={SHEET_HANDLE} />
+              <h3 className="m-0 mb-4.5 text-lg">Save as Template</h3>
+              <div className="mb-4">
+                <div className={FIELD_LABEL}>Template name</div>
+                <input autoFocus value={templateName} onChange={e => setTemplateName(e.target.value)} className={SOFT_INPUT} />
               </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', fontFamily: FF, marginBottom: 16 }}>
-                <input type='checkbox' checked={templateIncludeTasks} onChange={e => setTemplateIncludeTasks(e.target.checked)} style={{ width: 16, height: 16, accentColor: COLORS.accent }} />
+              <label className="mb-4 flex cursor-pointer items-center gap-2 text-[13px]">
+                <input type='checkbox' checked={templateIncludeTasks} onChange={e => setTemplateIncludeTasks(e.target.checked)} className="h-4 w-4 accent-primary" />
                 Include task structure
               </label>
-              <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-                <button onClick={() => setShowSaveTemplate(false)} style={{ flex: 1, background: '#F3F4F6', color: COLORS.ink, border: 'none', borderRadius: 12, padding: '14px 0', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: FF }}>Cancel</button>
-                <button onClick={() => { if (templateName.trim()) { onSaveAsTemplate(templateName.trim(), templateIncludeTasks); setShowSaveTemplate(false); } }} disabled={!templateName.trim()} style={{ flex: 2, background: templateName.trim() ? COLORS.accent : COLORS.line, color: '#FFFFFF', border: 'none', borderRadius: 12, padding: '14px 0', fontSize: 15, fontWeight: 700, cursor: templateName.trim() ? 'pointer' : 'not-allowed', fontFamily: FF, boxShadow: templateName.trim() ? '0 1px 3px rgba(254,128,41,0.2)' : 'none' }}>Save Template</button>
+              <div className="mt-3 flex gap-2.5">
+                <button onClick={() => setShowSaveTemplate(false)} className={SHEET_CANCEL}>Cancel</button>
+                <button onClick={() => { if (templateName.trim()) { onSaveAsTemplate(templateName.trim(), templateIncludeTasks); setShowSaveTemplate(false); } }} disabled={!templateName.trim()} className={cn('flex-2 rounded-xl border-0 py-3.5 text-[15px] font-bold text-white', templateName.trim() ? 'cursor-pointer bg-primary shadow-[0_1px_3px_rgba(254,128,41,0.2)]' : 'cursor-not-allowed bg-border')}>Save Template</button>
               </div>
             </div>
           </div>
         ) : (
           <>
-            <div onClick={() => setShowSaveTemplate(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)', zIndex: 49 }} />
-            <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 20px 40px rgba(0,0,0,0.15)', zIndex: 50, padding: 24, width: 'min(420px, 90vw)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <h3 style={{ fontSize: 16, fontWeight: 700, fontFamily: FF }}>Save as Template</h3>
-                <button onClick={() => setShowSaveTemplate(false)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray }}><X size={18} /></button>
+            <div onClick={() => setShowSaveTemplate(false)} className={DIALOG_OVERLAY} />
+            <div className="fixed top-1/2 left-1/2 z-50 w-[min(420px,90vw)] -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-card p-6 shadow-[0_20px_40px_rgba(0,0,0,0.15)]">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="text-base font-bold">Save as Template</h3>
+                <button onClick={() => setShowSaveTemplate(false)} className="cursor-pointer border-0 bg-none text-muted-foreground"><X size={18} /></button>
               </div>
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, marginBottom: 4, display: 'block', fontFamily: FF }}>Template name</label>
-                <input value={templateName} onChange={e => setTemplateName(e.target.value)} style={{ width: '100%', border: `1.5px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 14px', fontSize: 14, fontFamily: FF, outline: 'none' }} />
+              <div className="mb-3">
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">Template name</label>
+                <input value={templateName} onChange={e => setTemplateName(e.target.value)} className="w-full rounded-btn border-[1.5px] border-border px-3.5 py-2.5 text-sm outline-none" />
               </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', fontFamily: FF, marginBottom: 16 }}>
-                <input type='checkbox' checked={templateIncludeTasks} onChange={e => setTemplateIncludeTasks(e.target.checked)} style={{ width: 16, height: 16, accentColor: COLORS.accent }} />
+              <label className="mb-4 flex cursor-pointer items-center gap-2 text-[13px]">
+                <input type='checkbox' checked={templateIncludeTasks} onChange={e => setTemplateIncludeTasks(e.target.checked)} className="h-4 w-4 accent-primary" />
                 Include task structure
               </label>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-                <button onClick={() => setShowSaveTemplate(false)} style={{ border: `1px solid ${COLORS.line}`, background: 'none', cursor: 'pointer', padding: '8px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: FF, color: COLORS.gray }}>Cancel</button>
-                <button onClick={() => { if (templateName.trim()) { onSaveAsTemplate(templateName.trim(), templateIncludeTasks); setShowSaveTemplate(false); } }} disabled={!templateName.trim()} style={{ border: 'none', background: templateName.trim() ? COLORS.accent : COLORS.line, color: '#FFFFFF', cursor: templateName.trim() ? 'pointer' : 'not-allowed', padding: '8px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: FF }}>Save Template</button>
+              <div className="flex justify-end gap-2">
+                <button onClick={() => setShowSaveTemplate(false)} className={DIALOG_CANCEL}>Cancel</button>
+                <button onClick={() => { if (templateName.trim()) { onSaveAsTemplate(templateName.trim(), templateIncludeTasks); setShowSaveTemplate(false); } }} disabled={!templateName.trim()} className={cn('rounded-btn border-0 px-[18px] py-2 text-[13px] font-semibold text-white', templateName.trim() ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border')}>Save Template</button>
               </div>
             </div>
           </>
@@ -344,82 +372,82 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
 
       {showEditProject && onUpdateProject && (
         isMobile ? (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-            <div onClick={() => setShowEditProject(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)' }} />
-            <div style={{ position: 'relative', background: '#FFFFFF', borderRadius: '20px 20px 0 0', padding: '8px 20px 32px', maxHeight: '90vh', overflowY: 'auto' }}>
-              <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.line, margin: '4px auto 16px' }} />
-              <h3 style={{ fontFamily: FF, fontSize: 18, margin: '0 0 18px' }}>Edit project</h3>
-              <div style={{ display: 'grid', gap: 14 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.gray, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: FF }}>Project name</div>
-                  <input autoFocus value={editName} onChange={e => setEditName(e.target.value)} style={{ display: 'block', width: '100%', border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 12px', fontSize: 14, background: '#F3F4F6', fontFamily: FF, minHeight: 44, boxSizing: 'border-box', outline: 'none' }} />
+          <div className="fixed inset-0 z-[60] flex flex-col justify-end">
+            <div onClick={() => setShowEditProject(false)} className={SHEET_OVERLAY} />
+            <div className={SHEET_PANEL}>
+              <div className={SHEET_HANDLE} />
+              <h3 className="m-0 mb-4.5 text-lg">Edit project</h3>
+              <div className="grid gap-3.5">
+                <label className="text-xs font-semibold text-muted-foreground">
+                  <div className={FIELD_LABEL}>Project name</div>
+                  <input autoFocus value={editName} onChange={e => setEditName(e.target.value)} className={SOFT_INPUT} />
                 </label>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.gray, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: FF }}>Description</div>
-                  <textarea value={editDescription} onChange={e => setEditDescription(e.target.value)} rows={3} placeholder='Add a short project description' style={{ display: 'block', width: '100%', border: `1.5px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 14px', fontSize: 13.5, fontFamily: FF, lineHeight: 1.5, resize: 'vertical', outline: 'none', background: '#FFFFFF' }} />
+                <label className="text-xs font-semibold text-muted-foreground">
+                  <div className={FIELD_LABEL}>Description</div>
+                  <textarea value={editDescription} onChange={e => setEditDescription(e.target.value)} rows={3} placeholder='Add a short project description' className="block w-full rounded-btn border-[1.5px] border-border bg-card px-3.5 py-2.5 text-[13.5px] leading-snug resize-y outline-none" />
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.gray, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: FF }}>Start date</div>
-                    <input type='date' value={editStart} onChange={e => setEditStart(e.target.value)} style={{ display: 'block', width: '100%', border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 12px', fontSize: 14, background: '#F3F4F6', fontFamily: FF, minHeight: 44, boxSizing: 'border-box', outline: 'none' }} />
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    <div className={FIELD_LABEL}>Start date</div>
+                    <input type='date' value={editStart} onChange={e => setEditStart(e.target.value)} className={SOFT_INPUT} />
                   </label>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.gray, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: FF }}>End date</div>
-                    <input type='date' value={editEnd} onChange={e => setEditEnd(e.target.value)} style={{ display: 'block', width: '100%', border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 12px', fontSize: 14, background: '#F3F4F6', fontFamily: FF, minHeight: 44, boxSizing: 'border-box', outline: 'none' }} />
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    <div className={FIELD_LABEL}>End date</div>
+                    <input type='date' value={editEnd} onChange={e => setEditEnd(e.target.value)} className={SOFT_INPUT} />
                   </label>
                 </div>
-                {editName.trim() && !editDatesValid && <div style={{ fontSize: 12, color: COLORS.red, marginTop: -6, fontFamily: FF }}>Choose an end date after the start date.</div>}
+                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date after the start date.</div>}
                 <div>
-                  <div style={{ fontSize: 11.5, fontWeight: 700, color: COLORS.gray, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: FF }}>Project colour</div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {PROJECT_COLORS.map(color => <button key={color} type='button' onClick={() => setEditColor(color)} title={`Use ${color}`} style={{ width: 28, height: 28, borderRadius: 9, background: color, cursor: 'pointer', border: editColor === color ? `2.5px solid ${COLORS.ink}` : '2.5px solid transparent' }} />)}
+                  <div className="mb-2 text-[11.5px] font-bold uppercase tracking-[0.8px] text-muted-foreground">Project colour</div>
+                  <div className="flex flex-wrap gap-2">
+                    {PROJECT_COLORS.map(color => <button key={color} type='button' onClick={() => setEditColor(color)} title={`Use ${color}`} style={dataColorStyle(color)} className={cn('h-7 w-7 cursor-pointer rounded-lg border-[2.5px] bg-(--data-color)', editColor === color ? 'border-foreground' : 'border-transparent')} />)}
                   </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-                <button onClick={() => setShowEditProject(false)} style={{ flex: 1, background: '#F3F4F6', color: COLORS.ink, border: 'none', borderRadius: 12, padding: '14px 0', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: FF }}>Cancel</button>
-                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim() || undefined, color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} style={{ flex: 2, background: editValid ? COLORS.accent : COLORS.line, color: '#FFFFFF', border: 'none', borderRadius: 12, padding: '14px 0', fontSize: 15, fontWeight: 700, cursor: editValid ? 'pointer' : 'not-allowed', fontFamily: FF, boxShadow: editValid ? '0 1px 3px rgba(254,128,41,0.2)' : 'none' }}>Save changes</button>
+              <div className="mt-3 flex gap-2.5">
+                <button onClick={() => setShowEditProject(false)} className={SHEET_CANCEL}>Cancel</button>
+                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim() || undefined, color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('flex-2 rounded-xl border-0 py-3.5 text-[15px] font-bold text-white', editValid ? 'cursor-pointer bg-primary shadow-[0_1px_3px_rgba(254,128,41,0.2)]' : 'cursor-not-allowed bg-border')}>Save changes</button>
               </div>
             </div>
           </div>
         ) : (
           <>
-            <div onClick={() => setShowEditProject(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)', zIndex: 49 }} />
-            <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#FFFFFF', borderRadius: 16, boxShadow: '0 20px 40px rgba(0,0,0,0.15)', zIndex: 50, padding: isMobile ? 20 : 24, width: 'min(480px, 92vw)', maxHeight: '90vh', overflowY: 'auto' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-                <h3 style={{ fontSize: 17, fontWeight: 700, fontFamily: FF, margin: 0 }}>Edit project</h3>
-                <button onClick={() => setShowEditProject(false)} title='Close' style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4 }}><X size={18} /></button>
+            <div onClick={() => setShowEditProject(false)} className={DIALOG_OVERLAY} />
+            <div className={cn('fixed top-1/2 left-1/2 z-50 w-[min(480px,92vw)] max-h-[90vh] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-card shadow-[0_20px_40px_rgba(0,0,0,0.15)]', isMobile ? 'p-5' : 'p-6')}>
+              <div className="mb-4.5 flex items-center justify-between">
+                <h3 className="m-0 text-[17px] font-bold">Edit project</h3>
+                <button onClick={() => setShowEditProject(false)} title='Close' className="cursor-pointer border-0 bg-none p-1 text-muted-foreground"><X size={18} /></button>
               </div>
-              <div style={{ display: 'grid', gap: 14 }}>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>
+              <div className="grid gap-3.5">
+                <label className="text-xs font-semibold text-muted-foreground">
                   Project name
-                  <input autoFocus value={editName} onChange={e => setEditName(e.target.value)} style={{ display: 'block', width: '100%', marginTop: 5, border: `1.5px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 12px', fontSize: 14, fontFamily: FF, outline: 'none' }} />
+                  <input autoFocus value={editName} onChange={e => setEditName(e.target.value)} className="mt-[5px] block w-full rounded-btn border-[1.5px] border-border px-3 py-2.5 text-sm outline-none" />
                 </label>
-                <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>
+                <label className="text-xs font-semibold text-muted-foreground">
                   Description
-                  <textarea value={editDescription} onChange={e => setEditDescription(e.target.value)} rows={3} placeholder='Add a short project description' style={{ display: 'block', width: '100%', marginTop: 5, border: `1.5px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 12px', fontSize: 13.5, fontFamily: FF, lineHeight: 1.5, resize: 'vertical', outline: 'none' }} />
+                  <textarea value={editDescription} onChange={e => setEditDescription(e.target.value)} rows={3} placeholder='Add a short project description' className="mt-[5px] block w-full rounded-btn border-[1.5px] border-border px-3 py-2.5 text-[13.5px] leading-snug resize-y outline-none" />
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="text-xs font-semibold text-muted-foreground">
                     Start date
-                    <input type='date' value={editStart} onChange={e => setEditStart(e.target.value)} style={{ display: 'block', width: '100%', marginTop: 5, border: `1.5px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 12px', fontSize: 13, fontFamily: FF, outline: 'none' }} />
+                    <input type='date' value={editStart} onChange={e => setEditStart(e.target.value)} className="mt-[5px] block w-full rounded-btn border-[1.5px] border-border px-3 py-2.5 text-[13px] outline-none" />
                   </label>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF }}>
+                  <label className="text-xs font-semibold text-muted-foreground">
                     End date
-                    <input type='date' value={editEnd} onChange={e => setEditEnd(e.target.value)} style={{ display: 'block', width: '100%', marginTop: 5, border: `1.5px solid ${COLORS.line}`, borderRadius: 10, padding: '10px 12px', fontSize: 13, fontFamily: FF, outline: 'none' }} />
+                    <input type='date' value={editEnd} onChange={e => setEditEnd(e.target.value)} className="mt-[5px] block w-full rounded-btn border-[1.5px] border-border px-3 py-2.5 text-[13px] outline-none" />
                   </label>
                 </div>
-                {editName.trim() && !editDatesValid && <div style={{ fontSize: 12, color: COLORS.red, marginTop: -6, fontFamily: FF }}>Choose an end date after the start date.</div>}
+                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date after the start date.</div>}
                 <div>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray, fontFamily: FF, marginBottom: 7 }}>Project colour</div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {PROJECT_COLORS.map(color => <button key={color} type='button' onClick={() => setEditColor(color)} title={`Use ${color}`} style={{ width: 26, height: 26, borderRadius: 9, background: color, cursor: 'pointer', border: editColor === color ? `2.5px solid ${COLORS.ink}` : '2.5px solid transparent' }} />)}
+                  <div className="mb-[7px] text-xs font-semibold text-muted-foreground">Project colour</div>
+                  <div className="flex flex-wrap gap-2">
+                    {PROJECT_COLORS.map(color => <button key={color} type='button' onClick={() => setEditColor(color)} title={`Use ${color}`} style={dataColorStyle(color)} className={cn('h-[26px] w-[26px] cursor-pointer rounded-lg border-[2.5px] bg-(--data-color)', editColor === color ? 'border-foreground' : 'border-transparent')} />)}
                   </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 22 }}>
-                <button onClick={() => setShowEditProject(false)} style={{ border: `1px solid ${COLORS.line}`, background: 'none', cursor: 'pointer', padding: '8px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: FF, color: COLORS.gray }}>Cancel</button>
-                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim() || undefined, color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} style={{ border: 'none', background: editValid ? COLORS.accent : COLORS.line, color: '#FFFFFF', cursor: editValid ? 'pointer' : 'not-allowed', padding: '8px 18px', borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: FF }}>Save changes</button>
+              <div className="mt-[22px] flex justify-end gap-2">
+                <button onClick={() => setShowEditProject(false)} className={DIALOG_CANCEL}>Cancel</button>
+                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim() || undefined, color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('rounded-btn border-0 px-[18px] py-2 text-[13px] font-semibold text-white', editValid ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border')}>Save changes</button>
               </div>
             </div>
           </>

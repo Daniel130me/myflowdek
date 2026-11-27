@@ -17,10 +17,23 @@ import {
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { PRIORITY_META, COLORS, STATUS_META, STATUS_ORDER, getDueDateStatus, DUE_STATUS, dueDateOffsetLabel, type Task, type FileItem, type Tag, type Project } from '@/features/flowdeck/model';
+import { PRIORITY_META, STATUS_META, STATUS_ORDER, getDueDateStatus, dueDateOffsetLabel, type Task, type FileItem, type Tag, type Project } from '@/features/flowdeck/model';
+import { DUE_CHIP_CLASSES } from '@/features/flowdeck/model/palette';
 import { loadWipLimits, saveWipLimits, type WipLimitMap } from './wipLimits';
-import { Avatar, PriorityFlag, SectionHeader, FileThumbnailGrid, TaskCheckbox, TagPills, TagFilterBar, FF, TaskContextMenu, InlineTaskName, useMemberDirectory } from '../ui';
+import { Avatar, PriorityFlag, SectionHeader, FileThumbnailGrid, TaskCheckbox, TagPills, TagFilterBar, TaskContextMenu, InlineTaskName, useMemberDirectory } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
+import { cn } from '@/lib/utils';
+
+/** Status → dot/fill color, reusing the status text-token backgrounds from globals.css. */
+const STATUS_DOT_CLASSES: Record<string, string> = {
+  backlog: 'bg-status-backlog-fg',
+  in_progress: 'bg-status-progress-fg',
+  review: 'bg-status-review-fg',
+  done: 'bg-status-done-fg',
+};
+
+/** Same-column reorder insertion line (static part; no dynamic values). */
+const INSERT_LINE_CLASSES = 'mx-0.5 -mt-[3px] -mb-[3px] h-[2.5px] shrink-0 rounded-[1px] bg-blue-600';
 
 /* Helper: compute next occurrence date for recurring badge tooltip */
 function computeNextBoardDate(dateStr: string, recurrence: string): string {
@@ -104,20 +117,11 @@ function DraggableCard({
       role="button"
       aria-label={`${taskName}. Press Space to lift and arrow keys to move, then Space to drop. Press Enter to open.`}
       onClick={() => { if (!isDragged) onOpenTask(taskId); }}
-      style={{
-        background: '#FFFFFF',
-        borderRadius: 12,
-        padding,
-        cursor: 'grab',
-        border: `1px solid ${COLORS.line}`,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)',
-        opacity: isDragged ? 0.4 : 1,
-        transform: CSS.Translate.toString(transform),
-        touchAction: 'pan-y',
-        outline: 'none',
-      }}
-      onFocus={e => { e.currentTarget.style.borderColor = COLORS.accent; }}
-      onBlur={e => { e.currentTarget.style.borderColor = COLORS.line; }}
+      className={cn(
+        'cursor-grab rounded-xl border border-border bg-card shadow-card outline-none touch-pan-y focus:border-primary',
+        isDragged ? 'opacity-40' : 'opacity-100',
+      )}
+      style={{ padding, transform: CSS.Translate.toString(transform) }} // dynamic: padding prop + dnd-kit transform
     >
       {children}
     </div>
@@ -413,19 +417,6 @@ export function BoardView({
     }
   }, []);
 
-  /* ---------------------------------------------------------------- */
-  /*  Inline insertion-line style                                       */
-  /* ---------------------------------------------------------------- */
-  const insertLineStyle: React.CSSProperties = {
-    height: 2.5,
-    background: '#2563EB',
-    borderRadius: 1,
-    margin: '0 2px',
-    flexShrink: 0,
-    marginTop: -3,
-    marginBottom: -3,
-  };
-
   /* ================================================================== */
   /*  ColumnCard — extracted so it can be reused per swimlane row        */
   /* ================================================================== */
@@ -448,40 +439,43 @@ export function BoardView({
       <div
         key={columnKey + '-' + status}
         ref={setColDropRef}
-        style={{
-          background: isColumnHighlighted && !isReordering ? COLORS.accentSoft : isOverWip ? `${COLORS.redSoft}33` : '#F7F7F7',
-          borderRadius: 12,
-          padding: 10,
-          minHeight: 200,
-          border: isColumnHighlighted && !isReordering ? `1.5px dashed ${COLORS.accent}` : isOverWip ? `1.5px solid ${COLORS.red}` : '1.5px dashed transparent',
-          ...(stacked ? { width: isMobile ? '82vw' : 280, maxWidth: 320, flexShrink: 0 } : {}),
-        }}
+        className={cn(
+          'min-h-[200px] rounded-xl p-2.5',
+          isColumnHighlighted && !isReordering
+            ? 'border-[1.5px] border-dashed border-primary bg-accent'
+            : isOverWip
+              ? 'border-[1.5px] border-solid border-red bg-red-soft/20'
+              : 'border-[1.5px] border-dashed border-transparent bg-background',
+          stacked ? (isMobile ? 'w-[82vw] max-w-[320px] shrink-0' : 'w-[280px] max-w-[320px] shrink-0') : undefined,
+        )}
       >
         {/* Column header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 6px 12px' }}>
-          <span style={{ width: 8, height: 8, borderRadius: 3, background: meta.color }} />
-          <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: -0.3, fontFamily: FF }}>{meta.label}</span>
+        <div className="flex items-center gap-2 px-1.5 pt-1 pb-3">
+          <span className={cn('h-2 w-2 rounded-[3px]', STATUS_DOT_CLASSES[status])} />
+          <span className="text-[12.5px] font-bold tracking-[-0.3px]">{meta.label}</span>
           <span
             onClick={e => { e.stopPropagation(); if (editingWip === status) { setEditingWip(null); return; } setEditingWip(status); }}
             title="Click to set WIP limit"
-            style={{ fontSize: 12, color: (wipLimits[status] && col.length >= wipLimits[status]) ? COLORS.red : COLORS.gray, fontFamily: FF, cursor: 'pointer', fontWeight: (wipLimits[status] && col.length >= wipLimits[status]) ? 700 : 400, padding: '1px 6px', borderRadius: 6, background: (wipLimits[status] && col.length >= wipLimits[status]) ? COLORS.redSoft : 'transparent', transition: 'all 0.15s' }}
+            className={cn(
+              'cursor-pointer px-1.5 py-px text-xs transition duration-150',
+              (wipLimits[status] && col.length >= wipLimits[status]) ? 'rounded-md bg-red-soft font-bold text-red' : 'bg-transparent font-normal text-muted-foreground',
+            )}
           >{wipLimits[status] ? `${col.length}/${wipLimits[status]}` : col.length}</span>
           {editingWip === status && (
             <input
               autoFocus type="number" min={1} defaultValue={wipLimits[status] || ''}
               onBlur={e => { const val = Number(e.target.value); if (val > 0) { setProjectWip(prev => ({ ...prev, [status]: val })); } else { setProjectWip(prev => { const n = { ...prev }; delete n[status]; return n; }); } setEditingWip(null); }}
               onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setEditingWip(null); } }}
-              style={{ width: 48, border: `1.5px solid ${COLORS.accent}`, borderRadius: 6, fontSize: 12, fontFamily: FF, padding: '2px 6px', outline: 'none', boxShadow: '0 0 0 3px rgba(254,128,41,0.12)' }}
+              className="w-12 rounded-md border-[1.5px] border-primary px-1.5 py-0.5 text-xs outline-none shadow-[0_0_0_3px_rgba(254,128,41,0.12)]"
             />
           )}
         </div>
 
         {/* Cards */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="flex flex-col gap-2">
           {col.map((t, idx) => {
             const tFiles = filesByTask[t.id] || [];
             const dueStatus = getDueDateStatus(t.dueDate, t.status);
-            const dueMeta = DUE_STATUS[dueStatus];
             const isDone = t.status === 'done';
             const isDragged = dragId === t.id;
             const showLineAbove = showLine && dragOverIdx === idx;
@@ -489,7 +483,7 @@ export function BoardView({
 
             return (
               <React.Fragment key={t.id}>
-                {showLineAbove && <div style={insertLineStyle} />}
+                {showLineAbove && <div className={INSERT_LINE_CLASSES} />}
 
                 <TaskContextMenu
                   task={t}
@@ -517,76 +511,77 @@ export function BoardView({
                     onOpenTask={onOpenTask}
                     padding={isMobile ? 14 : 12}
                   >
-                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-                      <div onClick={e => { e.stopPropagation(); onToggleComplete(t.id); }} style={{ marginTop: 1 }}>
+                    <div className="flex items-start gap-2">
+                      <div onClick={e => { e.stopPropagation(); onToggleComplete(t.id); }} className="mt-px">
                         <TaskCheckbox done={isDone} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={18} />
                       </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="min-w-0 flex-1">
                         <InlineTaskName
                           name={t.name}
                           isDone={isDone}
-                          style={{ fontSize: isMobile ? 14 : 13, marginBottom: 4, textDecoration: isDone ? 'line-through' : 'none', color: isDone ? COLORS.gray : COLORS.ink }}
+                          className={cn('mb-1', isMobile ? 'text-sm' : 'text-[13px]', isDone ? 'line-through text-muted-foreground' : 'text-foreground')}
                           onSave={(newName) => onUpdateTask?.(t.id, { name: newName })}
                           onOpenTask={() => onOpenTask(t.id)}
                         />
                         {t.description && (
-                          <div style={{ fontSize: 12, color: COLORS.gray, lineHeight: 1.4, fontFamily: FF, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as any, overflow: 'hidden', marginBottom: 6 }}>{t.description}</div>
+                          <div className="mb-1.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{t.description}</div>
                         )}
                         {t.tags && t.tags.length > 0 && (
-                          <div style={{ marginBottom: 6 }}><TagPills tags={t.tags} tagMap={tagMap} /></div>
+                          <div className="mb-1.5"><TagPills tags={t.tags} tagMap={tagMap} /></div>
                         )}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
+                        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                           {t.recurrence && (
-                            <span title={t.dueDate ? `Next: ${computeNextBoardDate(t.dueDate, t.recurrence)}` : 'Recurring task'} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 10, fontWeight: 700, color: '#0891B2', background: '#CFFAFE', padding: '2px 7px', borderRadius: 9999, fontFamily: FF }}><Repeat size={9} />{t.recurrence}</span>
+                            <span title={t.dueDate ? `Next: ${computeNextBoardDate(t.dueDate, t.recurrence)}` : 'Recurring task'} className="inline-flex items-center gap-[3px] rounded-full bg-teal-soft px-[7px] py-0.5 text-[10px] font-bold text-teal"><Repeat size={9} />{t.recurrence}</span>
                           )}
                           {t.dueDate && dueStatus !== 'none' && (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, fontFamily: FF, padding: '2px 8px', borderRadius: 9999, background: dueMeta.bg, color: dueMeta.color }}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
+                            <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
                           )}
                         </div>
                       </div>
                     </div>
 
                     {tFiles.length > 0 && (
-                      <div style={{ marginBottom: 8, marginLeft: 26 }}><FileThumbnailGrid files={tFiles} max={3} /></div>
+                      <div className="mb-2 ml-[26px]"><FileThumbnailGrid files={tFiles} max={3} /></div>
                     )}
 
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginLeft: 26 }}>
+                    <div className="ml-[26px] flex items-center justify-between">
                       <PriorityFlag priority={t.priority} />
                       <Avatar id={t.assignee} size={22} />
                     </div>
 
-                    <div style={{ marginTop: 8, height: 4, background: COLORS.line, borderRadius: 2, marginLeft: 26 }}>
-                      <div style={{ width: `${t.progress}%`, height: '100%', borderRadius: 2, background: meta.color }} />
+                    <div className="ml-[26px] mt-2 h-1 rounded-[2px] bg-border">
+                      <div className={cn('h-full rounded-[2px]', STATUS_DOT_CLASSES[status])} style={{ width: `${t.progress}%` }} // dynamic width from task progress
+                      />
                     </div>
                   </DraggableCard>
                 </TaskContextMenu>
 
-                {showLineBelow && <div style={insertLineStyle} />}
+                {showLineBelow && <div className={INSERT_LINE_CLASSES} />}
               </React.Fragment>
             );
           })}
 
           {col.length === 0 && !showLine && (
-            <div style={{ fontSize: 12, color: COLORS.gray, textAlign: 'center', padding: '16px 0', fontFamily: FF }}>No tasks</div>
+            <div className="py-4 text-center text-xs text-muted-foreground">No tasks</div>
           )}
-          {col.length === 0 && showLine && dragOverIdx === 0 && <div style={insertLineStyle} />}
-          {showLine && dragOverIdx === col.length && col.length > 0 && <div style={insertLineStyle} />}
+          {col.length === 0 && showLine && dragOverIdx === 0 && <div className={INSERT_LINE_CLASSES} />}
+          {showLine && dragOverIdx === col.length && col.length > 0 && <div className={INSERT_LINE_CLASSES} />}
         </div>
 
         {/* Quick Add */}
-        <div style={{ marginTop: 8 }}>
+        <div className="mt-2">
           {quickAddOpen[status] ? (
             <input
               ref={el => { quickAddRefs.current[status] = el; }}
               onKeyDown={e => handleQuickAddKeyDown(e, status)}
               onBlur={() => handleQuickAddBlur(status)}
               placeholder="+ Add task"
-              style={{ width: '100%', border: 'none', outline: 'none', background: 'transparent', fontSize: 13, fontFamily: FF, color: COLORS.ink, padding: '6px 8px', borderRadius: 8, boxShadow: 'none' }}
+              className="w-full rounded-lg border-0 bg-transparent px-2 py-1.5 text-[13px] text-foreground shadow-none outline-none"
             />
           ) : (
             <div
               onClick={() => openQuickAdd(status)}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px', cursor: 'pointer', borderRadius: 8, fontSize: 13, fontFamily: FF, color: COLORS.gray }}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] text-muted-foreground"
               onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.04)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
             >
@@ -602,9 +597,9 @@ export function BoardView({
   /* ================================================================== */
   /*  Render                                                             */
   /* ================================================================== */
-  const columnGridStyle = stacked
-    ? { display: 'flex' as const, gap: 12, overflowX: 'auto' as const, paddingBottom: 8, WebkitOverflowScrolling: 'touch' as any }
-    : { display: 'grid' as const, gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 };
+  const columnGridClasses = stacked
+    ? 'flex gap-3 overflow-x-auto pb-2 [-webkit-overflow-scrolling:touch]'
+    : 'grid grid-cols-4 gap-3.5';
 
   return (
     <div>
@@ -612,11 +607,11 @@ export function BoardView({
         title="Board"
         subtitle="Drag cards between columns to update status"
         right={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="flex items-center gap-2">
             <select
               value={swimlaneBy}
               onChange={e => { setSwimlaneBy(e.target.value); setCollapsedSwimlanes(new Set()); }}
-              style={{ padding: '5px 8px', borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 11.5, fontFamily: FF, color: COLORS.ink, background: '#F9FAFB', cursor: 'pointer', outline: 'none' }}
+              className="cursor-pointer rounded-lg border border-border bg-gray-wash px-2 py-[5px] text-[11.5px] text-foreground outline-none"
             >
               <option value="none">No grouping</option>
               <option value="assignee">Group by Assignee</option>
@@ -647,22 +642,22 @@ export function BoardView({
         onDragCancel={handleDragCancel}
       >
       {swimlaneGroups ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div className="flex flex-col gap-4">
           {Array.from(swimlaneGroups.entries()).map(([groupKey, groupTasks]) => {
             const collapsed = collapsedSwimlanes.has(groupKey);
             return (
               <div key={groupKey}>
                 <div
                   onClick={() => toggleSwimlaneCollapse(groupKey)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 4px', cursor: 'pointer', borderBottom: `1px solid ${COLORS.line}` }}
+                  className="flex cursor-pointer items-center gap-2 border-b border-border px-1 py-2"
                 >
-                  <Layers size={14} color={COLORS.gray} />
-                  <span style={{ fontSize: 13, fontWeight: 700, fontFamily: FF, color: COLORS.ink }}>{groupKey}</span>
-                  <span style={{ fontSize: 11.5, color: COLORS.gray, fontFamily: FF }}>({groupTasks.length})</span>
-                  <span style={{ fontSize: 10, color: COLORS.gray }}>{collapsed ? '\u25B6' : '\u25BC'}</span>
+                  <Layers size={14} className="text-muted-foreground" />
+                  <span className="text-[13px] font-bold text-foreground">{groupKey}</span>
+                  <span className="text-[11.5px] text-muted-foreground">({groupTasks.length})</span>
+                  <span className="text-[10px] text-muted-foreground">{collapsed ? '\u25B6' : '\u25BC'}</span>
                 </div>
                 {!collapsed && (
-                  <div style={{ ...columnGridStyle, marginTop: 10 }}>
+                  <div className={cn(columnGridClasses, 'mt-2.5')}>
                     {STATUS_ORDER.map(status => (
                       <ColumnCard key={groupKey + '-' + status} tasksToRender={groupTasks} status={status} columnKey={groupKey} />
                     ))}
@@ -673,7 +668,7 @@ export function BoardView({
           })}
         </div>
       ) : (
-        <div style={columnGridStyle}>
+        <div className={columnGridClasses}>
           {STATUS_ORDER.map(status => (
             <ColumnCard key={status} tasksToRender={filteredTasks} status={status} columnKey={status} />
           ))}

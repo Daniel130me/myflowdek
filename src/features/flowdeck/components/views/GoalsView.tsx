@@ -1,36 +1,30 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { Goal, KeyResult, COLORS, FF, TODAY } from '@/features/flowdeck/model';
-import { SectionHeader } from '../ui';
+import { useState, useRef, useEffect } from 'react';
+import { Goal, KeyResult, TODAY } from '@/features/flowdeck/model';
+import { SectionHeader, selectClasses } from '../ui';
 import { Target, Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { useViewport } from '../../hooks/useViewport';
 import { formatDateWithYear } from '@/shared/utils/format';
+import { cn } from '@/lib/utils';
 
-const STATUS_STYLES: Record<string, { label: string; bg: string; color: string }> = {
-  on_track:    { label: 'On Track',    bg: COLORS.greenSoft,  color: COLORS.green  },
-  at_risk:     { label: 'At Risk',     bg: COLORS.amberSoft, color: COLORS.amber  },
-  off_track:   { label: 'Off Track',   bg: COLORS.redSoft,   color: COLORS.red    },
-  not_started: { label: 'Not Started', bg: COLORS.graySoft,  color: COLORS.gray   },
+/**
+ * Goal status enum → constant Tailwind classes (closed enum; same idiom as
+ * STATUS_PILL_CLASSES in model/palette.ts). `pill` styles the status badge,
+ * `text` colors the inline status <select>, `fill` colors progress bars.
+ */
+const STATUS_CLASSES: Record<string, { label: string; pill: string; text: string; fill: string }> = {
+  on_track:    { label: 'On Track',    pill: 'bg-green-soft text-green',       text: 'text-green',            fill: 'bg-green' },
+  at_risk:     { label: 'At Risk',     pill: 'bg-amber-soft text-amber',       text: 'text-amber',            fill: 'bg-amber' },
+  off_track:   { label: 'Off Track',   pill: 'bg-red-soft text-red',           text: 'text-red',              fill: 'bg-red' },
+  not_started: { label: 'Not Started', pill: 'bg-muted text-muted-foreground', text: 'text-muted-foreground', fill: 'bg-muted-foreground' },
 };
 
-const inputStyle: React.CSSProperties = {
-  width: '100%', border: `1px solid ${COLORS.line}`, borderRadius: 10,
-  padding: '10px 12px', fontSize: 14, background: '#F3F4F6', fontFamily: FF,
-  minHeight: 44, boxSizing: 'border-box', outline: 'none',
-};
-
-const btnPrimary: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px',
-  borderRadius: 10, border: 'none', background: COLORS.accent, color: '#fff',
-  fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: FF, flexShrink: 0,
-};
-
-const btnSecondary: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '10px 18px',
-  borderRadius: 10, border: `1px solid ${COLORS.line}`, background: COLORS.card, color: COLORS.ink,
-  fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: FF, flexShrink: 0,
-};
+/** Shared button classes (were the btnPrimary/btnSecondary inline-style objects). */
+const BTN_PRIMARY = 'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-[18px] py-2.5 text-sm font-semibold text-white hover:bg-accent-dark';
+const BTN_SECONDARY = 'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border border-border bg-card px-[18px] py-2.5 text-sm font-semibold text-foreground';
+/** Compact variant used inside the Add-Key-Result row. */
+const BTN_COMPACT = 'min-h-[38px] px-3.5 py-2 text-[13px]';
 
 function goalProgress(goalId: string, keyResults: KeyResult[]): number {
   const krs = keyResults.filter(kr => kr.goalId === goalId);
@@ -41,10 +35,16 @@ function goalProgress(goalId: string, keyResults: KeyResult[]): number {
   }, 0) / krs.length);
 }
 
-function ProgressBar({ pct, color = COLORS.accent, height = 8 }: { pct: number; color?: string; height?: number }) {
+function ProgressBar({ pct, fillClass = 'bg-primary', height = 8 }: { pct: number; fillClass?: string; height?: number }) {
   return (
-    <div style={{ width: '100%', height, borderRadius: height / 2, background: COLORS.lineLight, overflow: 'hidden' }}>
-      <div style={{ width: `${Math.min(100, pct)}%`, height: '100%', borderRadius: height / 2, background: color, transition: 'width 0.25s' }} />
+    <div
+      style={{ height }} /* dynamic value from props */
+      className="w-full overflow-hidden rounded-full bg-line-soft"
+    >
+      <div
+        style={{ width: `${Math.min(100, pct)}%` }} /* dynamic value from data */
+        className={cn('h-full rounded-full transition-[width] duration-250', fillClass)}
+      />
     </div>
   );
 }
@@ -134,7 +134,7 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
         title="Goals & OKRs"
         subtitle={`${goals.length} goal${goals.length !== 1 ? 's' : ''}`}
         right={
-          <button onClick={() => setShowForm(f => !f)} style={btnPrimary}>
+          <button onClick={() => setShowForm(f => !f)} className={BTN_PRIMARY}>
             <Plus size={16} /> Add Goal
           </button>
         }
@@ -142,72 +142,72 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
 
       {/* New Goal Form */}
       {showForm && (
-        <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 18, marginBottom: 16 }}>
-          <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 14, fontFamily: FF }}>New Goal</div>
-          <div style={{ display: 'grid', gap: 12, gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr' }}>
-            <input style={{ ...inputStyle, gridColumn: isMobile ? 'auto' : '1 / -1' }} placeholder="Goal title" value={newTitle} onChange={e => setNewTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleCreateGoal()} />
-            <input type="date" style={inputStyle} value={newStart} onChange={e => setNewStart(e.target.value)} />
-            <input type="date" style={inputStyle} value={newEnd} onChange={e => setNewEnd(e.target.value)} />
-            <select style={inputStyle} value={newStatus} onChange={e => setNewStatus(e.target.value as Goal['status'])}>
-              {Object.entries(STATUS_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        <div className="mb-4 rounded-2xl border border-border bg-card p-[18px]">
+          <div className="mb-3.5 text-[15px] font-bold">New Goal</div>
+          <div className={cn('grid gap-3', isMobile ? 'grid-cols-1' : 'grid-cols-3')}>
+            <input className={cn(selectClasses, !isMobile && 'col-span-full')} placeholder="Goal title" value={newTitle} onChange={e => setNewTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleCreateGoal()} />
+            <input type="date" className={selectClasses} value={newStart} onChange={e => setNewStart(e.target.value)} />
+            <input type="date" className={selectClasses} value={newEnd} onChange={e => setNewEnd(e.target.value)} />
+            <select className={selectClasses} value={newStatus} onChange={e => setNewStatus(e.target.value as Goal['status'])}>
+              {Object.entries(STATUS_CLASSES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
           </div>
-          <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end' }}>
-            <button onClick={() => setShowForm(false)} style={btnSecondary}>Cancel</button>
-            <button onClick={handleCreateGoal} style={btnPrimary}>Create</button>
+          <div className="mt-3.5 flex justify-end gap-2">
+            <button onClick={() => setShowForm(false)} className={BTN_SECONDARY}>Cancel</button>
+            <button onClick={handleCreateGoal} className={BTN_PRIMARY}>Create</button>
           </div>
         </div>
       )}
 
       {/* Goal Cards */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="flex flex-col gap-4">
         {goals.map(goal => {
           const krs = keyResults.filter(kr => kr.goalId === goal.id);
           const pct = goalProgress(goal.id, keyResults);
-          const st = STATUS_STYLES[goal.status] || STATUS_STYLES.not_started;
+          const st = STATUS_CLASSES[goal.status] || STATUS_CLASSES.not_started;
           const isCollapsed = collapsed[goal.id];
 
           return (
-            <div key={goal.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: isMobile ? 16 : 18 }}>
+            <div key={goal.id} className={cn('rounded-2xl border border-border bg-card', isMobile ? 'p-4' : 'p-[18px]')}>
               {/* Top row: title + delete */}
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
-                  <Target size={18} style={{ color: COLORS.accent, flexShrink: 0, marginTop: 2 }} />
-                  <span style={{ fontWeight: 700, fontSize: 16, fontFamily: FF, letterSpacing: -0.3, lineHeight: 1.3 }}>{goal.title}</span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <Target size={18} className="mt-0.5 shrink-0 text-primary" />
+                  <span className="text-base font-bold leading-tight tracking-[-0.3px]">{goal.title}</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                <div className="flex shrink-0 items-center gap-1.5">
                   <select
                     value={goal.status}
                     onChange={e => onUpdateGoal(goal.id, { status: e.target.value as Goal['status'] })}
-                    style={{ border: 'none', background: 'none', fontSize: 13, fontFamily: FF, cursor: 'pointer', color: st.color, fontWeight: 600, outline: 'none' }}
+                    className={cn('cursor-pointer border-0 bg-transparent text-[13px] font-semibold outline-none', st.text)}
                   >
-                    {Object.entries(STATUS_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                    {Object.entries(STATUS_CLASSES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                   </select>
-                  <button onClick={() => onDeleteGoal(goal.id)} title="Delete goal" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4, display: 'flex', alignItems: 'center' }}>
+                  <button onClick={() => onDeleteGoal(goal.id)} title="Delete goal" className="flex cursor-pointer items-center border-0 bg-transparent p-1 text-muted-foreground">
                     <Trash2 size={15} />
                   </button>
                 </div>
               </div>
 
               {/* Status badge + date range */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 600, fontFamily: FF, background: st.bg, color: st.color }}>{st.label}</span>
-                <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{fmtDate(goal.startDate)} – {fmtDate(goal.endDate)}</span>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                <span className={cn('inline-flex items-center rounded-[20px] px-2.5 py-[3px] text-xs font-semibold', st.pill)}>{st.label}</span>
+                <span className="text-xs text-muted-foreground">{fmtDate(goal.startDate)} – {fmtDate(goal.endDate)}</span>
               </div>
 
               {/* Goal-level progress */}
-              <div style={{ marginTop: 14 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.gray }}>Overall Progress</span>
-                  <span style={{ fontSize: 13, fontWeight: 700, fontFamily: FF, color: COLORS.ink }}>{pct}%</span>
+              <div className="mt-3.5">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-muted-foreground">Overall Progress</span>
+                  <span className="text-[13px] font-bold text-foreground">{pct}%</span>
                 </div>
-                <ProgressBar pct={pct} color={st.color} height={10} />
+                <ProgressBar pct={pct} fillClass={st.fill} height={10} />
               </div>
 
               {/* Key Results header (collapsible) */}
               <button
                 onClick={() => toggleCollapse(goal.id)}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 16, marginBottom: isCollapsed ? 0 : 10, border: 'none', background: 'none', cursor: 'pointer', fontFamily: FF, fontSize: 13, fontWeight: 600, color: COLORS.ink, padding: 0 }}
+                className={cn('mt-4 flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[13px] font-semibold text-foreground', isCollapsed ? 'mb-0' : 'mb-2.5')}
               >
                 {isCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
                 Key Results ({krs.length})
@@ -219,15 +219,15 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
                     const krPct = kr.targetValue === 0 ? (kr.currentValue === 0 ? 100 : 0) : Math.min(100, Math.round((kr.currentValue / kr.targetValue) * 100));
                     const isEditing = editingKrId === kr.id;
                     return (
-                      <div key={kr.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: `1px solid ${COLORS.lineLight}` }}>
+                      <div key={kr.id} className="flex items-center gap-3 border-t border-line-soft py-2.5">
                         {/* KR title + progress */}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 14, fontWeight: 600, fontFamily: FF, marginBottom: 6, lineHeight: 1.3 }}>{kr.title}</div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <div style={{ flex: 1, maxWidth: isMobile ? 120 : 180 }}>
-                              <ProgressBar pct={krPct} color={st.color} height={6} />
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1.5 text-sm font-semibold leading-tight">{kr.title}</div>
+                          <div className="flex items-center gap-2.5">
+                            <div className={cn('flex-1', isMobile ? 'max-w-[120px]' : 'max-w-[180px]')}>
+                              <ProgressBar pct={krPct} fillClass={st.fill} height={6} />
                             </div>
-                            <span style={{ fontSize: 12, fontFamily: FF, color: COLORS.gray, whiteSpace: 'nowrap' }}>
+                            <span className="whitespace-nowrap text-xs text-muted-foreground">
                               {isEditing ? (
                                 <input
                                   ref={editInputRef}
@@ -236,12 +236,12 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
                                   onChange={e => setEditingKrVal(e.target.value)}
                                   onBlur={() => commitEditKr(kr.id)}
                                   onKeyDown={e => { if (e.key === 'Enter') commitEditKr(kr.id); if (e.key === 'Escape') setEditingKrId(null); }}
-                                  style={{ width: 56, border: `1px solid ${COLORS.accent}`, borderRadius: 6, padding: '2px 6px', fontSize: 12, fontFamily: FF, outline: 'none', textAlign: 'right' }}
+                                  className="w-14 rounded-md border border-primary px-1.5 py-0.5 text-right text-xs outline-none"
                                 />
                               ) : (
                                 <span
                                   onClick={() => startEditKr(kr)}
-                                  style={{ cursor: 'pointer', borderBottom: `1px dashed ${COLORS.grayLight}`, paddingBottom: 1 }}
+                                  className="cursor-pointer border-b border-dashed border-ink-faint pb-px"
                                 >
                                   {kr.currentValue}
                                 </span>
@@ -250,7 +250,7 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
                             </span>
                           </div>
                         </div>
-                        <button onClick={() => onDeleteKeyResult(kr.id)} title="Delete key result" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4, display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+                        <button onClick={() => onDeleteKeyResult(kr.id)} title="Delete key result" className="flex shrink-0 cursor-pointer items-center border-0 bg-transparent p-1 text-muted-foreground">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -259,9 +259,9 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
 
                   {/* Add Key Result row */}
                   {addingKr === goal.id ? (
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', paddingTop: 10, flexWrap: 'wrap' }}>
+                    <div className="flex flex-wrap items-center gap-2 pt-2.5">
                       <input
-                        style={{ ...inputStyle, flex: isMobile ? '1 1 100%' : '2 1 0', minHeight: 38, padding: '8px 12px', fontSize: 13 }}
+                        className={cn(selectClasses, 'min-h-[38px] px-3 py-2 text-[13px]', isMobile ? 'flex-[1_1_100%]' : 'flex-[2_1_0]')}
                         placeholder="Key result title"
                         value={newKrTitle}
                         onChange={e => setNewKrTitle(e.target.value)}
@@ -269,26 +269,26 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
                       />
                       <input
                         type="number"
-                        style={{ ...inputStyle, width: isMobile ? '100%' : 80, minHeight: 38, padding: '8px 12px', fontSize: 13 }}
+                        className={cn(selectClasses, 'min-h-[38px] px-3 py-2 text-[13px]', isMobile ? 'w-full' : 'w-20')}
                         placeholder="Target"
                         value={newKrTarget}
                         onChange={e => setNewKrTarget(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && handleAddKr(goal.id)}
                       />
                       <input
-                        style={{ ...inputStyle, width: isMobile ? '100%' : 80, minHeight: 38, padding: '8px 12px', fontSize: 13 }}
+                        className={cn(selectClasses, 'min-h-[38px] px-3 py-2 text-[13px]', isMobile ? 'w-full' : 'w-20')}
                         placeholder="Unit"
                         value={newKrUnit}
                         onChange={e => setNewKrUnit(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && handleAddKr(goal.id)}
                       />
-                      <button onClick={() => handleAddKr(goal.id)} style={{ ...btnPrimary, minHeight: 38, padding: '8px 14px', fontSize: 13 }}>Add</button>
-                      <button onClick={() => setAddingKr(null)} style={{ ...btnSecondary, minHeight: 38, padding: '8px 14px', fontSize: 13 }}>Cancel</button>
+                      <button onClick={() => handleAddKr(goal.id)} className={cn(BTN_PRIMARY, BTN_COMPACT)}>Add</button>
+                      <button onClick={() => setAddingKr(null)} className={cn(BTN_SECONDARY, BTN_COMPACT)}>Cancel</button>
                     </div>
                   ) : (
                     <button
                       onClick={() => setAddingKr(goal.id)}
-                      style={{ display: 'flex', alignItems: 'center', gap: 6, border: 'none', background: 'none', cursor: 'pointer', fontFamily: FF, fontSize: 13, color: COLORS.accent, fontWeight: 600, padding: '10px 0', marginTop: 2 }}
+                      className="mt-0.5 flex cursor-pointer items-center gap-1.5 border-0 bg-transparent px-0 py-2.5 text-[13px] font-semibold text-primary"
                     >
                       <Plus size={14} /> Add Key Result
                     </button>
@@ -300,10 +300,10 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
         })}
 
         {goals.length === 0 && !showForm && (
-          <div style={{ textAlign: 'center', padding: '60px 20px', color: COLORS.gray, fontFamily: FF }}>
-            <Target size={40} style={{ margin: '0 auto 12px', color: COLORS.grayLight, display: 'block' }} />
-            <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>No goals yet</div>
-            <div style={{ fontSize: 13 }}>Add your first goal to start tracking OKRs.</div>
+          <div className="px-5 py-[60px] text-center text-muted-foreground">
+            <Target size={40} className="mx-auto mb-3 block text-ink-faint" />
+            <div className="mb-1 text-[15px] font-semibold">No goals yet</div>
+            <div className="text-[13px]">Add your first goal to start tracking OKRs.</div>
           </div>
         )}
       </div>

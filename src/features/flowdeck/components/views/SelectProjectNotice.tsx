@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { FolderOpen } from 'lucide-react';
-import { COLORS, FONT_FAMILY as FF } from '@/features/flowdeck/model';
 import { useOptionalWorkspaceContext } from '@/providers/WorkspaceProvider';
 
 /**
@@ -16,12 +15,12 @@ import { useOptionalWorkspaceContext } from '@/providers/WorkspaceProvider';
 export function SelectProjectNotice({ feature }: { feature: string }) {
   const workspace = useOptionalWorkspaceContext();
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '50vh', gap: 12, fontFamily: FF }}>
-      <div style={{ width: 56, height: 56, borderRadius: 16, background: COLORS.accentSoft, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <FolderOpen size={26} color={COLORS.accent} />
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent">
+        <FolderOpen size={26} className="text-primary" />
       </div>
-      <h2 style={{ fontSize: 18, fontWeight: 700, color: COLORS.ink, margin: 0 }}>Select a project</h2>
-      <p style={{ fontSize: 14, color: COLORS.gray, margin: 0, textAlign: 'center', maxWidth: 380 }}>
+      <h2 className="m-0 text-lg font-bold text-foreground">Select a project</h2>
+      <p className="m-0 max-w-[380px] text-center text-sm text-muted-foreground">
         {feature} live inside a project. Open one from <strong>All Projects</strong>{' '}
         {workspace?.selectedWorkspace ? `in ${workspace.selectedWorkspace.name}` : ''} and its {feature.toLowerCase()} will appear here.
       </p>

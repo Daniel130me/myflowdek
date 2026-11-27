@@ -6,11 +6,13 @@ import {
   Link2, Unlink2, Trash2, Bold, Palette, Hash, Diamond, FileUp, FileDown,
   Printer, Scissors, Copy, ClipboardPaste, Paperclip, Columns3, Share2,
 } from 'lucide-react';
-import { COLORS, COLOR_SWATCHES, type Task, type MemberInfo } from '@/features/flowdeck/model';
+import { COLOR_SWATCHES, type Task, type MemberInfo } from '@/features/flowdeck/model';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { ConfirmDeleteDialog } from '@/features/flowdeck/components/ui/ConfirmDeleteDialog';
 import { useViewport } from '../../hooks/useViewport';
 import { Avatar } from '../ui/Avatar';
-import { selectStyle, popoverRowStyle, FF } from '../ui/styles';
+import { popoverRowClasses } from '../ui/styles';
+import { cn } from '@/lib/utils';
 import { ColumnManager } from './ColumnManager';
 import type { GridActions } from './types';
 import { MobileToolbarSheet } from './MobileToolbarSheet';
@@ -30,18 +32,16 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
   if (isMobile) {
     return (
       <>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10,
-        }}>
+        <div className="mb-2.5 flex items-center gap-1.5">
           <button
             onClick={e => { e.stopPropagation(); grid.onAddTask(projectId); }}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, background: COLORS.accent, color: '#FFFFFF', border: 'none', borderRadius: 10, padding: '8px 14px', fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0, fontFamily: FF, boxShadow: '0 1px 3px rgba(254,128,41,0.2)', minHeight: 40 }}
+            className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-3.5 py-2 text-[13px] font-semibold text-white shadow-[0_1px_3px_rgba(254,128,41,0.2)]"
           >
             <Plus size={16} /> Add
           </button>
-          <div style={{ flex: 1 }} />
-          {hasSelection && <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF, marginRight: 4 }}>{grid.selectedIds.size} selected</span>}
-          <button onClick={() => setMobileSheet(true)} style={{ width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px solid ${COLORS.line}`, borderRadius: 10, background: '#F3F4F6', color: COLORS.ink, cursor: 'pointer' }}><MoreHorizontal size={18} /></button>
+          <div className="flex-1" />
+          {hasSelection && <span className="mr-1 text-xs text-muted-foreground">{grid.selectedIds.size} selected</span>}
+          <button onClick={() => setMobileSheet(true)} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-btn border border-border bg-line-soft text-foreground"><MoreHorizontal size={18} /></button>
         </div>
         {mobileSheet && <MobileToolbarSheet projectId={projectId} grid={grid} hasSelection={hasSelection} onClose={() => setMobileSheet(false)} members={members} />}
       </>
@@ -50,46 +50,42 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
 
   /* ---- Desktop toolbar ---- */
   const iconBtn = (Icon: React.ElementType, key: string, title: string, opts: { disabled?: boolean; onClick?: () => void; popover?: React.ReactNode } = {}) => (
-    <div key={key} style={{ position: 'relative', flexShrink: 0 }}>
+    <div key={key} className="relative shrink-0">
       <button
         onClick={e => { e.stopPropagation(); if (opts.onClick) opts.onClick(); else toggle(key); }}
         disabled={opts.disabled}
         title={title}
-        style={{
-          width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          border: `1px solid ${open === key ? COLORS.ink : COLORS.line}`, borderRadius: 10, cursor: opts.disabled ? 'not-allowed' : 'pointer',
-          background: open === key ? COLORS.ink : '#F3F4F6', color: open === key ? '#FFFFFF' : opts.disabled ? COLORS.line : COLORS.ink,
-          opacity: opts.disabled ? 0.5 : 1
-        }}
+        className={cn(
+          'flex h-[30px] w-[30px] items-center justify-center rounded-btn border',
+          open === key
+            ? 'cursor-pointer border-foreground bg-foreground text-white'
+            : opts.disabled
+              ? 'cursor-not-allowed border-border bg-line-soft text-border opacity-50'
+              : 'cursor-pointer border-border bg-line-soft text-foreground',
+        )}
       >
         <Icon size={15} />
       </button>
       {open === key && opts.popover && (
-        <div style={{
-          position: 'absolute', top: 36, left: 0, background: '#FFFFFF', border: `1px solid ${COLORS.line}`,
-          borderRadius: 10, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)', zIndex: 30, padding: 10, minWidth: 190
-        }} onClick={e => e.stopPropagation()}>
+        <div className="absolute left-0 top-[36px] z-30 min-w-[190px] rounded-btn border border-border bg-card p-2.5 shadow-card-lg" onClick={e => e.stopPropagation()}>
           {opts.popover}
         </div>
       )}
     </div>
   );
 
-  const Sep = () => <div key={Math.random()} style={{ width: 1, height: 22, background: COLORS.line, margin: '0 3px', flexShrink: 0 }} />;
+  const Sep = () => <div key={Math.random()} className="mx-[3px] h-[22px] w-px shrink-0 bg-border" />;
 
   return (
     <div
-      style={{
-        display: 'flex', alignItems: 'center', gap: 6, background: COLORS.card, border: `1px solid ${COLORS.line}`,
-        borderRadius: 10, padding: 8, marginBottom: 10, flexWrap: 'wrap'
-      }}
+      className="mb-2.5 flex flex-wrap items-center gap-1.5 rounded-btn border border-border bg-card p-2"
       onClick={() => setOpen(null)}
     >
       {extraLeft}
 
       <button
         onClick={e => { e.stopPropagation(); grid.onAddTask(projectId); }}
-        style={{ display: 'flex', alignItems: 'center', gap: 6, background: COLORS.accent, color: '#FFFFFF', border: 'none', borderRadius: 10, padding: '6px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer', flexShrink: 0, fontFamily: FF, boxShadow: '0 1px 3px rgba(254,128,41,0.2)' }}
+        className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-[0_1px_3px_rgba(254,128,41,0.2)]"
       >
         <Plus size={14} /> Add task
       </button>
@@ -98,7 +94,7 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
         disabled: !hasSelection,
         popover: (
           <div>{members.map(m => (
-            <button key={m.id} onClick={() => { grid.onBulkAssign(projectId, m.id); setOpen(null); }} style={popoverRowStyle}>
+            <button key={m.id} onClick={() => { grid.onBulkAssign(projectId, m.id); setOpen(null); }} className={popoverRowClasses}>
               <Avatar id={m.id} size={18} /> {m.name}
             </button>
           ))}</div>
@@ -109,7 +105,7 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
         disabled: !hasSelection,
         popover: (
           <div>{[['none', 'No recurrence'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']].map(([k, label]) => (
-            <button key={k} onClick={() => { grid.onSetRecurrence(projectId, k === 'none' ? null : k); setOpen(null); }} style={popoverRowStyle}>{label}</button>
+            <button key={k} onClick={() => { grid.onSetRecurrence(projectId, k === 'none' ? null : k); setOpen(null); }} className={popoverRowClasses}>{label}</button>
           ))}</div>
         )
       })}
@@ -130,12 +126,13 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
       {iconBtn(Palette, 'color', 'Colour tag', {
         disabled: !hasSelection,
         popover: (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, width: 140 }}>
+          <div className="flex w-[140px] flex-wrap gap-1.5">
             {COLOR_SWATCHES.map((c, i) => (
               <button
                 key={i} onClick={() => { grid.onSetColor(projectId, c); setOpen(null); }}
                 title={c || 'No colour'}
-                style={{ width: 22, height: 22, borderRadius: 10, cursor: 'pointer', background: c || '#FFFFFF', border: c ? 'none' : `1px dashed ${COLORS.gray}` }}
+                className={cn('h-[22px] w-[22px] cursor-pointer rounded-btn', c ? 'bg-(--data-color)' : 'border border-dashed border-muted-foreground bg-white')}
+                style={c ? dataColorStyle(c) : undefined}
               />
             ))}
           </div>
@@ -145,7 +142,7 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
       {iconBtn(Diamond, 'milestone', 'Mark as milestone', { onClick: () => grid.onToggleMilestone(projectId), disabled: !hasSelection })}
 
       <Sep />
-      <input ref={importRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={e => { if (e.target.files?.[0]) grid.onImportCSV(projectId, e.target.files[0]); e.target.value = ''; }} />
+      <input ref={importRef} type="file" accept=".csv" className="hidden" onChange={e => { if (e.target.files?.[0]) grid.onImportCSV(projectId, e.target.files[0]); e.target.value = ''; }} />
       {iconBtn(FileUp, 'import', 'Import CSV', { onClick: () => importRef.current?.click() })}
       {iconBtn(FileDown, 'export', 'Export CSV', { onClick: () => grid.onExportCSV(projectId) })}
       {iconBtn(Printer, 'print', 'Print', { onClick: grid.onPrint })}
@@ -156,7 +153,7 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
       {iconBtn(ClipboardPaste, 'paste', 'Paste', { onClick: () => grid.onPaste(projectId), disabled: !grid.canPaste })}
 
       <Sep />
-      <input ref={attachRef} type="file" multiple style={{ display: 'none' }} onChange={e => { if (e.target.files?.length) grid.onAttachFiles(projectId, e.target.files); e.target.value = ''; }} />
+      <input ref={attachRef} type="file" multiple className="hidden" onChange={e => { if (e.target.files?.length) grid.onAttachFiles(projectId, e.target.files); e.target.value = ''; }} />
       {iconBtn(Paperclip, 'attach', 'Attach files to selected task', { onClick: () => attachRef.current?.click(), disabled: !hasSelection })}
 
       {iconBtn(Columns3, 'column', 'Add or remove columns', {
@@ -167,7 +164,7 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
 
       {iconBtn(Share2, 'share', 'Share project', { onClick: () => grid.onOpenShare(projectId) })}
 
-      <span style={{ marginLeft: 'auto', fontSize: 11.5, color: COLORS.gray, whiteSpace: 'nowrap', flexShrink: 0, fontFamily: FF }}>
+      <span className="ml-auto shrink-0 whitespace-nowrap text-[11.5px] text-muted-foreground">
         {hasSelection ? `${grid.selectedIds.size} selected` : 'Select rows to enable row actions'}
       </span>
 

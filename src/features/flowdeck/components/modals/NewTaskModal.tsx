@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { X } from 'lucide-react';
-import { COLORS, PRIORITY_META, TODAY, TAG_COLORS, type Task, type Tag, type TaskPriority, type CreateTaskInput, type MemberInfo } from '@/features/flowdeck/model';
+import { PRIORITY_META, TODAY, TAG_COLORS, type Task, type Tag, type TaskPriority, type CreateTaskInput, type MemberInfo } from '@/features/flowdeck/model';
 import { useViewport } from '../../hooks/useViewport';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
-import { selectStyle, FF } from '../ui/styles';
+import { selectClasses } from '../ui/styles';
+import { cn } from '@/lib/utils';
 
 export function NewTaskModal({ projectStart, tasks = [], tags = [], members = [], defaultParentId, onClose, onCreate }: { projectStart: string; tasks?: Task[]; tags?: Tag[]; members?: MemberInfo[]; /** Pre-selected parent (from /tasks/new?parent=<id>, e.g. "Add subtask"). */ defaultParentId?: string | null; onClose: () => void; onCreate: (input: CreateTaskInput) => void }) {
   const [name, setName] = React.useState('');
@@ -46,12 +47,7 @@ export function NewTaskModal({ projectStart, tasks = [], tags = [], members = []
 
   const { isMobile } = useViewport();
 
-  const descStyle: React.CSSProperties = {
-    width: '100%', border: `1.5px solid ${COLORS.line}`, borderRadius: 10,
-    padding: '10px 14px', fontSize: 13.5, fontFamily: FF, color: COLORS.ink,
-    background: '#FFFFFF', outline: 'none', minHeight: 80, resize: 'vertical' as const,
-    lineHeight: 1.5, boxSizing: 'border-box' as const,
-  };
+  const descClasses = 'w-full rounded-btn border-[1.5px] border-border bg-card px-3.5 py-2.5 text-[13.5px] leading-snug text-foreground outline-none min-h-20 resize-y';
 
   /* Build parent task options */
   const topLevelTasks = tasks.filter(t => !t.parentId);
@@ -64,7 +60,7 @@ export function NewTaskModal({ projectStart, tasks = [], tags = [], members = []
 
   const parentSelectContent = (
     <Field label="Parent task">
-      <select value={parentId || ''} onChange={e => setParentId(e.target.value || null)} style={selectStyle}>
+      <select value={parentId || ''} onChange={e => setParentId(e.target.value || null)} className={selectClasses}>
         <option value="">None (top-level task)</option>
         {parentOptions.map(opt => (
           <option key={opt.id} value={opt.id}>{opt.indent > 0 ? '\u2014 ' : ''}{opt.name}</option>
@@ -79,13 +75,21 @@ export function NewTaskModal({ projectStart, tasks = [], tags = [], members = []
 
   const tagPickerContent = tags.length > 0 ? (
     <Field label="Tags">
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      <div className="flex flex-wrap gap-1.5">
         {tags.map(tag => (
-          <button key={tag.id} onClick={() => tagToggle(tag.id)} style={{
-            padding: '4px 12px', borderRadius: 9999, border: `1.5px solid ${selectedTags.has(tag.id) ? tag.color : COLORS.line}`,
-            background: selectedTags.has(tag.id) ? TAG_COLORS.find(c => c.text === tag.color)?.bg || '#F3F4F6' : '#FFFFFF',
-            color: tag.color, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FF, transition: 'all 0.15s',
-          }}>{tag.name}</button>
+          <button key={tag.id} onClick={() => tagToggle(tag.id)}
+            className={cn(
+              'cursor-pointer rounded-full border-[1.5px] px-3 py-1 text-xs font-semibold transition-colors duration-150',
+              selectedTags.has(tag.id)
+                ? 'border-(--tag-border) bg-(--tag-bg) text-(--tag-fg)'
+                : 'border-border bg-card text-(--tag-fg)',
+            )}
+            /* Data-driven tag colors (stored tag.color + TAG_COLORS lookup)
+               — CSS-variable bridge, same pattern as palette.tagPaletteStyle. */
+            style={selectedTags.has(tag.id)
+              ? { '--tag-fg': tag.color, '--tag-border': tag.color, '--tag-bg': TAG_COLORS.find(c => c.text === tag.color)?.bg || '#F3F4F6' } as React.CSSProperties
+              : { '--tag-fg': tag.color } as React.CSSProperties}
+          >{tag.name}</button>
         ))}
       </div>
     </Field>
@@ -95,23 +99,23 @@ export function NewTaskModal({ projectStart, tasks = [], tags = [], members = []
     return (
       <Modal open onClose={onClose} label="New task" variant="bottom-sheet" zIndex={50}>
         <form onSubmit={e => { e.preventDefault(); submit(); }}>
-        <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.line, margin: '4px auto 16px' }} />
-        <h3 style={{ fontFamily: FF, fontSize: 18, margin: '0 0 18px' }}>New task</h3>
-          <Field label="Task name"><input autoFocus maxLength={200} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Draft launch email" style={selectStyle} /></Field>
-          <Field label="Description"><textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Add a more detailed description\u2026" style={descStyle} /></Field>
+        <div className="mx-auto mt-1 mb-4 h-1 w-9 rounded-[2px] bg-border" />
+        <h3 className="m-0 mb-[18px] text-lg">New task</h3>
+          <Field label="Task name"><input autoFocus maxLength={200} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Draft launch email" className={selectClasses} /></Field>
+          <Field label="Description"><textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Add a more detailed description\u2026" className={descClasses} /></Field>
           {parentSelectContent}
           {tagPickerContent}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Field label="Assignee"><select value={assignee} onChange={e => setAssignee(e.target.value)} style={selectStyle}>{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
-            <Field label="Priority"><select value={priority} onChange={e => setPriority(e.target.value as TaskPriority)} style={selectStyle}>{Object.entries(PRIORITY_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
-            <Field label="Start date"><input type="date" value={start} onChange={e => setStart(e.target.value)} style={selectStyle} /></Field>
-            <Field label="Due date"><input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} style={selectStyle} /></Field>
-            <Field label="Duration (days)"><input type="number" min={1} value={duration} onChange={e => setDuration(Math.max(1, Math.floor(Number(e.target.value)) || 1))} style={selectStyle} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Assignee"><select value={assignee} onChange={e => setAssignee(e.target.value)} className={selectClasses}>{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
+            <Field label="Priority"><select value={priority} onChange={e => setPriority(e.target.value as TaskPriority)} className={selectClasses}>{Object.entries(PRIORITY_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
+            <Field label="Start date"><input type="date" value={start} onChange={e => setStart(e.target.value)} className={selectClasses} /></Field>
+            <Field label="Due date"><input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className={selectClasses} /></Field>
+            <Field label="Duration (days)"><input type="number" min={1} value={duration} onChange={e => setDuration(Math.max(1, Math.floor(Number(e.target.value)) || 1))} className={selectClasses} /></Field>
           </div>
-          {invalidDue && <div style={{ fontSize: 12, color: COLORS.red, marginTop: -4, fontFamily: FF }}>Due date must be on or after the start date.</div>}
-          <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-            <button type="button" onClick={onClose} style={{ flex: 1, background: '#F3F4F6', color: COLORS.ink, border: 'none', borderRadius: 12, padding: '14px 0', fontSize: 15, fontWeight: 700, cursor: 'pointer', fontFamily: FF }}>Cancel</button>
-            <button type="submit" disabled={!name.trim() || invalidDue} style={{ flex: 2, background: name.trim() && !invalidDue ? COLORS.accent : COLORS.line, color: '#FFFFFF', border: 'none', borderRadius: 12, padding: '14px 0', fontSize: 15, fontWeight: 700, cursor: name.trim() && !invalidDue ? 'pointer' : 'not-allowed', fontFamily: FF, boxShadow: name.trim() && !invalidDue ? '0 1px 3px rgba(254,128,41,0.2)' : 'none' }}>Create task</button>
+          {invalidDue && <div className="-mt-1 text-xs text-red">Due date must be on or after the start date.</div>}
+          <div className="mt-3 flex gap-2.5">
+            <button type="button" onClick={onClose} className="flex-1 cursor-pointer rounded-xl border-0 bg-line-soft py-3.5 text-[15px] font-bold text-foreground">Cancel</button>
+            <button type="submit" disabled={!name.trim() || invalidDue} className={cn('flex-[2] rounded-xl border-0 py-3.5 text-[15px] font-bold text-white', name.trim() && !invalidDue ? 'cursor-pointer bg-primary shadow-[0_1px_3px_rgba(254,128,41,0.2)]' : 'cursor-not-allowed bg-border')}>Create task</button>
           </div>
         </form>
       </Modal>
@@ -119,27 +123,27 @@ export function NewTaskModal({ projectStart, tasks = [], tags = [], members = []
   }
 
   return (
-    <Modal open onClose={onClose} label="New task" variant="center" zIndex={60} style={{ padding: 24 }}>
+    <Modal open onClose={onClose} label="New task" variant="center" zIndex={60} className="p-6">
       <form onSubmit={e => { e.preventDefault(); submit(); }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-        <h3 style={{ fontFamily: FF, fontSize: 17, margin: 0 }}>New task</h3>
-        <button type="button" onClick={onClose} aria-label="Close" style={{ border: 'none', background: 'none', cursor: 'pointer' }}><X size={18} /></button>
+      <div className="mb-4 flex justify-between">
+        <h3 className="m-0 text-[17px]">New task</h3>
+        <button type="button" onClick={onClose} aria-label="Close" className="cursor-pointer border-0 bg-transparent"><X size={18} /></button>
       </div>
-        <Field label="Task name"><input autoFocus maxLength={200} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Draft launch email" style={selectStyle} /></Field>
-        <Field label="Description"><textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Add a more detailed description\u2026" style={descStyle} /></Field>
+        <Field label="Task name"><input autoFocus maxLength={200} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Draft launch email" className={selectClasses} /></Field>
+        <Field label="Description"><textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Add a more detailed description\u2026" className={descClasses} /></Field>
         {parentSelectContent}
         {tagPickerContent}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          <Field label="Assignee"><select value={assignee} onChange={e => setAssignee(e.target.value)} style={selectStyle}>{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
-          <Field label="Priority"><select value={priority} onChange={e => setPriority(e.target.value as TaskPriority)} style={selectStyle}>{Object.entries(PRIORITY_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
-          <Field label="Start date"><input type="date" value={start} onChange={e => setStart(e.target.value)} style={selectStyle} /></Field>
-          <Field label="Due date"><input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} style={selectStyle} /></Field>
-          <Field label="Duration (days)"><input type="number" min={1} value={duration} onChange={e => setDuration(Math.max(1, Math.floor(Number(e.target.value)) || 1))} style={selectStyle} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Assignee"><select value={assignee} onChange={e => setAssignee(e.target.value)} className={selectClasses}>{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
+          <Field label="Priority"><select value={priority} onChange={e => setPriority(e.target.value as TaskPriority)} className={selectClasses}>{Object.entries(PRIORITY_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></Field>
+          <Field label="Start date"><input type="date" value={start} onChange={e => setStart(e.target.value)} className={selectClasses} /></Field>
+          <Field label="Due date"><input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className={selectClasses} /></Field>
+          <Field label="Duration (days)"><input type="number" min={1} value={duration} onChange={e => setDuration(Math.max(1, Math.floor(Number(e.target.value)) || 1))} className={selectClasses} /></Field>
         </div>
-        {invalidDue && <div style={{ fontSize: 12, color: COLORS.red, marginTop: -4, fontFamily: FF }}>Due date must be on or after the start date.</div>}
-        <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-          <button type="button" onClick={onClose} style={{ flex: 1, background: '#F3F4F6', color: COLORS.ink, border: 'none', borderRadius: 10, padding: '11px 0', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', fontFamily: FF }}>Cancel</button>
-          <button type="submit" disabled={!name.trim() || invalidDue} style={{ flex: 2, background: name.trim() && !invalidDue ? COLORS.accent : COLORS.line, color: '#FFFFFF', border: 'none', borderRadius: 10, padding: '11px 0', fontSize: 13.5, fontWeight: 700, cursor: name.trim() && !invalidDue ? 'pointer' : 'not-allowed', fontFamily: FF, boxShadow: name.trim() && !invalidDue ? '0 1px 3px rgba(254,128,41,0.2)' : 'none' }}>Create task</button>
+        {invalidDue && <div className="-mt-1 text-xs text-red">Due date must be on or after the start date.</div>}
+        <div className="mt-3 flex gap-2.5">
+          <button type="button" onClick={onClose} className="flex-1 cursor-pointer rounded-btn border-0 bg-line-soft py-2.5 text-[13.5px] font-bold text-foreground">Cancel</button>
+          <button type="submit" disabled={!name.trim() || invalidDue} className={cn('flex-[2] rounded-btn border-0 py-2.5 text-[13.5px] font-bold text-white', name.trim() && !invalidDue ? 'cursor-pointer bg-primary shadow-[0_1px_3px_rgba(254,128,41,0.2)]' : 'cursor-not-allowed bg-border')}>Create task</button>
         </div>
       </form>
     </Modal>

@@ -1,20 +1,22 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { X, ArrowLeft, Calendar, Link2, Diamond, Repeat, Tag as TagIcon, Plus, Trash2, Eye, ExternalLink, Cloud, Copy, FolderInput, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { X, ArrowLeft, Calendar, Link2, Diamond, Repeat, Tag as TagIcon, Plus, Trash2, Eye, ExternalLink, Copy, FolderInput, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
 import { toast } from 'sonner';
-import { COLORS, STATUS_META, PRIORITY_META, TAG_COLORS, fmtRange, fmtDueDate, getDueDateStatus, DUE_STATUS, dueDateOffsetLabel, TODAY, type Task, type FileItem, type Tag, type Comment, type ActivityEntry, type TimeLog, type CustomColumn, type TaskStatus, type TaskPriority, type MemberInfo } from '@/features/flowdeck/model';
+import { STATUS_META, PRIORITY_META, fmtRange, getDueDateStatus, dueDateOffsetLabel, type Task, type FileItem, type Tag, type Comment, type ActivityEntry, type TimeLog, type CustomColumn, type TaskStatus, type TaskPriority, type MemberInfo } from '@/features/flowdeck/model';
+import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
 import { useViewport } from '../../hooks/useViewport';
 import { StatusPill } from '../ui/StatusPill';
 import { FileThumbnail } from '../ui/FileThumbnail';
 import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { SubtasksSection } from '../ui/SubtasksSection';
-import { TagPill, TagPills, CommentsSection, FollowersSection, TimeTrackingSection, DuplicateTaskDialog, MarkdownDescription } from '../ui';
-import { selectStyle, FF } from '../ui/styles';
+import { TagPill, CommentsSection, FollowersSection, TimeTrackingSection, DuplicateTaskDialog, MarkdownDescription } from '../ui';
+import { selectClasses } from '../ui/styles';
 import { CloudFilePickerModal } from './CloudFilePickerModal';
 import { TaskTalentPanel } from '@/features/talent/TaskTalentPanel';
 import { PlatformDropdown } from '@/components/ui/platform-dropdown';
+import { cn } from '@/lib/utils';
 
 interface TaskDetailPanelProps {
   task: Task;
@@ -68,6 +70,13 @@ interface TaskDetailPanelProps {
 
 const TAG_CREATE_COLORS = ['#FE8029', '#0891B2', '#D97706', '#DC2626', '#16A34A', '#7C3AED', '#DB2777', '#6B7280'];
 
+/* Shared class strings for the pickers/popovers below. */
+const CLICK_OFF = 'fixed inset-0 z-[49]';
+const POPOVER_PANEL = 'absolute inset-x-0 top-full z-50 mt-1 max-h-[200px] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-lg';
+const POPOVER_ROW = 'flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-2.5 py-[7px] text-left text-xs';
+const OUTLINE_ROW_BTN = 'flex w-full cursor-pointer items-center gap-2 rounded-btn border-[1.5px] border-border bg-card px-3.5 py-2.5 text-left text-[13px]';
+const HEADER_GHOST_BTN = 'flex cursor-pointer items-center rounded-lg border-0 bg-transparent p-1.5 text-muted-foreground';
+
 /* Tag picker dropdown with inline create & delete */
 function TagPicker({ tags, taskTags, onToggle, onAddTag, onRemoveTag }: { tags: Tag[]; taskTags: string[]; onToggle: (tagId: string) => void; onAddTag?: (tag: Tag) => void; onRemoveTag?: (tagId: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -91,11 +100,11 @@ function TagPicker({ tags, taskTags, onToggle, onAddTag, onRemoveTag }: { tags: 
 
   return (
     <Field label="Tags">
-      <div style={{ position: 'relative' }}>
-        <button onClick={() => setOpen(o => !o)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, background: '#FFFFFF', cursor: 'pointer', textAlign: 'left', fontFamily: FF }}>
-          <TagIcon size={14} color={COLORS.gray} />
+      <div className="relative">
+        <button onClick={() => setOpen(o => !o)} className="flex w-full cursor-pointer items-center gap-1.5 rounded-btn border-[1.5px] border-border bg-card px-3 py-2 text-left">
+          <TagIcon size={14} className="text-muted-foreground" />
           {taskTags.length > 0 ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, flex: 1 }}>
+            <div className="flex flex-1 flex-wrap gap-1">
               {taskTags.map(tagId => {
                 const tag = tags.find(t => t.id === tagId);
                 if (!tag) return null;
@@ -103,44 +112,44 @@ function TagPicker({ tags, taskTags, onToggle, onAddTag, onRemoveTag }: { tags: 
               })}
             </div>
           ) : (
-            <span style={{ color: COLORS.gray, fontSize: 13 }}>Add tags\u2026</span>
+            <span className="text-[13px] text-muted-foreground">Add tags\u2026</span>
           )}
         </button>
         {open && (
           <>
-            <div onClick={() => { setOpen(false); setShowCreate(false); }} style={{ position: 'fixed', inset: 0, zIndex: 49 }} />
-            <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 10, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)', zIndex: 50, padding: 6, maxHeight: 280, overflowY: 'auto' }}>
+            <div onClick={() => { setOpen(false); setShowCreate(false); }} className={CLICK_OFF} />
+            <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-[280px] overflow-y-auto rounded-btn border border-border bg-card p-1.5 shadow-card-lg">
               {tags.map(tag => (
-                <div key={tag.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8, background: taskTags.includes(tag.id) ? COLORS.accentSoft : 'transparent' }}>
-                  <div onClick={() => onToggle(tag.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, cursor: 'pointer' }}>
-                    <div style={{ width: 16, height: 16, borderRadius: 4, border: `2px solid ${taskTags.includes(tag.id) ? COLORS.accent : COLORS.line}`, background: taskTags.includes(tag.id) ? COLORS.accent : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{taskTags.includes(tag.id) && <span style={{ color: '#FFFFFF', fontSize: 10, lineHeight: 1 }}>&#10003;</span>}</div>
-                    <span style={{ width: 10, height: 10, borderRadius: 3, background: tag.color, flexShrink: 0 }} />
-                    <span style={{ fontSize: 12.5, fontFamily: FF, color: COLORS.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tag.name}</span>
+                <div key={tag.id} className={cn('flex items-center gap-2 rounded-lg px-2 py-1.5', taskTags.includes(tag.id) ? 'bg-accent' : 'bg-transparent')}>
+                  <div onClick={() => onToggle(tag.id)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                    <div className={cn('flex h-4 w-4 shrink-0 items-center justify-center rounded border-2', taskTags.includes(tag.id) ? 'border-primary bg-primary' : 'border-border bg-transparent')}>{taskTags.includes(tag.id) && <span className="text-[10px] leading-none text-white">&#10003;</span>}</div>
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-(--data-color)" style={dataColorStyle(tag.color)} />
+                    <span className="truncate text-xs text-foreground">{tag.name}</span>
                   </div>
                   {onRemoveTag && (
-                    <button onClick={(e) => { e.stopPropagation(); onRemoveTag(tag.id); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.grayLight, padding: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }} title="Delete tag"><X size={12} /></button>
+                    <button onClick={(e) => { e.stopPropagation(); onRemoveTag(tag.id); }} className="flex shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0.5 text-ink-faint" title="Delete tag"><X size={12} /></button>
                   )}
                 </div>
               ))}
-              {tags.length === 0 && !showCreate && <div style={{ padding: '8px 12px', fontSize: 12, color: COLORS.gray, fontFamily: FF, textAlign: 'center' }}>No tags yet. Create one below.</div>}
+              {tags.length === 0 && !showCreate && <div className="px-3 py-2 text-center text-xs text-muted-foreground">No tags yet. Create one below.</div>}
               {showCreate ? (
-                <div style={{ padding: '8px', borderTop: `1px solid ${COLORS.line}`, marginTop: 4 }}>
-                  <input ref={inputRef} value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') { setShowCreate(false); setNewName(''); } }} placeholder="Tag name\u2026" style={{ width: '100%', padding: '7px 10px', borderRadius: 8, border: `1.5px solid ${COLORS.accent}`, fontSize: 12.5, fontFamily: FF, outline: 'none', boxSizing: 'border-box', marginBottom: 6 }} />
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', gap: 4 }}>
+                <div className="mt-1 border-t border-border p-2">
+                  <input ref={inputRef} value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') { setShowCreate(false); setNewName(''); } }} placeholder="Tag name\u2026" className="mb-1.5 w-full rounded-lg border-[1.5px] border-primary px-2.5 py-[7px] text-xs outline-none" />
+                  <div className="flex items-center justify-between">
+                    <div className="flex gap-1">
                       {TAG_CREATE_COLORS.map(c => (
-                        <button key={c} onClick={() => setNewColor(c)} style={{ width: 18, height: 18, borderRadius: 6, border: newColor === c ? `2px solid ${COLORS.ink}` : '2px solid transparent', background: c, cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }} />
+                        <button key={c} onClick={() => setNewColor(c)} className={cn('flex h-[18px] w-[18px] cursor-pointer items-center justify-center rounded-md border-2 p-0 bg-(--data-color)', newColor === c ? 'border-foreground' : 'border-transparent')} style={dataColorStyle(c)} />
                       ))}
                     </div>
-                    <div style={{ display: 'flex', gap: 4 }}>
-                      <button onClick={() => { setShowCreate(false); setNewName(''); }} style={{ padding: '5px 10px', borderRadius: 6, border: `1px solid ${COLORS.line}`, background: '#FFFFFF', fontSize: 11.5, cursor: 'pointer', fontFamily: FF, color: COLORS.gray }}>Cancel</button>
-                      <button onClick={handleCreate} disabled={!newName.trim()} style={{ padding: '5px 10px', borderRadius: 6, border: 'none', background: newName.trim() ? COLORS.accent : COLORS.line, fontSize: 11.5, fontWeight: 600, cursor: newName.trim() ? 'pointer' : 'not-allowed', fontFamily: FF, color: '#FFFFFF' }}>Create</button>
+                    <div className="flex gap-1">
+                      <button onClick={() => { setShowCreate(false); setNewName(''); }} className="cursor-pointer rounded-md border border-border bg-card px-2.5 py-[5px] text-[11.5px] text-muted-foreground">Cancel</button>
+                      <button onClick={handleCreate} disabled={!newName.trim()} className={cn('rounded-md border-0 px-2.5 py-[5px] text-[11.5px] font-semibold text-white', newName.trim() ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border')}>Create</button>
                     </div>
                   </div>
                 </div>
               ) : (
                 onAddTag && (
-                  <button onClick={() => setShowCreate(true)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 8px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left', color: COLORS.accent, fontSize: 12.5, fontWeight: 600, fontFamily: FF, marginTop: tags.length > 0 ? 2 : 0 }}>
+                  <button onClick={() => setShowCreate(true)} className={cn('flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-transparent px-2 py-[7px] text-left text-xs font-semibold text-primary', tags.length > 0 && 'mt-0.5')}>
                     <Plus size={14} /> Create new tag
                   </button>
                 )
@@ -160,7 +169,6 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   const taskFiles = files.filter(file => linkedTaskIdsFor(file).includes(task.id));
   const projectFiles = files.filter(file => !linkedTaskIdsFor(file).includes(task.id));
   const dueStatus = getDueDateStatus(task.dueDate, task.status);
-  const dueMeta = DUE_STATUS[dueStatus];
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [showMoveProject, setShowMoveProject] = useState(false);
@@ -184,76 +192,65 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
 
   const filesSection = (
     <Field label={`Attachments (${taskFiles.length})`}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="flex flex-col gap-2">
         {taskFiles.length === 0 && (
-          <div style={{ fontSize: 12.5, color: COLORS.gray, fontFamily: FF, padding: '6px 2px' }}>
+          <div className="px-0.5 py-1.5 text-xs text-muted-foreground">
             No files attached to this task yet.
           </div>
         )}
         {taskFiles.map(f => (
-          <div key={f.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '8px 10px', background: '#F9FAFB', borderRadius: 10, border: `1px solid ${COLORS.line}`, minWidth: 0 }}>
+          <div key={f.id} className="flex min-w-0 items-center gap-2.5 rounded-btn border border-border bg-gray-wash px-2.5 py-2">
             <FileThumbnail name={f.name} thumbnailUrl={f.thumbnailUrl} size="sm" />
             <span
               onClick={() => onViewFile && onViewFile(f.id)}
-              style={{ fontSize: 12.5, fontWeight: 500, fontFamily: FF, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1, cursor: onViewFile ? 'pointer' : 'default', color: onViewFile ? COLORS.teal : COLORS.ink }}
+              className={cn('min-w-0 flex-1 truncate text-xs font-medium', onViewFile ? 'cursor-pointer text-teal' : 'cursor-default text-foreground')}
               title={f.name}
             >{f.name}</span>
-            <div style={{ display: 'flex', gap: 2, flexShrink: 0 }}>
-              <button onClick={(e) => handleOpenProviderFile(f, e)} title="Open in Cloud Drive" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ExternalLink size={14} /></button>
+            <div className="flex shrink-0 gap-0.5">
+              <button onClick={(e) => handleOpenProviderFile(f, e)} title="Open in Cloud Drive" className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-muted-foreground"><ExternalLink size={14} /></button>
               {onViewFile && (
-                <button onClick={() => onViewFile(f.id)} title="Preview" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Eye size={14} /></button>
+                <button onClick={() => onViewFile(f.id)} title="Preview" className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-muted-foreground"><Eye size={14} /></button>
               )}
               {onRemoveFile && (
-                <button onClick={() => onRemoveFile(f.id)} title="Remove" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.red, padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Trash2 size={14} /></button>
+                <button onClick={() => onRemoveFile(f.id)} title="Remove" className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-red"><Trash2 size={14} /></button>
               )}
               {onLinkFile && (
-                <button onClick={() => onLinkFile(f.id, task.id, false)} title="Unlink from this task" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Link2 size={14} /></button>
+                <button onClick={() => onLinkFile(f.id, task.id, false)} title="Unlink from this task" className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-muted-foreground"><Link2 size={14} /></button>
               )}
             </div>
           </div>
         ))}
 
         {showProjectFilePicker && projectFiles.length > 0 && (
-          <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.3, color: COLORS.gray, textTransform: 'uppercase', fontFamily: FF }}>
+          <div className="mt-1 flex flex-col gap-1.5">
+            <div className="text-[11px] font-bold uppercase tracking-[0.3px] text-muted-foreground">
               Project files
             </div>
             {projectFiles.slice(0, 5).map(f => {
               const linkedTaskIds = linkedTaskIdsFor(f);
               const linkedTasks = allTasks.filter(candidate => linkedTaskIds.includes(candidate.id));
               return (
-                <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 8px', borderRadius: 8, border: `1px solid ${COLORS.line}`, background: '#FFFFFF' }}>
+                <div key={f.id} className="flex items-center gap-2 rounded-lg border border-border bg-card px-2 py-[7px]">
                   <FileThumbnail name={f.name} thumbnailUrl={f.thumbnailUrl} size="sm" />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 500, fontFamily: FF, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: COLORS.ink }}>{f.name}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-medium text-foreground">{f.name}</div>
                     {linkedTasks.length > 0 ? (
-                      <div style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>
+                      <div className="text-[11px] text-muted-foreground">
                         Also used by {linkedTasks.length === 1 ? linkedTasks[0].name : `${linkedTasks.length} tasks`}
                       </div>
                     ) : (
-                      <div style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>Ready to attach</div>
+                      <div className="text-[11px] text-muted-foreground">Ready to attach</div>
                     )}
                   </div>
                   {onLinkFile ? (
                     <button
                       onClick={() => onLinkFile(f.id, task.id, true)}
-                      style={{
-                        border: 'none',
-                        background: COLORS.accentSoft,
-                        color: COLORS.accent,
-                        borderRadius: 8,
-                        padding: '6px 10px',
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        fontFamily: FF,
-                        whiteSpace: 'nowrap',
-                      }}
+                      className="cursor-pointer whitespace-nowrap rounded-lg border-0 bg-accent px-2.5 py-1.5 text-[11.5px] font-bold text-primary"
                     >
                       Attach
                     </button>
                   ) : (
-                    <span style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF, whiteSpace: 'nowrap' }}>
+                    <span className="whitespace-nowrap text-[11px] text-muted-foreground">
                       Unavailable
                     </span>
                   )}
@@ -271,22 +268,7 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
               setShowProjectFilePicker(true);
             }
           }}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-            padding: '8px 12px',
-            borderRadius: 10,
-            border: `1.5px dashed ${COLORS.accent}`,
-            background: COLORS.accentSoft,
-            cursor: 'pointer',
-            fontFamily: FF,
-            fontSize: 12.5,
-            fontWeight: 600,
-            color: COLORS.accent,
-            width: '100%',
-          }}
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-btn border-[1.5px] border-dashed border-primary bg-accent px-3 py-2 text-xs font-semibold text-primary"
         >
           <Plus size={14} /> {showProjectFilePicker ? 'Add more' : 'Add attachment'}
         </button>
@@ -308,7 +290,7 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   /* Shared: parent task field */
   const parentTaskField = parentTask ? (
     <Field label="Parent task">
-      <div onClick={() => onNavigateToTask && onNavigateToTask(parentTask.id)} style={{ padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, fontSize: 13.5, fontFamily: FF, color: COLORS.teal, cursor: onNavigateToTask ? 'pointer' : 'default', fontWeight: 500 }}>{parentTask.name}</div>
+      <div onClick={() => onNavigateToTask && onNavigateToTask(parentTask.id)} className={cn('rounded-btn border-[1.5px] border-border px-3.5 py-2.5 text-[13.5px] font-medium text-teal', onNavigateToTask ? 'cursor-pointer' : 'cursor-default')}>{parentTask.name}</div>
     </Field>
   ) : null;
 
@@ -320,10 +302,10 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   /* Shared: due date field */
   const dueDateField = (
     <Field label="Due date">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <input type="date" value={task.dueDate || ''} onChange={e => onUpdate({ dueDate: e.target.value || undefined })} style={{ ...selectStyle, flex: 1 }} />
+      <div className="flex items-center gap-2">
+        <input type="date" value={task.dueDate || ''} onChange={e => onUpdate({ dueDate: e.target.value || undefined })} className={cn(selectClasses, 'flex-1')} />
         {task.dueDate && dueStatus !== 'none' && (
-          <span style={{ fontSize: 11, fontWeight: 700, fontFamily: FF, padding: '3px 10px', borderRadius: 9999, background: dueMeta.bg, color: dueMeta.color, whiteSpace: 'nowrap' }}>{dueDateOffsetLabel(task.dueDate, task.status)}</span>
+          <span className={cn('whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11px] font-bold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(task.dueDate, task.status)}</span>
         )}
       </div>
     </Field>
@@ -353,20 +335,15 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   const STORY_POINT_OPTIONS = [1, 2, 3, 5, 8, 13, 21];
   const storyPointsSection = (
     <Field label="Story Points">
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <div className="flex flex-wrap gap-1.5">
         {STORY_POINT_OPTIONS.map(sp => (
           <button
             key={sp}
             onClick={() => toast.info('Story points are not yet available')}
-            style={{
-              width: 38, height: 38, borderRadius: 10,
-              border: `2px solid ${task.storyPoints === sp ? COLORS.accent : COLORS.line}`,
-              background: task.storyPoints === sp ? COLORS.accentSoft : '#FFFFFF',
-              color: task.storyPoints === sp ? COLORS.accent : COLORS.ink,
-              fontSize: 14, fontWeight: 700, fontFamily: FF, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              transition: 'all 0.15s',
-            }}
+            className={cn(
+              'flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded-btn border-2 text-sm font-bold transition-colors duration-150',
+              task.storyPoints === sp ? 'border-primary bg-accent text-primary' : 'border-border bg-card text-foreground',
+            )}
           >{sp}</button>
         ))}
       </div>
@@ -376,19 +353,19 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   /* Shared: custom fields section */
   const customFieldsSection = customCols && customCols.length > 0 ? (
     <Field label="Custom Fields">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="flex flex-col gap-2.5">
         {customCols.map(col => {
           const val = (task.customFields || {})[col.key] || '';
           const set = (v: string) => onUpdate({ customFields: { ...(task.customFields || {}), [col.key]: v } });
           return (
-            <div key={col.key} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 12, fontWeight: 600, fontFamily: FF, color: COLORS.ink }}>{col.label}</span>
+            <div key={col.key} className="flex flex-col gap-1">
+              <span className="text-xs font-semibold text-foreground">{col.label}</span>
               {col.type === 'number' ? (
-                <input type="number" value={val} onChange={e => set(e.target.value)} style={selectStyle} placeholder={`Enter ${col.label.toLowerCase()}`} />
+                <input type="number" value={val} onChange={e => set(e.target.value)} className={selectClasses} placeholder={`Enter ${col.label.toLowerCase()}`} />
               ) : col.type === 'date' ? (
-                <input type="date" value={val} onChange={e => set(e.target.value)} style={selectStyle} />
+                <input type="date" value={val} onChange={e => set(e.target.value)} className={selectClasses} />
               ) : (
-                <input type="text" value={val} onChange={e => set(e.target.value)} style={selectStyle} placeholder={`Enter ${col.label.toLowerCase()}`} />
+                <input type="text" value={val} onChange={e => set(e.target.value)} className={selectClasses} placeholder={`Enter ${col.label.toLowerCase()}`} />
               )}
             </div>
           );
@@ -412,10 +389,10 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   /* Shared: section assignment */
   const sectionField = onSetTaskSection && sections && sections.length > 0 ? (
     <Field label="Section">
-      <div style={{ position: 'relative' }}>
+      <div className="relative">
         <button
           onClick={() => setShowSectionPicker(o => !o)}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, background: '#FFFFFF', cursor: 'pointer', width: '100%', fontFamily: FF, fontSize: 13, color: task.sectionId ? COLORS.ink : COLORS.gray }}
+          className={cn(OUTLINE_ROW_BTN, task.sectionId ? 'text-foreground' : 'text-muted-foreground')}
         >
           {task.sectionId
             ? (sections.find(s => s.id === task.sectionId)?.name || 'Unknown section')
@@ -423,15 +400,15 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
         </button>
         {showSectionPicker && (
           <>
-            <div onClick={() => setShowSectionPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 49 }} />
-            <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 12, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08)', zIndex: 50, padding: 6, maxHeight: 200, overflowY: 'auto' }}>
-              <button onClick={() => { onSetTaskSection(task.id, null); setShowSectionPicker(false); }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left', fontSize: 12.5, fontFamily: FF, color: !task.sectionId ? COLORS.accent : COLORS.ink }}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS.gray, flexShrink: 0 }} />
+            <div onClick={() => setShowSectionPicker(false)} className={CLICK_OFF} />
+            <div className={POPOVER_PANEL}>
+              <button onClick={() => { onSetTaskSection(task.id, null); setShowSectionPicker(false); }} className={cn(POPOVER_ROW, !task.sectionId ? 'text-primary' : 'text-foreground')}>
+                <span className="h-2 w-2 shrink-0 rounded-[2px] bg-muted-foreground" />
                 No section
               </button>
               {sections.map(s => (
-                <button key={s.id} onClick={() => { onSetTaskSection(task.id, s.id); setShowSectionPicker(false); }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left', fontSize: 12.5, fontFamily: FF, color: task.sectionId === s.id ? COLORS.accent : COLORS.ink }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 2, background: task.sectionId === s.id ? COLORS.accent : COLORS.line, flexShrink: 0 }} />
+                <button key={s.id} onClick={() => { onSetTaskSection(task.id, s.id); setShowSectionPicker(false); }} className={cn(POPOVER_ROW, task.sectionId === s.id ? 'text-primary' : 'text-foreground')}>
+                  <span className={cn('h-2 w-2 shrink-0 rounded-[2px]', task.sectionId === s.id ? 'bg-primary' : 'bg-border')} />
                   {s.name}
                 </button>
               ))}
@@ -463,12 +440,12 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
       {/* #32: Move to project dropdown (desktop) */}
       {showMoveProject && onMoveToProject && otherProjects.length > 0 && !isMobile && (
         <>
-          <div onClick={() => setShowMoveProject(false)} style={{ position: 'fixed', inset: 0, zIndex: 49 }} />
-          <div style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 12, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08)', zIndex: 50, padding: 6, minWidth: 220 }}>
-            <div style={{ padding: '6px 10px 4px', fontSize: 11, fontWeight: 700, color: COLORS.gray, fontFamily: FF, letterSpacing: 0.5 }}>MOVE TO PROJECT</div>
+          <div onClick={() => setShowMoveProject(false)} className={CLICK_OFF} />
+          <div className="fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 min-w-[220px] rounded-xl border border-border bg-card p-1.5 shadow-card-lg">
+            <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-bold tracking-[0.5px] text-muted-foreground">MOVE TO PROJECT</div>
             {otherProjects.map(p => (
-              <button key={p.id} onClick={() => { onMoveToProject(task.id, p.id); setShowMoveProject(false); }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left', fontSize: 12.5, fontFamily: FF, color: COLORS.ink }}>
-                <span style={{ width: 10, height: 10, borderRadius: 3, background: p.color, flexShrink: 0 }} />{p.name}
+              <button key={p.id} onClick={() => { onMoveToProject(task.id, p.id); setShowMoveProject(false); }} className={cn(POPOVER_ROW, 'text-foreground')}>
+                <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-(--data-color)" style={dataColorStyle(p.color)} />{p.name}
               </button>
             ))}
           </div>
@@ -481,22 +458,22 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   if (isMobile) {
     return (
       <Modal open onClose={onClose} label="Task details" variant="full" zIndex={70}>
-      <div style={{ display: 'flex', flexDirection: 'column', background: '#FFFFFF', minHeight: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderBottom: `1px solid ${COLORS.line}`, background: '#FFFFFF', flexShrink: 0 }}>
-          <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.ink, padding: 6, borderRadius: 10, minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={20} /></button>
-          <span style={{ fontSize: 15, fontWeight: 700, fontFamily: FF, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Task details</span>
+      <div className="flex min-h-full flex-col bg-card">
+        <div className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-3">
+          <button onClick={onClose} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-btn border-0 bg-transparent p-1.5 text-foreground"><ArrowLeft size={20} /></button>
+          <span className="min-w-0 flex-1 truncate text-[15px] font-bold">Task details</span>
           <StatusPill status={task.status} />
           {onDuplicateTaskWithOptions && (
-            <button onClick={(e) => { e.stopPropagation(); setShowDuplicateDialog(true); }} title="Duplicate" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 6, borderRadius: 8, display: 'flex', alignItems: 'center' }}><Copy size={18} /></button>
+            <button onClick={(e) => { e.stopPropagation(); setShowDuplicateDialog(true); }} title="Duplicate" className={HEADER_GHOST_BTN}><Copy size={18} /></button>
           )}
           {onMoveToProject && otherProjects.length > 0 && (
-            <button onClick={(e) => { e.stopPropagation(); setShowMoveProject(o => !o); }} title="Move to project" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 6, borderRadius: 8, display: 'flex', alignItems: 'center' }}><FolderInput size={18} /></button>
+            <button onClick={(e) => { e.stopPropagation(); setShowMoveProject(o => !o); }} title="Move to project" className={HEADER_GHOST_BTN}><FolderInput size={18} /></button>
           )}
         </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: 20 }}>
-          {task.milestone && (<span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, color: COLORS.accent, background: COLORS.accentSoft, padding: '5px 12px', borderRadius: 9999, fontFamily: FF, marginBottom: 12 }}><Diamond size={10} /> Milestone</span>)}
-          {task.recurrence && (<span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, color: COLORS.teal, background: '#CFFAFE', padding: '5px 12px', borderRadius: 9999, fontFamily: FF, marginBottom: 12, marginLeft: 6, textTransform: 'capitalize' }}><Repeat size={10} /> {task.recurrence}</span>)}
-          <h2 style={{ fontFamily: FF, fontSize: 20, marginBottom: 20, lineHeight: 1.3, fontWeight: task.bold ? 800 : 700, letterSpacing: -0.3 }}>{task.name}</h2>
+        <div className="flex-1 overflow-y-auto p-5">
+          {task.milestone && (<span className="mb-3 inline-flex items-center gap-1 rounded-full bg-accent px-3 py-[5px] text-[11px] font-bold text-primary"><Diamond size={10} /> Milestone</span>)}
+          {task.recurrence && (<span className="mb-3 ml-1.5 inline-flex items-center gap-1 rounded-full bg-teal-soft px-3 py-[5px] text-[11px] font-bold capitalize text-teal"><Repeat size={10} /> {task.recurrence}</span>)}
+          <h2 className={cn('mb-5 text-xl leading-tight tracking-[-0.3px]', task.bold ? 'font-extrabold' : 'font-bold')}>{task.name}</h2>
           <MarkdownDescription value={task.description} onUpdate={desc => onUpdate({ description: desc })} />
           {tagsSection}
           {parentTaskField}
@@ -508,28 +485,28 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
           {dueDateField}
           {recurrenceField}
           {sectionField}
-          <Field label={`Progress \u2014 ${task.progress}%`}><input type="range" min={0} max={100} step={5} value={task.progress} onChange={e => { const val = Number(e.target.value); onUpdate({ progress: val, status: val === 100 ? 'done' : task.status === 'done' ? 'in_progress' : task.status }); }} style={{ width: '100%', accentColor: COLORS.accent }} /></Field>
-          <Field label="Dates"><div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: COLORS.ink, fontFamily: FF }}><Calendar size={16} color={COLORS.gray} /> {fmtRange(task.start, task.duration)} <span style={{ color: COLORS.gray }}>({task.duration}d)</span></div></Field>
+          <Field label={`Progress \u2014 ${task.progress}%`}><input type="range" min={0} max={100} step={5} value={task.progress} onChange={e => { const val = Number(e.target.value); onUpdate({ progress: val, status: val === 100 ? 'done' : task.status === 'done' ? 'in_progress' : task.status }); }} className="w-full accent-primary" /></Field>
+          <Field label="Dates"><div className="flex items-center gap-2 text-sm text-foreground"><Calendar size={16} className="text-muted-foreground" /> {fmtRange(task.start, task.duration)} <span className="text-muted-foreground">({task.duration}d)</span></div></Field>
           {storyPointsSection}
           {customFieldsSection}
-          {deps.length > 0 && (<Field label="Dependencies"><div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{deps.map(d => (<div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontFamily: FF, padding: '8px 0', borderBottom: `1px solid ${COLORS.line}` }}><Link2 size={14} color={COLORS.gray} /> {d.name}</div>))}</div></Field>)}
+          {deps.length > 0 && (<Field label="Dependencies"><div className="flex flex-col gap-2">{deps.map(d => (<div key={d.id} className="flex items-center gap-2 border-b border-border py-2 text-[13px]"><Link2 size={14} className="text-muted-foreground" /> {d.name}</div>))}</div></Field>)}
           {/* #33: Promote / Demote actions */}
           {task.parentId && onPromoteSubtask && (
-            <button onClick={() => onPromoteSubtask(task.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, background: '#FFFFFF', cursor: 'pointer', width: '100%', fontFamily: FF, fontSize: 13, color: COLORS.ink, marginBottom: 8 }}>
-              <ArrowUpCircle size={16} color={COLORS.accent} /> Promote to top-level task
+            <button onClick={() => onPromoteSubtask(task.id)} className={cn(OUTLINE_ROW_BTN, 'mb-2 text-foreground')}>
+              <ArrowUpCircle size={16} className="text-primary" /> Promote to top-level task
             </button>
           )}
           {!task.parentId && onDemoteToSubtask && topLevelTasks.length > 0 && (
-            <div style={{ position: 'relative', marginBottom: 8 }}>
-              <button onClick={() => setShowDemotePicker(o => !o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, background: '#FFFFFF', cursor: 'pointer', width: '100%', fontFamily: FF, fontSize: 13, color: COLORS.ink }}>
-                <ArrowDownCircle size={16} color={COLORS.accent} /> Convert to subtask
+            <div className="relative mb-2">
+              <button onClick={() => setShowDemotePicker(o => !o)} className={cn(OUTLINE_ROW_BTN, 'text-foreground')}>
+                <ArrowDownCircle size={16} className="text-primary" /> Convert to subtask
               </button>
               {showDemotePicker && (
                 <>
-                  <div onClick={() => setShowDemotePicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 49 }} />
-                  <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 12, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08)', zIndex: 50, padding: 6, maxHeight: 200, overflowY: 'auto' }}>
+                  <div onClick={() => setShowDemotePicker(false)} className={CLICK_OFF} />
+                  <div className={POPOVER_PANEL}>
                     {topLevelTasks.map(t => (
-                      <button key={t.id} onClick={() => { onDemoteToSubtask(task.id, t.id); setShowDemotePicker(false); }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left', fontSize: 12.5, fontFamily: FF, color: COLORS.ink }}>{t.name}</button>
+                      <button key={t.id} onClick={() => { onDemoteToSubtask(task.id, t.id); setShowDemotePicker(false); }} className={cn(POPOVER_ROW, 'text-foreground')}>{t.name}</button>
                     ))}
                   </div>
                 </>
@@ -538,17 +515,17 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
           )}
           {/* #32: Move to project (mobile) */}
           {onMoveToProject && otherProjects.length > 0 && (
-            <div style={{ position: 'relative', marginBottom: 8 }}>
-              <button onClick={() => setShowMoveProject(o => !o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, background: '#FFFFFF', cursor: 'pointer', width: '100%', fontFamily: FF, fontSize: 13, color: COLORS.ink }}>
-                <FolderInput size={16} color={COLORS.teal} /> Move to project
+            <div className="relative mb-2">
+              <button onClick={() => setShowMoveProject(o => !o)} className={cn(OUTLINE_ROW_BTN, 'text-foreground')}>
+                <FolderInput size={16} className="text-teal" /> Move to project
               </button>
               {showMoveProject && (
                 <>
-                  <div onClick={() => setShowMoveProject(false)} style={{ position: 'fixed', inset: 0, zIndex: 49 }} />
-                  <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 12, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08)', zIndex: 50, padding: 6, maxHeight: 200, overflowY: 'auto' }}>
+                  <div onClick={() => setShowMoveProject(false)} className={CLICK_OFF} />
+                  <div className={POPOVER_PANEL}>
                     {otherProjects.map(p => (
-                      <button key={p.id} onClick={() => { onMoveToProject(task.id, p.id); setShowMoveProject(false); }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left', fontSize: 12.5, fontFamily: FF, color: COLORS.ink }}>
-                        <span style={{ width: 10, height: 10, borderRadius: 3, background: p.color, flexShrink: 0 }} />{p.name}
+                      <button key={p.id} onClick={() => { onMoveToProject(task.id, p.id); setShowMoveProject(false); }} className={cn(POPOVER_ROW, 'text-foreground')}>
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-(--data-color)" style={dataColorStyle(p.color)} />{p.name}
                       </button>
                     ))}
                   </div>
@@ -571,24 +548,24 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   /* Desktop: slide-over panel */
   return (
     <Modal open onClose={onClose} label="Task details" variant="right-panel" zIndex={70}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <div className="mb-4 flex items-start justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
             <StatusPill status={task.status} />
-            {task.milestone && (<span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, color: COLORS.accent, background: COLORS.accentSoft, padding: '4px 10px', borderRadius: 9999, fontFamily: FF }}><Diamond size={10} /> Milestone</span>)}
-            {task.recurrence && (<span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 700, color: COLORS.teal, background: '#CFFAFE', padding: '4px 10px', borderRadius: 9999, fontFamily: FF, textTransform: 'capitalize' }}><Repeat size={10} /> {task.recurrence}</span>)}
-            {task.color && <span style={{ width: 14, height: 14, borderRadius: 10, background: task.color }} title="Colour tag" />}
+            {task.milestone && (<span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-primary"><Diamond size={10} /> Milestone</span>)}
+            {task.recurrence && (<span className="inline-flex items-center gap-1 rounded-full bg-teal-soft px-2.5 py-1 text-[11px] font-bold capitalize text-teal"><Repeat size={10} /> {task.recurrence}</span>)}
+            {task.color && <span className="h-3.5 w-3.5 rounded-[10px] bg-(--data-color)" style={dataColorStyle(task.color)} title="Colour tag" />}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          <div className="flex items-center gap-0.5">
             {onDuplicateTaskWithOptions && (
-              <button onClick={() => setShowDuplicateDialog(true)} title="Duplicate" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 6, borderRadius: 8, display: 'flex', alignItems: 'center' }}><Copy size={16} /></button>
+              <button onClick={() => setShowDuplicateDialog(true)} title="Duplicate" className={HEADER_GHOST_BTN}><Copy size={16} /></button>
             )}
             {onMoveToProject && otherProjects.length > 0 && (
-              <button onClick={() => setShowMoveProject(o => !o)} title="Move to project" style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 6, borderRadius: 8, display: 'flex', alignItems: 'center' }}><FolderInput size={16} /></button>
+              <button onClick={() => setShowMoveProject(o => !o)} title="Move to project" className={HEADER_GHOST_BTN}><FolderInput size={16} /></button>
             )}
-            <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 4 }}><X size={18} /></button>
+            <button onClick={onClose} className="cursor-pointer border-0 bg-transparent p-1"><X size={18} /></button>
           </div>
         </div>
-        <h2 style={{ fontFamily: FF, fontSize: 18, marginBottom: 16, lineHeight: 1.3, fontWeight: task.bold ? 800 : 700 }}>{task.name}</h2>
+        <h2 className={cn('mb-4 text-lg leading-tight', task.bold ? 'font-extrabold' : 'font-bold')}>{task.name}</h2>
         <MarkdownDescription value={task.description} onUpdate={desc => onUpdate({ description: desc })} />
         {tagsSection}
         {parentTaskField}
@@ -600,28 +577,28 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
         {dueDateField}
         {recurrenceField}
         {sectionField}
-        <Field label={`Progress \u2014 ${task.progress}%`}><input type="range" min={0} max={100} step={5} value={task.progress} onChange={e => { const val = Number(e.target.value); onUpdate({ progress: val, status: val === 100 ? 'done' : task.status === 'done' ? 'in_progress' : task.status }); }} style={{ width: '100%', accentColor: COLORS.accent }} /></Field>
-        <Field label="Dates"><div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: COLORS.ink, fontFamily: FF }}><Calendar size={14} color={COLORS.gray} /> {fmtRange(task.start, task.duration)} <span style={{ color: COLORS.gray }}>({task.duration}d)</span></div></Field>
+        <Field label={`Progress \u2014 ${task.progress}%`}><input type="range" min={0} max={100} step={5} value={task.progress} onChange={e => { const val = Number(e.target.value); onUpdate({ progress: val, status: val === 100 ? 'done' : task.status === 'done' ? 'in_progress' : task.status }); }} className="w-full accent-primary" /></Field>
+        <Field label="Dates"><div className="flex items-center gap-2 text-[13px] text-foreground"><Calendar size={14} className="text-muted-foreground" /> {fmtRange(task.start, task.duration)} <span className="text-muted-foreground">({task.duration}d)</span></div></Field>
         {storyPointsSection}
         {customFieldsSection}
-        {deps.length > 0 && (<Field label="Dependencies"><div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{deps.map(d => (<div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontFamily: FF }}><Link2 size={12} color={COLORS.gray} /> {d.name}</div>))}</div></Field>)}
+        {deps.length > 0 && (<Field label="Dependencies"><div className="flex flex-col gap-1.5">{deps.map(d => (<div key={d.id} className="flex items-center gap-1.5 text-xs"><Link2 size={12} className="text-muted-foreground" /> {d.name}</div>))}</div></Field>)}
         {/* #33: Promote / Demote (desktop) */}
         {task.parentId && onPromoteSubtask && (
-          <button onClick={() => onPromoteSubtask(task.id)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, background: '#FFFFFF', cursor: 'pointer', width: '100%', fontFamily: FF, fontSize: 13, color: COLORS.ink, marginBottom: 8 }}>
-            <ArrowUpCircle size={16} color={COLORS.accent} /> Promote to top-level task
+          <button onClick={() => onPromoteSubtask(task.id)} className={cn(OUTLINE_ROW_BTN, 'mb-2 text-foreground')}>
+            <ArrowUpCircle size={16} className="text-primary" /> Promote to top-level task
           </button>
         )}
         {!task.parentId && onDemoteToSubtask && topLevelTasks.length > 0 && (
-          <div style={{ position: 'relative', marginBottom: 8 }}>
-            <button onClick={() => setShowDemotePicker(o => !o)} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, background: '#FFFFFF', cursor: 'pointer', width: '100%', fontFamily: FF, fontSize: 13, color: COLORS.ink }}>
-              <ArrowDownCircle size={16} color={COLORS.accent} /> Convert to subtask
+          <div className="relative mb-2">
+            <button onClick={() => setShowDemotePicker(o => !o)} className={cn(OUTLINE_ROW_BTN, 'text-foreground')}>
+              <ArrowDownCircle size={16} className="text-primary" /> Convert to subtask
             </button>
             {showDemotePicker && (
               <>
-                <div onClick={() => setShowDemotePicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 49 }} />
-                <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 12, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08)', zIndex: 50, padding: 6, maxHeight: 200, overflowY: 'auto' }}>
+                <div onClick={() => setShowDemotePicker(false)} className={CLICK_OFF} />
+                <div className={POPOVER_PANEL}>
                   {topLevelTasks.map(t => (
-                    <button key={t.id} onClick={() => { onDemoteToSubtask(task.id, t.id); setShowDemotePicker(false); }} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 10px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left', fontSize: 12.5, fontFamily: FF, color: COLORS.ink }}>{t.name}</button>
+                    <button key={t.id} onClick={() => { onDemoteToSubtask(task.id, t.id); setShowDemotePicker(false); }} className={cn(POPOVER_ROW, 'text-foreground')}>{t.name}</button>
                   ))}
                 </div>
               </>

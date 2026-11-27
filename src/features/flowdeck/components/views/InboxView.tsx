@@ -2,11 +2,13 @@
 
 import React, { useMemo, useState } from 'react';
 import { MessageSquare, UserPlus, CalendarClock, ArrowRightLeft, CheckCircle2, AtSign, Check, Filter, Bell, BellOff, CheckCheck } from 'lucide-react';
-import { COLORS, type Project } from '@/features/flowdeck/model';
-import { Avatar, SectionHeader, FF, useMemberDirectory } from '../ui';
+import { type Project } from '@/features/flowdeck/model';
+import { Avatar, SectionHeader, useMemberDirectory } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import type { InboxNotification } from '../../hooks/useNotifications';
 import { formatDateTime } from '@/shared/utils/format';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 
 interface InboxViewProps {
   /** Fetched notifications from `useNotifications`. */
@@ -34,13 +36,14 @@ const ICON_MAP = {
   mentioned: AtSign,
 };
 
-const TYPE_LABEL: Record<string, { label: string; color: string; bg: string }> = {
-  comment: { label: 'Comment', color: '#7C3AED', bg: '#EDE9FE' },
-  assignment: { label: 'Assigned', color: '#0891B2', bg: '#CFFAFE' },
-  due_date: { label: 'Due Date', color: '#D97706', bg: '#FEF3C7' },
-  status_change: { label: 'Status', color: '#FE8029', bg: '#FFF4EB' },
-  completed: { label: 'Completed', color: '#16A34A', bg: '#DCFCE7' },
-  mentioned: { label: 'Mentioned', color: '#DB2777', bg: '#FCE7F3' },
+/** Notification-type pills — closed enum → constant class strings (label text kept). */
+const TYPE_LABEL: Record<string, { label: string; classes: string }> = {
+  comment: { label: 'Comment', classes: 'bg-purple-soft text-purple' },
+  assignment: { label: 'Assigned', classes: 'bg-teal-soft text-teal' },
+  due_date: { label: 'Due Date', classes: 'bg-amber-soft text-amber' },
+  status_change: { label: 'Status', classes: 'bg-accent text-accent-bright' },
+  completed: { label: 'Completed', classes: 'bg-green-soft text-green' },
+  mentioned: { label: 'Mentioned', classes: 'bg-pink-soft text-pink' },
 };
 
 /**
@@ -71,12 +74,11 @@ export function InboxView({
     [notifications, filter],
   );
 
-  const filterBtnStyle = (active: boolean): React.CSSProperties => ({
-    fontSize: 12.5, padding: '6px 12px', borderRadius: 10, cursor: 'pointer',
-    border: `1px solid ${COLORS.line}`, background: active ? COLORS.ink : '#F3F4F6',
-    color: active ? '#FFFFFF' : COLORS.ink, fontWeight: 600, fontFamily: FF, minHeight: 36,
-    transition: 'all 0.15s',
-  });
+  const filterBtnClasses = (active: boolean): string =>
+    cn(
+      'min-h-9 cursor-pointer rounded-btn border border-border px-3 py-1.5 text-[12.5px] font-semibold transition duration-150',
+      active ? 'border-foreground bg-foreground text-white' : 'bg-muted text-foreground',
+    );
 
   function fmtTime(iso: string): string {
     const d = new Date(iso);
@@ -96,10 +98,10 @@ export function InboxView({
       />
 
       {/* Filter bar */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 16, alignItems: 'center' }}>
-        <Filter size={14} color={COLORS.gray} />
+      <div className="mb-4 flex items-center gap-1.5">
+        <Filter size={14} className="text-muted-foreground" />
         {(['all', 'unread'] as const).map(f => (
-          <button key={f} onClick={() => setFilter(f)} style={filterBtnStyle(filter === f)}>
+          <button key={f} onClick={() => setFilter(f)} className={filterBtnClasses(filter === f)}>
             {f === 'all' ? `All (${notifications.length})` : `Unread (${unreadCount})`}
           </button>
         ))}
@@ -107,13 +109,7 @@ export function InboxView({
           <button
             onClick={onMarkAllAsRead}
             title="Mark all as read"
-            style={{
-              marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6,
-              border: `1px solid ${COLORS.line}`, background: '#FFFFFF',
-              borderRadius: 10, padding: '6px 12px', cursor: 'pointer',
-              fontSize: 12.5, fontWeight: 600, fontFamily: FF, color: COLORS.accent,
-              minHeight: 36,
-            }}
+            className="ml-auto flex min-h-9 cursor-pointer items-center gap-1.5 rounded-btn border border-border bg-card px-3 py-1.5 text-[12.5px] font-semibold text-primary"
           >
             <CheckCheck size={14} /> Mark all read
           </button>
@@ -121,9 +117,9 @@ export function InboxView({
       </div>
 
       {/* Notification list */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="flex flex-col gap-2">
         {loading && notifications.length === 0 && (
-          <div style={{ textAlign: 'center', padding: 32, color: COLORS.gray, fontFamily: FF }}>
+          <div className="p-8 text-center text-muted-foreground">
             Loading notifications…
           </div>
         )}
@@ -132,7 +128,7 @@ export function InboxView({
           const typeMeta = TYPE_LABEL[entry.type] || TYPE_LABEL.status_change;
           const actor = lookup(entry.actorId);
           const project = projects[entry.projectId];
-          const projectColor = project?.color ?? COLORS.gray;
+          const projectColor = project?.color ?? 'var(--muted-foreground)';
           const projectName = project?.name ?? '';
           const timeStr = fmtTime(entry.timestamp);
 
@@ -145,56 +141,55 @@ export function InboxView({
                   onOpenTask?.(entry.projectId, entry.taskId);
                 }
               }}
-              style={{
-                display: 'flex', gap: 12, padding: isMobile ? '12px 14px' : '14px 16px',
-                borderRadius: 12, border: `1px solid ${COLORS.line}`,
-                background: entry.read ? '#FFFFFF' : 'rgba(254,128,41,0.04)',
-                cursor: onOpenTask ? 'pointer' : 'default', transition: 'box-shadow 0.15s',
-              }}
+              className={cn(
+                'flex rounded-xl border border-border transition-shadow duration-150',
+                isMobile ? 'px-3.5 py-3' : 'px-4 py-3.5',
+                entry.read ? 'bg-card' : 'bg-accent-bright/[0.04]',
+                onOpenTask ? 'cursor-pointer' : 'cursor-default',
+              )}
               onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)')}
               onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}
             >
               {actor ? (
                 <Avatar id={entry.actorId} size={isMobile ? 36 : 40} />
               ) : (
-                <div style={{
-                  width: isMobile ? 36 : 40, height: isMobile ? 36 : 40, borderRadius: '50%',
-                  background: COLORS.graySoft, display: 'flex', alignItems: 'center',
-                  justifyContent: 'center', flexShrink: 0,
-                }}>
-                  <Icon size={18} color={COLORS.gray} />
+                <div className={cn('flex shrink-0 items-center justify-center rounded-full bg-muted', isMobile ? 'h-9 w-9' : 'h-10 w-10')}>
+                  <Icon size={18} className="text-muted-foreground" />
                 </div>
               )}
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 10, fontWeight: 700, fontFamily: FF, padding: '2px 8px', borderRadius: 6, background: typeMeta.bg, color: typeMeta.color }}>{typeMeta.label}</span>
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                  <span className={cn('rounded-md px-2 py-0.5 text-[10px] font-bold', typeMeta.classes)}>{typeMeta.label}</span>
                   {projectName && (
-                    <span style={{ fontSize: 10, fontWeight: 600, fontFamily: FF, padding: '2px 8px', borderRadius: 6, background: `${projectColor}18`, color: projectColor }}>{projectName}</span>
+                    <span
+                      className="rounded-md bg-(--data-color)/10 px-2 py-0.5 text-[10px] font-semibold text-(--data-color)"
+                      style={dataColorStyle(projectColor)} // data-driven project color
+                    >{projectName}</span>
                   )}
                 </div>
-                <div style={{ fontSize: isMobile ? 13 : 13.5, fontFamily: FF, color: COLORS.ink, lineHeight: 1.45, marginBottom: 4 }}>{entry.message}</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: 11.5, color: COLORS.gray, fontFamily: FF }}>{timeStr}</span>
+                <div className={cn('mb-1 leading-[1.45] text-foreground', isMobile ? 'text-[13px]' : 'text-[13.5px]')}>{entry.message}</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11.5px] text-muted-foreground">{timeStr}</span>
                   {actor?.name && (
                     <>
-                      <span style={{ fontSize: 11.5, color: COLORS.gray, fontFamily: FF }}>·</span>
-                      <span style={{ fontSize: 11.5, color: COLORS.gray, fontFamily: FF }}>{actor.name}</span>
+                      <span className="text-[11.5px] text-muted-foreground">·</span>
+                      <span className="text-[11.5px] text-muted-foreground">{actor.name}</span>
                     </>
                   )}
                 </div>
               </div>
-              <div style={{ flexShrink: 0, paddingTop: 2, display: 'flex', alignItems: 'center', gap: 6 }}>
-                {!entry.read && <div style={{ width: 8, height: 8, borderRadius: 4, background: COLORS.accent }} />}
-                {entry.read && <Check size={14} color={COLORS.grayLight} />}
+              <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+                {!entry.read && <div className="h-2 w-2 rounded-full bg-primary" />}
+                {entry.read && <Check size={14} className="text-ink-faint" />}
               </div>
             </div>
           );
         })}
         {!loading && filtered.length === 0 && (
-          <div style={{ textAlign: 'center', padding: 48, color: COLORS.gray, fontFamily: FF }}>
-            <BellOff size={32} color={COLORS.line} style={{ display: 'inline-block', marginBottom: 12 }} />
-            <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>No notifications</div>
-            <div style={{ fontSize: 13 }}>Activity from your projects will appear here.</div>
+          <div className="p-12 text-center text-muted-foreground">
+            <BellOff size={32} className="mb-3 inline-block text-border" />
+            <div className="mb-1 text-[15px] font-semibold">No notifications</div>
+            <div className="text-[13px]">Activity from your projects will appear here.</div>
           </div>
         )}
       </div>

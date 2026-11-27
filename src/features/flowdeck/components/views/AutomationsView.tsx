@@ -20,8 +20,6 @@ import {
   Tag as TagIcon,
 } from 'lucide-react';
 import {
-  COLORS,
-  FF,
   STATUS_META,
   PRIORITY_META,
   type Project,
@@ -33,6 +31,7 @@ import {
 import { SectionHeader, useMemberDirectory, useProjectMembers } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { toast } from 'sonner';
+import { cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -71,63 +70,28 @@ const ACTION_OPTIONS: { value: AutomationAction['type']; label: string; icon: Re
 ];
 
 /* -------------------------------------------------------------------------- */
-/*  Shared styles                                                             */
+/*  Shared class strings (were shared inline-style objects)                   */
 /* -------------------------------------------------------------------------- */
 
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  border: `1px solid ${COLORS.line}`,
-  borderRadius: 10,
-  padding: '10px 12px',
-  fontSize: 14,
-  background: COLORS.paper,
-  fontFamily: FF,
-  minHeight: 44,
-  boxSizing: 'border-box',
-  outline: 'none',
-};
+const INPUT_CLASSES =
+  'w-full min-h-11 box-border rounded-btn border border-border bg-background px-3 py-2.5 text-sm outline-none';
 
-const selectInputStyle: React.CSSProperties = {
-  ...inputStyle,
-  background: COLORS.graySoft,
-  appearance: 'none' as any,
-  WebkitAppearance: 'none' as any,
-  paddingRight: 36,
-  cursor: 'pointer',
-  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%236B7280' viewBox='0 0 16 16'%3E%3Cpath d='M4.646 5.646a.5.5 0 0 1 .708 0L8 8.293l2.646-2.647a.5.5 0 0 1 .708.708l-3 3a.5.5 0 0 1-.708 0l-3-3a.5.5 0 0 1 0-.708z'/%3E%3C/svg%3E")`,
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'right 12px center',
-};
+/** Text-field classes + custom gray chevron replacing the native select arrow. */
+const SELECT_CLASSES =
+  cn(INPUT_CLASSES, 'cursor-pointer appearance-none bg-muted pr-9') +
+  ' bg-[url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2716%27%20height=%2716%27%20fill=%27%236B7280%27%20viewBox=%270%200%2016%2016%27%3E%3Cpath%20d=%27M4.646%205.646a.5.5%200%200%201%20.708%200L8%208.293l2.646-2.647a.5.5%200%200%201%20.708.708l-3%203a.5.5%200%200%201-.708%200l-3-3a.5.5%200%200%201%200-.708z%27/%3E%3C/svg%3E")] bg-no-repeat [background-position:right_12px_center]';
 
-const primaryBtnStyle: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  padding: '10px 18px',
-  borderRadius: 10,
-  border: 'none',
-  background: COLORS.accent,
-  color: '#fff',
-  fontSize: 14,
-  fontWeight: 600,
-  cursor: 'pointer',
-  fontFamily: FF,
-};
+const PRIMARY_BTN_CLASSES =
+  'inline-flex cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-[18px] py-2.5 text-sm font-semibold text-white';
 
-const secondaryBtnStyle: React.CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 6,
-  padding: '10px 18px',
-  borderRadius: 10,
-  border: `1px solid ${COLORS.line}`,
-  background: COLORS.card,
-  color: COLORS.ink,
-  fontSize: 14,
-  fontWeight: 600,
-  cursor: 'pointer',
-  fontFamily: FF,
-};
+const SECONDARY_BTN_CLASSES =
+  'inline-flex cursor-pointer items-center gap-1.5 rounded-btn border border-border bg-card px-[18px] py-2.5 text-sm font-semibold text-foreground';
+
+/** Ghost icon button (edit / delete / close) shared by card + form. */
+const GHOST_ICON_BTN =
+  'flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent p-1.5 text-muted-foreground';
+
+const LABEL_CLASSES = 'mb-1.5 block text-xs font-bold tracking-[0.5px] text-muted-foreground';
 
 /* -------------------------------------------------------------------------- */
 /*  Helper functions                                                          */
@@ -181,56 +145,37 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
   const { isMobile } = useViewport();
   return (
     <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: isMobile ? '48px 24px' : '72px 24px',
-        textAlign: 'center',
-      }}
+      className={cn(
+        'flex flex-col items-center justify-center px-6 text-center',
+        isMobile ? 'py-12' : 'py-[72px]',
+      )}
     >
       <div
-        style={{
-          width: isMobile ? 56 : 72,
-          height: isMobile ? 56 : 72,
-          borderRadius: '50%',
-          background: COLORS.accentSoft,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: 20,
-        }}
+        className={cn(
+          'mb-5 flex items-center justify-center rounded-full bg-accent',
+          isMobile ? 'h-14 w-14' : 'h-[72px] w-[72px]',
+        )}
       >
-        <Zap size={isMobile ? 26 : 32} color={COLORS.accent} strokeWidth={1.8} />
+        <Zap size={isMobile ? 26 : 32} className="text-primary" strokeWidth={1.8} />
       </div>
       <h3
-        style={{
-          fontFamily: FF,
-          fontSize: isMobile ? 17 : 19,
-          fontWeight: 700,
-          margin: 0,
-          marginBottom: 8,
-          color: COLORS.ink,
-        }}
+        className={cn(
+          'm-0 mb-2 font-bold text-foreground',
+          isMobile ? 'text-[17px]' : 'text-[19px]',
+        )}
       >
         No automations yet
       </h3>
       <p
-        style={{
-          fontFamily: FF,
-          fontSize: isMobile ? 13 : 14,
-          color: COLORS.gray,
-          margin: 0,
-          marginBottom: 24,
-          maxWidth: 380,
-          lineHeight: 1.5,
-        }}
+        className={cn(
+          'm-0 mb-6 max-w-[380px] leading-snug text-muted-foreground',
+          isMobile ? 'text-[13px]' : 'text-sm',
+        )}
       >
         Automate repetitive work with &quot;When X happens → Do Y&quot; rules.
         Save time and keep your projects on track.
       </p>
-      <button onClick={onCreate} style={primaryBtnStyle}>
+      <button onClick={onCreate} className={PRIMARY_BTN_CLASSES}>
         <Plus size={16} /> Create automation
       </button>
     </div>
@@ -258,107 +203,53 @@ function AutomationCard({
 
   return (
     <div
-      style={{
-        background: COLORS.card,
-        border: `1px solid ${rule.enabled ? COLORS.line : COLORS.lineLight}`,
-        borderRadius: 12,
-        padding: isMobile ? '14px 16px' : '16px 20px',
-        opacity: rule.enabled ? 1 : 0.6,
-        transition: 'opacity 0.15s ease',
-      }}
+      className={cn(
+        'rounded-xl border bg-card transition-opacity duration-150',
+        isMobile ? 'px-4 py-3.5' : 'px-5 py-4',
+        rule.enabled ? 'border-border opacity-100' : 'border-line-soft opacity-60',
+      )}
     >
       {/* Top row: name + toggle + actions */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 12,
-          gap: 12,
-        }}
+        className="mb-3 flex items-center justify-between gap-3"
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <button
             onClick={onToggle}
             title={rule.enabled ? 'Disable' : 'Enable'}
-            style={{
-              width: 40,
-              height: 22,
-              borderRadius: 11,
-              border: 'none',
-              background: rule.enabled ? COLORS.accent : COLORS.line,
-              cursor: 'pointer',
-              position: 'relative',
-              transition: 'background 0.2s ease',
-              flexShrink: 0,
-              padding: 0,
-              minWidth: 40,
-            }}
+            className={cn(
+              'relative h-[22px] w-10 min-w-10 shrink-0 cursor-pointer rounded-full border-0 p-0 transition-colors duration-200',
+              rule.enabled ? 'bg-primary' : 'bg-border',
+            )}
           >
             <span
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: '50%',
-                background: '#fff',
-                position: 'absolute',
-                top: 3,
-                left: rule.enabled ? 21 : 3,
-                transition: 'left 0.2s ease',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-              }}
+              className={cn(
+                'absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.15)] transition-[left] duration-200',
+                rule.enabled ? 'left-[21px]' : 'left-[3px]',
+              )}
             />
           </button>
           <span
-            style={{
-              fontFamily: FF,
-              fontSize: isMobile ? 14 : 15,
-              fontWeight: 600,
-              color: COLORS.ink,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
+            className={cn(
+              'truncate font-semibold text-foreground',
+              isMobile ? 'text-sm' : 'text-[15px]',
+            )}
           >
             {rule.name}
           </span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+        <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={onEdit}
             title="Edit"
-            style={{
-              border: 'none',
-              background: 'none',
-              cursor: 'pointer',
-              color: COLORS.gray,
-              padding: 6,
-              borderRadius: 8,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: 36,
-              minWidth: 36,
-            }}
+            className={GHOST_ICON_BTN}
           >
-            <ChevronDown size={16} style={{ transform: 'rotate(-90deg)' }} />
+            <ChevronDown size={16} className="-rotate-90" />
           </button>
           <button
             onClick={onDelete}
             title="Delete"
-            style={{
-              border: 'none',
-              background: 'none',
-              cursor: 'pointer',
-              color: COLORS.gray,
-              padding: 6,
-              borderRadius: 8,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              minHeight: 36,
-              minWidth: 36,
-            }}
+            className={GHOST_ICON_BTN}
           >
             <Trash2 size={15} />
           </button>
@@ -367,28 +258,14 @@ function AutomationCard({
 
       {/* Trigger → Actions */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: 10,
-          flexWrap: 'wrap',
-        }}
+        className="flex flex-wrap items-start gap-2.5"
       >
         {/* Trigger pill */}
         <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            background: COLORS.accentSoft,
-            color: COLORS.accentDark,
-            padding: '6px 12px',
-            borderRadius: 8,
-            fontSize: isMobile ? 12 : 13,
-            fontWeight: 600,
-            fontFamily: FF,
-            whiteSpace: 'nowrap',
-          }}
+          className={cn(
+            'inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 py-1.5 font-semibold text-accent-dark',
+            isMobile ? 'text-xs' : 'text-[13px]',
+          )}
         >
           <Zap size={13} />
           {getTriggerLabel(rule.trigger)}
@@ -397,28 +274,19 @@ function AutomationCard({
         {/* Arrow */}
         <ArrowRight
           size={16}
-          color={COLORS.grayLight}
-          style={{ flexShrink: 0, marginTop: 4 }}
+          className="mt-1 shrink-0 text-ink-faint"
         />
 
         {/* Action pills */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div className="flex flex-col gap-1">
           {rule.actions.map((action, i) => (
             <div
               key={i}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                background: rule.enabled ? COLORS.greenSoft : COLORS.graySoft,
-                color: rule.enabled ? COLORS.green : COLORS.gray,
-                padding: '6px 12px',
-                borderRadius: 8,
-                fontSize: isMobile ? 12 : 13,
-                fontWeight: 500,
-                fontFamily: FF,
-                whiteSpace: 'nowrap',
-              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 font-medium',
+                isMobile ? 'text-xs' : 'text-[13px]',
+                rule.enabled ? 'bg-green-soft text-green' : 'bg-muted text-muted-foreground',
+              )}
             >
               {getActionLabel(action, resolveMember)}
             </div>
@@ -508,122 +376,63 @@ function AutomationForm({
     onSave(rule);
   };
 
-  const formCard: React.CSSProperties = {
-    background: COLORS.card,
-    border: `1px solid ${COLORS.line}`,
-    borderRadius: 14,
-    padding: isMobile ? 16 : 24,
-    marginBottom: 16,
-  };
-
-  const labelStyle: React.CSSProperties = {
-    fontFamily: FF,
-    fontSize: 12,
-    fontWeight: 700,
-    color: COLORS.gray,
-    letterSpacing: 0.5,
-    marginBottom: 6,
-    display: 'block',
-  };
-
-  const rowGap = 16;
-
   return (
-    <div style={formCard}>
+    <div className={cn('mb-4 rounded-2xl border border-border bg-card', isMobile ? 'p-4' : 'p-6')}>
       {/* Header */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 20,
-        }}
+        className="mb-5 flex items-center justify-between"
       >
         <h3
-          style={{
-            fontFamily: FF,
-            fontSize: isMobile ? 16 : 18,
-            fontWeight: 700,
-            margin: 0,
-            color: COLORS.ink,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}
+          className={cn(
+            'm-0 flex items-center gap-2 font-bold text-foreground',
+            isMobile ? 'text-base' : 'text-lg',
+          )}
         >
-          <Zap size={18} color={COLORS.accent} />
+          <Zap size={18} className="text-primary" />
           {isEditing ? 'Edit automation' : 'New automation'}
         </h3>
         <button
           onClick={onCancel}
-          style={{
-            border: 'none',
-            background: 'none',
-            cursor: 'pointer',
-            color: COLORS.gray,
-            padding: 6,
-            borderRadius: 8,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: 36,
-            minWidth: 36,
-          }}
+          className={GHOST_ICON_BTN}
         >
           <X size={18} />
         </button>
       </div>
 
       {/* Rule name */}
-      <div style={{ marginBottom: rowGap }}>
-        <label style={labelStyle}>RULE NAME</label>
+      <div className="mb-4">
+        <label className={LABEL_CLASSES}>RULE NAME</label>
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g. Move to Review when In Progress for 3 days"
-          style={inputStyle}
+          className={INPUT_CLASSES}
         />
       </div>
 
       {/* Trigger section */}
       <div
-        style={{
-          marginBottom: rowGap,
-          padding: isMobile ? 14 : 18,
-          background: COLORS.paper,
-          borderRadius: 12,
-          border: `1px solid ${COLORS.lineLight}`,
-        }}
+        className={cn(
+          'mb-4 rounded-xl border border-line-soft bg-background',
+          isMobile ? 'p-3.5' : 'p-4.5',
+        )}
       >
         <div
-          style={{
-            fontFamily: FF,
-            fontSize: 13,
-            fontWeight: 700,
-            color: COLORS.ink,
-            marginBottom: 10,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
+          className="mb-2.5 flex items-center gap-1.5 text-[13px] font-bold text-foreground"
         >
-          <Zap size={14} color={COLORS.accent} />
+          <Zap size={14} className="text-primary" />
           TRIGGER
         </div>
 
         <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr',
-            gap: 10,
-          }}
+          className={cn('grid gap-2.5', isMobile ? 'grid-cols-1' : 'grid-cols-2')}
         >
           <div>
             <select
               value={triggerType}
               onChange={(e) => setTriggerType(e.target.value as AutomationTrigger['type'])}
-              style={selectInputStyle}
+              className={SELECT_CLASSES}
             >
               {TRIGGER_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -638,7 +447,7 @@ function AutomationForm({
               <select
                 value={triggerValue}
                 onChange={(e) => setTriggerValue(e.target.value)}
-                style={selectInputStyle}
+                className={SELECT_CLASSES}
               >
                 <option value="">Select status…</option>
                 {Object.entries(STATUS_META).map(([key, meta]) => (
@@ -655,7 +464,7 @@ function AutomationForm({
               <select
                 value={triggerValue}
                 onChange={(e) => setTriggerValue(e.target.value)}
-                style={selectInputStyle}
+                className={SELECT_CLASSES}
               >
                 <option value="">Select priority…</option>
                 {Object.entries(PRIORITY_META).map(([key, meta]) => (
@@ -676,7 +485,7 @@ function AutomationForm({
                 value={daysBefore}
                 onChange={(e) => setDaysBefore(Math.max(1, Math.min(30, Number(e.target.value))))}
                 placeholder="Days before"
-                style={inputStyle}
+                className={INPUT_CLASSES}
               />
             </div>
           )}
@@ -685,50 +494,34 @@ function AutomationForm({
 
       {/* Actions section */}
       <div
-        style={{
-          marginBottom: rowGap,
-          padding: isMobile ? 14 : 18,
-          background: COLORS.paper,
-          borderRadius: 12,
-          border: `1px solid ${COLORS.lineLight}`,
-        }}
+        className={cn(
+          'mb-4 rounded-xl border border-line-soft bg-background',
+          isMobile ? 'p-3.5' : 'p-4.5',
+        )}
       >
         <div
-          style={{
-            fontFamily: FF,
-            fontSize: 13,
-            fontWeight: 700,
-            color: COLORS.ink,
-            marginBottom: 12,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 6,
-          }}
+          className="mb-3 flex items-center gap-1.5 text-[13px] font-bold text-foreground"
         >
-          <ArrowRight size={14} color={COLORS.green} />
+          <ArrowRight size={14} className="text-green" />
           ACTIONS
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="flex flex-col gap-2.5">
           {actions.map((action, index) => {
             const actionOpt = ACTION_OPTIONS.find((o) => o.value === action.type);
             return (
               <div
                 key={index}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
+                className="flex items-center gap-2"
               >
                 {/* Action type select */}
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="min-w-0 flex-1">
                   <select
                     value={action.type}
                     onChange={(e) =>
                       updateAction(index, { type: e.target.value as AutomationAction['type'] })
                     }
-                    style={selectInputStyle}
+                    className={SELECT_CLASSES}
                   >
                     {ACTION_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -740,11 +533,11 @@ function AutomationForm({
 
                 {/* Value input based on type */}
                 {actionOpt?.valueType === 'status' && (
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="min-w-0 flex-1">
                     <select
                       value={action.value}
                       onChange={(e) => updateAction(index, { value: e.target.value })}
-                      style={selectInputStyle}
+                      className={SELECT_CLASSES}
                     >
                       <option value="">Select…</option>
                       {Object.entries(STATUS_META).map(([key, meta]) => (
@@ -757,11 +550,11 @@ function AutomationForm({
                 )}
 
                 {actionOpt?.valueType === 'priority' && (
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="min-w-0 flex-1">
                     <select
                       value={action.value}
                       onChange={(e) => updateAction(index, { value: e.target.value })}
-                      style={selectInputStyle}
+                      className={SELECT_CLASSES}
                     >
                       <option value="">Select…</option>
                       {Object.entries(PRIORITY_META).map(([key, meta]) => (
@@ -774,11 +567,11 @@ function AutomationForm({
                 )}
 
                 {actionOpt?.valueType === 'assignee' && (
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="min-w-0 flex-1">
                     <select
                       value={action.value}
                       onChange={(e) => updateAction(index, { value: e.target.value })}
-                      style={selectInputStyle}
+                      className={SELECT_CLASSES}
                     >
                       <option value="">Select…</option>
                       {members.map((m) => (
@@ -791,11 +584,11 @@ function AutomationForm({
                 )}
 
                 {actionOpt?.valueType === 'tag' && (
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="min-w-0 flex-1">
                     <select
                       value={action.value}
                       onChange={(e) => updateAction(index, { value: e.target.value })}
-                      style={selectInputStyle}
+                      className={SELECT_CLASSES}
                     >
                       <option value="">Select tag…</option>
                       {allTags.map((tag) => (
@@ -808,24 +601,24 @@ function AutomationForm({
                 )}
 
                 {actionOpt?.valueType === 'text' && (
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="min-w-0 flex-1">
                     <input
                       type="text"
                       value={action.value}
                       onChange={(e) => updateAction(index, { value: e.target.value })}
                       placeholder="Comment text…"
-                      style={inputStyle}
+                      className={INPUT_CLASSES}
                     />
                   </div>
                 )}
 
                 {actionOpt?.valueType === 'date' && (
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="min-w-0 flex-1">
                     <input
                       type="date"
                       value={action.value}
                       onChange={(e) => updateAction(index, { value: e.target.value })}
-                      style={inputStyle}
+                      className={INPUT_CLASSES}
                     />
                   </div>
                 )}
@@ -834,20 +627,7 @@ function AutomationForm({
                 <button
                   onClick={() => removeAction(index)}
                   title="Remove action"
-                  style={{
-                    border: 'none',
-                    background: 'none',
-                    cursor: 'pointer',
-                    color: COLORS.gray,
-                    padding: 6,
-                    borderRadius: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    minHeight: 44,
-                    minWidth: 44,
-                    flexShrink: 0,
-                  }}
+                  className={cn(GHOST_ICON_BTN, 'min-h-11 min-w-11 shrink-0')}
                 >
                   <X size={16} />
                 </button>
@@ -859,14 +639,7 @@ function AutomationForm({
         {/* Add action button */}
         <button
           onClick={addAction}
-          style={{
-            ...secondaryBtnStyle,
-            marginTop: 12,
-            width: '100%',
-            justifyContent: 'center',
-            padding: '9px 18px',
-            fontSize: 13,
-          }}
+          className={cn(SECONDARY_BTN_CLASSES, 'mt-3 w-full justify-center py-[9px] text-[13px]')}
         >
           <Plus size={15} /> Add action
         </button>
@@ -874,24 +647,15 @@ function AutomationForm({
 
       {/* Footer buttons */}
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          gap: 10,
-        }}
+        className="flex items-center justify-end gap-2.5"
       >
-        <button onClick={onCancel} style={secondaryBtnStyle}>
+        <button onClick={onCancel} className={SECONDARY_BTN_CLASSES}>
           Cancel
         </button>
         <button
           onClick={handleSave}
           disabled={!canSave}
-          style={{
-            ...primaryBtnStyle,
-            opacity: canSave ? 1 : 0.5,
-            cursor: canSave ? 'pointer' : 'not-allowed',
-          }}
+          className={cn(PRIMARY_BTN_CLASSES, canSave ? 'cursor-pointer opacity-100' : 'cursor-not-allowed opacity-50')}
         >
           {isEditing ? 'Save changes' : 'Create automation'}
         </button>
@@ -982,20 +746,11 @@ export function AutomationsView({
           !isFormVisible ? (
             <button
               onClick={handleStartCreate}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                background: COLORS.accent,
-                color: '#FFFFFF',
-                border: 'none',
-                borderRadius: 10,
-                padding: isMobile ? '9px 14px' : '8px 14px',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                fontFamily: FF,
-              }}
+              className={cn(
+                'flex items-center gap-1.5 rounded-btn border-0 bg-primary font-semibold text-white cursor-pointer',
+                isMobile ? 'px-3.5 py-[9px]' : 'px-3.5 py-2',
+                'text-[13px]',
+              )}
             >
               <Plus size={15} /> New rule
             </button>
@@ -1019,11 +774,7 @@ export function AutomationsView({
         <EmptyState onCreate={handleStartCreate} />
       ) : (
         <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
+          className="flex flex-col gap-2.5"
         >
           {automations.map((rule) =>
             editingId === rule.id ? null : (
@@ -1039,13 +790,7 @@ export function AutomationsView({
           )}
           {automations.length === 0 && isFormVisible && (
             <div
-              style={{
-                padding: '24px 0',
-                textAlign: 'center',
-                color: COLORS.gray,
-                fontSize: 13,
-                fontFamily: FF,
-              }}
+              className="px-0 py-6 text-center text-[13px] text-muted-foreground"
             >
               Your first automation will appear here after you create it.
             </div>

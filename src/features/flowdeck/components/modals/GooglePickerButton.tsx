@@ -23,8 +23,7 @@
 import React, { useState, useCallback } from 'react';
 import { Cloud, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { COLORS } from '@/features/flowdeck/model';
-import { FF } from '../ui/styles';
+import { cn } from '@/lib/utils';
 
 interface PickerConfig {
   clientId: string;
@@ -185,21 +184,10 @@ export function GooglePickerButton({
     <button
       onClick={handleOpenPicker}
       disabled={disabled || loading}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '9px 16px',
-        borderRadius: 8,
-        border: `1px solid ${COLORS.accent}`,
-        background: COLORS.accentSoft,
-        color: COLORS.accent,
-        fontSize: 13,
-        fontWeight: 600,
-        fontFamily: FF,
-        cursor: loading || disabled ? 'not-allowed' : 'pointer',
-        opacity: loading || disabled ? 0.6 : 1,
-      }}
+      className={cn(
+        'flex items-center gap-2 rounded-lg border border-primary bg-accent px-4 py-[9px] text-[13px] font-semibold text-primary',
+        loading || disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+      )}
     >
       {loading ? <Loader2 size={16} className="animate-spin" /> : <Cloud size={16} />}
       Attach from Google Drive

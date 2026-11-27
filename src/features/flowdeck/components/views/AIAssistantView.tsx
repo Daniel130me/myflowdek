@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  COLORS, FF, TEAM, teamById, type Task, type Project,
+  TEAM, teamById, type Task, type Project,
 } from '@/features/flowdeck/model';
 import { SectionHeader } from '../ui';
+import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
 import { toast } from 'sonner';
 import {
@@ -39,8 +40,15 @@ interface QuickAction {
   title: string;
   description: string;
   icon: React.ElementType;
-  color: string;
-  bg: string;
+  /**
+   * Closed-enum palette → static utility classes (replaces the old hex
+   * `color`/`bg` pair; see the four action seeds below).
+   */
+  iconCls: string;
+  tileCls: string;
+  buttonCls: string;
+  activeBorderCls: string;
+  activeShadowCls: string;
   loading: boolean;
   result: string | null;
   error: string | null;
@@ -58,17 +66,23 @@ const ANIM_CSS = [
 
 function LoadingDots() {
   return (
-    <div style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '8px 0' }}>
+    <div className="flex items-center gap-1 py-2">
       {[0, 1, 2].map(i => (
-        <span key={i} style={{ width: 7, height: 7, borderRadius: '50%', background: COLORS.grayLight, animation: 'fdPulse 1.4s ease-in-out ' + (i * 0.2) + 's infinite' }} />
+        // dynamic per-dot animation delay (staggered)
+        <span key={i} className="h-[7px] w-[7px] rounded-full bg-ink-faint" style={{ animation: 'fdPulse 1.4s ease-in-out ' + (i * 0.2) + 's infinite' }} />
       ))}
     </div>
   );
 }
 
 function SkeletonBar({ pct, idx }: { pct: number; idx: number }) {
-  const s: React.CSSProperties = { height: 10, borderRadius: 5, background: COLORS.line, width: pct + '%', opacity: 0.6, animation: 'fdShimmer 1.5s ease-in-out ' + (idx * 0.1) + 's infinite' };
-  return <div style={s} />;
+  return (
+    // dynamic width % + staggered animation delay from props
+    <div
+      className="h-2.5 rounded-[5px] bg-border opacity-60"
+      style={{ width: pct + '%', animation: 'fdShimmer 1.5s ease-in-out ' + (idx * 0.1) + 's infinite' }}
+    />
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -79,13 +93,13 @@ function renderMd(text: string) {
   return text.split('\n').map((line, i) => {
     const bold = (s: string) => s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
     if (line.match(/^\s*[-*•]/)) {
-      return <div key={i} style={{ display: 'flex', gap: 6, padding: '2px 0' }}><span style={{ color: COLORS.accent, flexShrink: 0 }}>•</span><span dangerouslySetInnerHTML={{ __html: bold(line.replace(/^\s*[-*•]\s*/, '')) }} /></div>;
+      return <div key={i} className="flex gap-1.5 py-0.5"><span className="shrink-0 text-primary">•</span><span dangerouslySetInnerHTML={{ __html: bold(line.replace(/^\s*[-*•]\s*/, '')) }} /></div>;
     }
     if (line.match(/^\s*\d+\./)) {
       const num = line.match(/^(\d+)\./)?.[1] || '';
-      return <div key={i} style={{ display: 'flex', gap: 6, padding: '2px 0' }}><span style={{ color: COLORS.accent, flexShrink: 0, fontWeight: 600 }}>{num}.</span><span dangerouslySetInnerHTML={{ __html: bold(line.replace(/^\s*\d+\.\s*/, '')) }} /></div>;
+      return <div key={i} className="flex gap-1.5 py-0.5"><span className="shrink-0 font-semibold text-primary">{num}.</span><span dangerouslySetInnerHTML={{ __html: bold(line.replace(/^\s*\d+\.\s*/, '')) }} /></div>;
     }
-    if (!line.trim()) return <div key={i} style={{ height: 6 }} />;
+    if (!line.trim()) return <div key={i} className="h-1.5" />;
     return <div key={i} dangerouslySetInnerHTML={{ __html: bold(line) }} />;
   });
 }
@@ -107,62 +121,72 @@ function ActionCard({ action, isMobile, showBreakdownInput, breakdownTaskName, o
   const hasResult = !!action.result;
   const hasError = !!action.error;
   const isExpanded = hasResult || hasError || action.loading;
-  const borderColor = isExpanded ? action.color + '40' : COLORS.line;
-  const shadow = isExpanded ? '0 4px 12px ' + action.color + '15' : '0 1px 3px rgba(0,0,0,0.04)';
 
   return (
-    <div style={{ background: COLORS.card, border: '1px solid ' + borderColor, borderRadius: 14, overflow: 'hidden', boxShadow: shadow, transition: 'all 0.2s' }}>
+    <div className={cn(
+      'overflow-hidden rounded-2xl border bg-card transition-all duration-200',
+      isExpanded
+        ? cn(action.activeBorderCls, action.activeShadowCls)
+        : 'border-border shadow-[0_1px_3px_rgba(0,0,0,0.04)]',
+    )}>
       <button
         onClick={() => {
           if (action.type === 'smart_breakdown' && !hasResult && !action.loading) return;
           if (!isExpanded || hasError) onExecute(action.id);
         }}
-        style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: isMobile ? '14px' : '16px 18px', width: '100%', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left' as const, fontFamily: FF, color: COLORS.ink }}
+        className={cn(
+          'flex w-full cursor-pointer items-start gap-3 border-0 bg-transparent text-left text-foreground',
+          isMobile ? 'p-3.5' : 'px-4.5 py-4',
+        )}
       >
-        <div style={{ width: isMobile ? 36 : 40, height: isMobile ? 36 : 40, borderRadius: 10, background: action.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Icon size={isMobile ? 16 : 18} color={action.color} />
+        <div className={cn('flex shrink-0 items-center justify-center rounded-btn', action.tileCls, isMobile ? 'h-9 w-9' : 'h-10 w-10')}>
+          <Icon size={isMobile ? 16 : 18} className={action.iconCls} />
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: isMobile ? 13 : 14, fontWeight: 700, fontFamily: FF, color: COLORS.ink, marginBottom: 2 }}>{action.title}</div>
-          <div style={{ fontSize: isMobile ? 11 : 12, color: COLORS.gray, fontFamily: FF, lineHeight: 1.4 }}>{action.description}</div>
+        <div className="min-w-0 flex-1">
+          <div className={cn('mb-0.5 font-bold text-foreground', isMobile ? 'text-[13px]' : 'text-sm')}>{action.title}</div>
+          <div className={cn('leading-snug text-muted-foreground', isMobile ? 'text-[11px]' : 'text-xs')}>{action.description}</div>
         </div>
         {action.loading
-          ? <Loader2 size={16} color={action.color} style={{ animation: 'fdSpin 1s linear infinite', flexShrink: 0, marginTop: 4 }} />
-          : <ChevronRight size={16} color={COLORS.grayLight} style={{ flexShrink: 0, marginTop: 4 }} />
+          ? <Loader2 size={16} className={cn('mt-1 shrink-0 animate-spin', action.iconCls)} />
+          : <ChevronRight size={16} className="mt-1 shrink-0 text-ink-faint" />
         }
       </button>
 
       {action.type === 'smart_breakdown' && showBreakdownInput && !action.loading && !hasResult && (
-        <div style={{ padding: '0 14px 14px' }}>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input value={breakdownTaskName} onChange={e => onBreakdownChange(e.target.value)} onKeyDown={onBreakdownKey} placeholder="Enter task name..." style={{ flex: 1, padding: '8px 12px', border: '1px solid ' + COLORS.line, borderRadius: 8, fontSize: 13, fontFamily: FF, color: COLORS.ink, outline: 'none', background: COLORS.graySoft }} />
-            <button onClick={() => { if (breakdownTaskName.trim()) onExecute(action.id); }} style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: action.color, color: '#FFFFFF', cursor: 'pointer', fontFamily: FF, fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}><Zap size={14} /> Go</button>
+        <div className="px-3.5 pb-3.5">
+          <div className="flex gap-2">
+            <input value={breakdownTaskName} onChange={e => onBreakdownChange(e.target.value)} onKeyDown={onBreakdownKey} placeholder="Enter task name..." className="min-w-0 flex-1 rounded-lg border border-border bg-muted px-3 py-2 text-[13px] text-foreground outline-none" />
+            <button onClick={() => { if (breakdownTaskName.trim()) onExecute(action.id); }} className={cn('flex cursor-pointer items-center gap-1 rounded-lg border-0 px-3.5 py-2 text-xs font-semibold text-white', action.buttonCls)}><Zap size={14} /> Go</button>
           </div>
         </div>
       )}
 
       {action.loading && (
-        <div style={{ padding: '0 14px 14px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {[60, 80, 50, 70, 40].map((pct, idx) => <SkeletonBar key={idx} pct={pct} idx={idx} />)}
-          </div>
+        <div className="flex flex-col gap-2 px-3.5 pb-3.5">
+          {[60, 80, 50, 70, 40].map((pct, idx) => <SkeletonBar key={idx} pct={pct} idx={idx} />)}
         </div>
       )}
 
       {hasResult && (
-        <div style={{ padding: isMobile ? '12px 14px' : '14px 18px', borderTop: '1px solid ' + COLORS.lineLight, background: COLORS.graySoft, fontSize: isMobile ? 12 : 13, fontFamily: FF, color: COLORS.ink, lineHeight: 1.6, maxHeight: 300, overflowY: 'auto' }}>
+        <div className={cn(
+          'max-h-[300px] overflow-y-auto border-t border-line-soft bg-muted leading-[1.6] text-foreground',
+          isMobile ? 'px-3.5 py-3 text-xs' : 'px-4.5 py-3.5 text-[13px]',
+        )}>
           {renderMd(action.result!)}
-          <div style={{ marginTop: 10, display: 'flex', justifyContent: 'flex-end' }}>
-            <button onClick={() => onExecute(action.id)} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, fontFamily: FF, color: COLORS.gray, background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', borderRadius: 6 }}><RefreshCw size={12} /> Refresh</button>
+          <div className="mt-2.5 flex justify-end">
+            <button onClick={() => onExecute(action.id)} className="flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-[11px] font-semibold text-muted-foreground"><RefreshCw size={12} /> Refresh</button>
           </div>
         </div>
       )}
 
       {hasError && !action.loading && (
-        <div style={{ padding: isMobile ? '12px 14px' : '14px 18px', borderTop: '1px solid ' + COLORS.lineLight, background: COLORS.redSoft, fontSize: isMobile ? 12 : 13, fontFamily: FF, color: COLORS.red, lineHeight: 1.5 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}><AlertCircle size={14} /><span style={{ fontWeight: 600 }}>Error</span></div>
-          <div style={{ marginBottom: 8 }}>{action.error}</div>
-          <button onClick={() => onExecute(action.id)} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, fontFamily: FF, color: COLORS.red, background: COLORS.card, border: '1px solid #FECACA', cursor: 'pointer', padding: '4px 10px', borderRadius: 6 }}><RefreshCw size={11} /> Retry</button>
+        <div className={cn(
+          'border-t border-line-soft bg-red-soft leading-snug text-red',
+          isMobile ? 'px-3.5 py-3 text-xs' : 'px-4.5 py-3.5 text-[13px]',
+        )}>
+          <div className="mb-1.5 flex items-center gap-1.5"><AlertCircle size={14} /><span className="font-semibold">Error</span></div>
+          <div className="mb-2">{action.error}</div>
+          <button onClick={() => onExecute(action.id)} className="flex cursor-pointer items-center gap-1 rounded-md border border-[#FECACA] bg-card px-2.5 py-1 text-[11px] font-semibold text-red"><RefreshCw size={11} /> Retry</button>
         </div>
       )}
     </div>
@@ -183,10 +207,10 @@ export function AIAssistantView({ tasks, projects, currentProjectId, currentUser
   const [breakdownTaskName, setBreakdownTaskName] = useState('');
   const [showBreakdownInput, setShowBreakdownInput] = useState(false);
   const [quickActions, setQuickActions] = useState<QuickAction[]>([
-    { id: 'qa-summarize', type: 'summarize', title: 'Summarize Project', description: 'Get an AI-generated executive summary of your project status', icon: FileText, color: COLORS.accent, bg: COLORS.accentSoft, loading: false, result: null, error: null },
-    { id: 'qa-risk', type: 'risk_analysis', title: 'Risk Analysis', description: 'Identify at-risk tasks, bottlenecks, and potential blockers', icon: ShieldAlert, color: COLORS.red, bg: COLORS.redSoft, loading: false, result: null, error: null },
-    { id: 'qa-assignee', type: 'suggest_assignee', title: 'Suggest Assignee', description: 'Get smart assignment suggestions for unassigned tasks', icon: UserCheck, color: COLORS.teal, bg: COLORS.tealSoft, loading: false, result: null, error: null },
-    { id: 'qa-breakdown', type: 'smart_breakdown', title: 'Smart Task Breakdown', description: 'Break a task into logical subtasks with estimates', icon: ListTree, color: COLORS.purple, bg: COLORS.purpleSoft, loading: false, result: null, error: null },
+    { id: 'qa-summarize', type: 'summarize', title: 'Summarize Project', description: 'Get an AI-generated executive summary of your project status', icon: FileText, iconCls: 'text-primary', tileCls: 'bg-accent', buttonCls: 'bg-primary', activeBorderCls: 'border-primary/25', activeShadowCls: 'shadow-[0_4px_12px_color-mix(in_srgb,var(--primary)_8%,transparent)]', loading: false, result: null, error: null },
+    { id: 'qa-risk', type: 'risk_analysis', title: 'Risk Analysis', description: 'Identify at-risk tasks, bottlenecks, and potential blockers', icon: ShieldAlert, iconCls: 'text-red', tileCls: 'bg-red-soft', buttonCls: 'bg-red', activeBorderCls: 'border-red/25', activeShadowCls: 'shadow-[0_4px_12px_color-mix(in_srgb,var(--red)_8%,transparent)]', loading: false, result: null, error: null },
+    { id: 'qa-assignee', type: 'suggest_assignee', title: 'Suggest Assignee', description: 'Get smart assignment suggestions for unassigned tasks', icon: UserCheck, iconCls: 'text-teal', tileCls: 'bg-teal-soft', buttonCls: 'bg-teal', activeBorderCls: 'border-teal/25', activeShadowCls: 'shadow-[0_4px_12px_color-mix(in_srgb,var(--teal)_8%,transparent)]', loading: false, result: null, error: null },
+    { id: 'qa-breakdown', type: 'smart_breakdown', title: 'Smart Task Breakdown', description: 'Break a task into logical subtasks with estimates', icon: ListTree, iconCls: 'text-purple', tileCls: 'bg-purple-soft', buttonCls: 'bg-purple', activeBorderCls: 'border-purple/25', activeShadowCls: 'shadow-[0_4px_12px_color-mix(in_srgb,var(--purple)_8%,transparent)]', loading: false, result: null, error: null },
   ]);
 
   const project = currentProjectId ? projects[currentProjectId] : null;
@@ -266,12 +290,12 @@ export function AIAssistantView({ tasks, projects, currentProjectId, currentUser
 
   if (!currentProjectId) {
     return (
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '72px 24px' }}>
-        <div style={{ width: 64, height: 64, borderRadius: '50%', background: COLORS.accentSoft, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, color: COLORS.accent }}>
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-[72px] text-center">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-accent text-primary">
           <Sparkles size={28} />
         </div>
-        <div style={{ fontSize: 16, fontWeight: 600, color: COLORS.ink, fontFamily: FF, marginBottom: 6 }}>Select a project</div>
-        <div style={{ fontSize: 13, color: COLORS.gray, fontFamily: FF, maxWidth: 360, lineHeight: 1.5 }}>
+        <div className="mb-1.5 text-base font-semibold text-foreground">Select a project</div>
+        <div className="max-w-[360px] text-[13px] leading-snug text-muted-foreground">
           Select a project from the sidebar to use the AI Assistant with your project data.
         </div>
       </div>
@@ -285,7 +309,7 @@ export function AIAssistantView({ tasks, projects, currentProjectId, currentUser
       <SectionHeader title="AI Assistant" subtitle={projectName + ' \u2022 Smart project insights powered by AI'} />
 
       {/* Quick action grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 10 : 14, marginBottom: isMobile ? 18 : 24 }}>
+      <div className={cn('grid', isMobile ? 'mb-4.5 grid-cols-1 gap-2.5' : 'mb-6 grid-cols-2 gap-3.5')}>
         {quickActions.map(action => (
           <ActionCard
             key={action.id}
@@ -301,46 +325,59 @@ export function AIAssistantView({ tasks, projects, currentProjectId, currentUser
       </div>
 
       {/* Chat section */}
-      <div style={{ background: COLORS.card, borderRadius: 14, border: '1px solid ' + COLORS.line, boxShadow: '0 1px 3px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ padding: isMobile ? '12px 14px' : '14px 18px', borderBottom: '1px solid ' + COLORS.lineLight, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <MessageSquare size={isMobile ? 15 : 17} color={COLORS.accent} />
-          <span style={{ fontSize: isMobile ? 13 : 14, fontWeight: 700, fontFamily: FF, color: COLORS.ink }}>Ask FlowDeck AI</span>
+      <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <div className={cn('flex items-center gap-2 border-b border-line-soft', isMobile ? 'px-3.5 py-3' : 'px-4.5 py-3.5')}>
+          <MessageSquare size={isMobile ? 15 : 17} className="text-primary" />
+          <span className={cn('font-bold text-foreground', isMobile ? 'text-[13px]' : 'text-sm')}>Ask FlowDeck AI</span>
         </div>
 
-        <div style={{ flex: 1, minHeight: isMobile ? 240 : 320, maxHeight: 420, overflowY: 'auto', padding: isMobile ? 12 : 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className={cn(
+          'flex max-h-[420px] flex-1 flex-col gap-3 overflow-y-auto',
+          isMobile ? 'min-h-[240px] p-3' : 'min-h-80 p-4',
+        )}>
           {!hasConversation && !chatLoading && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '20px 16px' }}>
-              <div style={{ width: 56, height: 56, borderRadius: 16, background: COLORS.accentSoft, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}><Sparkles size={26} color={COLORS.accent} /></div>
-              <div style={{ fontSize: isMobile ? 14 : 15, fontWeight: 700, fontFamily: FF, color: COLORS.ink, marginBottom: 4 }}>AI Project Assistant</div>
-              <div style={{ fontSize: isMobile ? 12 : 13, color: COLORS.gray, fontFamily: FF, lineHeight: 1.5, maxWidth: 340 }}>Ask questions about your project, get status updates, planning advice, or help with task breakdowns.</div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginTop: 14 }}>
+            <div className="flex flex-1 flex-col items-center justify-center px-4 py-5 text-center">
+              <div className="mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent text-primary"><Sparkles size={26} /></div>
+              <div className={cn('mb-1 font-bold text-foreground', isMobile ? 'text-sm' : 'text-[15px]')}>AI Project Assistant</div>
+              <div className={cn('max-w-[340px] leading-snug text-muted-foreground', isMobile ? 'text-xs' : 'text-[13px]')}>Ask questions about your project, get status updates, planning advice, or help with task breakdowns.</div>
+              <div className="mt-3.5 flex flex-wrap justify-center gap-1.5">
                 {suggestions.map((s, i) => (
-                  <button key={i} onClick={() => { setChatInput(s); chatInputRef.current?.focus(); }} style={{ padding: '5px 12px', borderRadius: 20, border: '1px solid ' + COLORS.line, background: COLORS.graySoft, cursor: 'pointer', fontSize: 11.5, fontFamily: FF, color: COLORS.gray, fontWeight: 500, transition: 'all 0.15s' }}>{s}</button>
+                  <button key={i} onClick={() => { setChatInput(s); chatInputRef.current?.focus(); }} className="cursor-pointer rounded-[20px] border border-border bg-muted px-3 py-[5px] text-[11.5px] font-medium text-muted-foreground transition duration-150">{s}</button>
                 ))}
               </div>
             </div>
           )}
 
           {chatMessages.map(msg => (
-            <div key={msg.id} style={{ display: 'flex', gap: 8, justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start', alignItems: 'flex-start' }}>
-              {msg.role === 'ai' && <div style={{ width: 28, height: 28, borderRadius: 8, background: COLORS.accentSoft, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}><Bot size={15} color={COLORS.accent} /></div>}
-              <div style={{ maxWidth: isMobile ? '80%' : '70%', padding: isMobile ? '10px 13px' : '12px 15px', borderRadius: msg.role === 'user' ? '14px 14px 4px 14px' : '14px 14px 14px 4px', background: msg.role === 'user' ? COLORS.accent : COLORS.graySoft, color: msg.role === 'user' ? '#FFFFFF' : COLORS.ink, fontSize: isMobile ? 12.5 : 13, fontFamily: FF, lineHeight: 1.6 }}>{renderMd(msg.text)}</div>
-              {msg.role === 'user' && <div style={{ width: 28, height: 28, borderRadius: 8, background: COLORS.navySoft, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}><User size={15} color="#E5E7EB" /></div>}
+            <div key={msg.id} className={cn('flex items-start gap-2', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
+              {msg.role === 'ai' && <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Bot size={15} /></div>}
+              <div className={cn(
+                'leading-[1.6]',
+                isMobile ? 'max-w-[80%] px-[13px] py-2.5 text-xs' : 'max-w-[70%] px-[15px] py-3 text-[13px]',
+                msg.role === 'user' ? 'rounded-[14px_14px_4px_14px] bg-primary text-white' : 'rounded-[14px_14px_14px_4px] bg-muted text-foreground',
+              )}>{renderMd(msg.text)}</div>
+              {msg.role === 'user' && <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sidebar-accent text-sidebar-foreground"><User size={15} /></div>}
             </div>
           ))}
 
           {chatLoading && (
-            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-              <div style={{ width: 28, height: 28, borderRadius: 8, background: COLORS.accentSoft, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Bot size={15} color={COLORS.accent} /></div>
-              <div style={{ padding: '12px 15px', borderRadius: '14px 14px 14px 4px', background: COLORS.graySoft }}><LoadingDots /></div>
+            <div className="flex items-start gap-2">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Bot size={15} /></div>
+              <div className="rounded-[14px_14px_14px_4px] bg-muted px-[15px] py-3"><LoadingDots /></div>
             </div>
           )}
           <div ref={chatEndRef} />
         </div>
 
-        <div style={{ padding: isMobile ? '10px 12px' : '12px 16px', borderTop: '1px solid ' + COLORS.lineLight, display: 'flex', gap: 8, alignItems: 'flex-end' }}>
-          <textarea ref={chatInputRef} value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={handleChatKeyDown} placeholder="Ask about your project..." rows={1} style={{ flex: 1, resize: 'none', padding: '9px 13px', border: '1px solid ' + COLORS.line, borderRadius: 10, fontSize: isMobile ? 12.5 : 13, fontFamily: FF, color: COLORS.ink, outline: 'none', background: COLORS.graySoft, lineHeight: 1.4, maxHeight: 80, minHeight: 36 }} onInput={e => { const el = e.target as HTMLTextAreaElement; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 80) + 'px'; }} />
-          <button onClick={handleChatSend} disabled={!chatInput.trim() || chatLoading} style={{ width: 36, height: 36, borderRadius: 10, border: 'none', background: chatInput.trim() && !chatLoading ? COLORS.accent : COLORS.line, color: '#FFFFFF', cursor: chatInput.trim() && !chatLoading ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all 0.15s' }}><Send size={16} /></button>
+        <div className={cn('flex items-end gap-2 border-t border-line-soft', isMobile ? 'px-3 py-2.5' : 'px-4 py-3')}>
+          <textarea ref={chatInputRef} value={chatInput} onChange={e => setChatInput(e.target.value)} onKeyDown={handleChatKeyDown} placeholder="Ask about your project..." rows={1} className={cn(
+            'max-h-20 min-h-9 flex-1 resize-none rounded-btn border border-border bg-muted px-[13px] py-[9px] leading-snug text-foreground outline-none',
+            isMobile ? 'text-xs' : 'text-[13px]',
+          )} onInput={e => { const el = e.target as HTMLTextAreaElement; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 80) + 'px'; }} />
+          <button onClick={handleChatSend} disabled={!chatInput.trim() || chatLoading} className={cn(
+            'flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border-0 text-white transition-colors duration-150',
+            chatInput.trim() && !chatLoading ? 'cursor-pointer bg-primary' : 'cursor-default bg-border',
+          )}><Send size={16} /></button>
         </div>
       </div>
     </div>

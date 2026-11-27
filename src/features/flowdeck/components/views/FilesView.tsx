@@ -2,9 +2,18 @@
 
 import React, { useRef, useState, useCallback } from 'react';
 import { Cloud, Trash2, Paperclip, ExternalLink, Share2, Eye } from 'lucide-react';
-import { COLORS, fmtSize, fmtDate, extOf, type Task, type FileItem } from '@/features/flowdeck/model';
-import { Avatar, SectionHeader, FileThumbnail, FF, useMemberDirectory } from '../ui';
+import { fmtSize, fmtDate, extOf, type Task, type FileItem } from '@/features/flowdeck/model';
+import { Avatar, SectionHeader, FileThumbnail, useMemberDirectory } from '../ui';
 import { useViewport, useHasHover } from '../../hooks/useViewport';
+import { cn } from '@/lib/utils';
+
+/** Mobile 44px-target ghost action button (preview / open / share / remove). */
+const MOBILE_FILE_ACTION =
+  'flex min-h-11 min-w-11 cursor-pointer items-center justify-center border-0 bg-transparent p-1.5 text-muted-foreground';
+
+/** Hover-revealed overlay button shared by the three thumbnail overlays. */
+const OVERLAY_ACTION =
+  'absolute flex h-7 w-7 items-center justify-center rounded-lg border-0 bg-[rgba(0,0,0,0.45)] cursor-pointer text-white transition-opacity duration-150';
 
 export function FilesView({
   files,
@@ -45,21 +54,10 @@ export function FilesView({
   const attachBtn = (
     <button
       onClick={onAttachClick}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 6,
-        background: COLORS.accent,
-        color: '#FFFFFF',
-        border: 'none',
-        borderRadius: 10,
-        padding: isMobile ? '9px 14px' : '8px 14px',
-        fontSize: 13,
-        fontWeight: 600,
-        cursor: 'pointer',
-        fontFamily: FF,
-        boxShadow: '0 1px 3px rgba(254,128,41,0.3)',
-      }}
+      className={cn(
+        'flex items-center gap-1.5 rounded-btn border-0 bg-primary text-[13px] font-semibold text-white cursor-pointer shadow-[0_1px_3px_rgba(254,128,41,0.3)]',
+        isMobile ? 'px-3.5 py-[9px]' : 'px-3.5 py-2',
+      )}
     >
       <Cloud size={16} /> {isMobile ? 'Attach' : 'Attach from Cloud Drive'}
     </button>
@@ -70,9 +68,9 @@ export function FilesView({
     return (
       <div>
         <SectionHeader title="Files" subtitle="0 connected files in this project" right={attachBtn} />
-        <div style={{ padding: 48, textAlign: 'center', color: COLORS.gray, fontFamily: FF, fontSize: 14 }}>
-          <Cloud size={36} color={COLORS.line} style={{ marginBottom: 12, display: 'inline-block' }} />
-          <div style={{ fontWeight: 600, color: COLORS.ink, marginBottom: 4 }}>No connected files yet</div>
+        <div className="p-12 text-center text-sm text-muted-foreground">
+          <Cloud size={36} className="mb-3 inline-block text-border" />
+          <div className="mb-1 font-semibold text-foreground">No connected files yet</div>
           <div>Attach files directly from Google Drive, OneDrive, or Dropbox.</div>
         </div>
       </div>
@@ -84,41 +82,41 @@ export function FilesView({
     return (
       <div>
         <SectionHeader title="Files" subtitle={`${files.length} connected files`} right={attachBtn} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="flex flex-col gap-2.5">
           {files.map(f => {
             const linkedTaskIds = f.linkedTaskIds ?? (f.linkedTaskId ? [f.linkedTaskId] : []);
             const linkedTasks = tasks.filter(task => linkedTaskIds.includes(task.id));
             const availableTasks = tasks.filter(task => !linkedTaskIds.includes(task.id));
             return (
-              <div key={f.id} style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: 'hidden' }}>
+              <div key={f.id} className="overflow-hidden rounded-xl border border-border bg-card">
                 {/* Thumbnail row */}
-                <div style={{ padding: 12, display: 'flex', gap: 12 }}>
+                <div className="flex gap-3 p-3">
                   <FileThumbnail name={f.name} thumbnailUrl={f.thumbnailUrl} size="md" />
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, fontFamily: FF, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 3 }}>{f.name}</div>
-                    <div style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{fmtSize(f.size)} · {fmtDate(f.uploadedAt)}</div>
+                  <div className="flex min-w-0 flex-1 flex-col justify-center">
+                    <div className="mb-[3px] truncate text-sm font-semibold">{f.name}</div>
+                    <div className="text-xs text-muted-foreground">{fmtSize(f.size)} · {fmtDate(f.uploadedAt)}</div>
                     {linkedTasks.length > 0 && (
-                      <div style={{ fontSize: 11, color: COLORS.accent, fontFamily: FF, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        <Paperclip size={10} style={{ display: 'inline', marginRight: 3, verticalAlign: -1 }} />
+                      <div className="mt-[3px] truncate text-[11px] text-primary">
+                        <Paperclip size={10} className="mr-[3px] inline align-[-1px]" />
                         {linkedTasks.length === 1 ? linkedTasks[0].name : `${linkedTasks.length} linked tasks`}
                       </div>
                     )}
                   </div>
-                  <div style={{ display: 'flex', gap: 2, alignSelf: 'flex-start' }}>
-                    <button onClick={(e) => { e.stopPropagation(); onViewFile(f.id); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 6, minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Preview file"><Eye size={16} /></button>
-                    <button onClick={(e) => handleOpenFile(f, e)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 6, minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Open in Cloud Drive"><ExternalLink size={16} /></button>
+                  <div className="flex gap-0.5 self-start">
+                    <button onClick={(e) => { e.stopPropagation(); onViewFile(f.id); }} className={MOBILE_FILE_ACTION} title="Preview file"><Eye size={16} /></button>
+                    <button onClick={(e) => handleOpenFile(f, e)} className={MOBILE_FILE_ACTION} title="Open in Cloud Drive"><ExternalLink size={16} /></button>
                     {onShareFile && (
-                      <button onClick={(e) => { e.stopPropagation(); onShareFile(f); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 6, minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Share in Provider"><Share2 size={16} /></button>
+                      <button onClick={(e) => { e.stopPropagation(); onShareFile(f); }} className={MOBILE_FILE_ACTION} title="Share in Provider"><Share2 size={16} /></button>
                     )}
-                    <button onClick={() => onRemove(f.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 6, minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Remove Reference"><Trash2 size={16} /></button>
+                    <button onClick={() => onRemove(f.id)} className={MOBILE_FILE_ACTION} title="Remove Reference"><Trash2 size={16} /></button>
                   </div>
                 </div>
                 {/* Footer: uploader + link task */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px 10px' }}>
+                <div className="flex items-center gap-2 px-3 pb-2.5">
                   <Avatar id={f.uploadedBy} size={18} />
-                  <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{lookupMember(f.uploadedBy)?.name.split(' ')[0]}</span>
+                  <span className="text-xs text-muted-foreground">{lookupMember(f.uploadedBy)?.name.split(' ')[0]}</span>
                   {availableTasks.length > 0 && (
-                    <select value="" onChange={e => { if (e.target.value) onLink(f.id, e.target.value); }} style={{ marginLeft: 'auto', border: `1px solid ${COLORS.line}`, borderRadius: 8, fontSize: 11, padding: '4px 6px', cursor: 'pointer', maxWidth: 120, fontFamily: FF }}><option value="">Link task...</option>{availableTasks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+                    <select value="" onChange={e => { if (e.target.value) onLink(f.id, e.target.value); }} className="ml-auto max-w-[120px] cursor-pointer rounded-lg border border-border px-1.5 py-1 text-[11px]"><option value="">Link task...</option>{availableTasks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
                   )}
                 </div>
               </div>
@@ -134,7 +132,7 @@ export function FilesView({
     <div>
       <SectionHeader title="Files" subtitle={`${files.length} connected files in this project`} right={attachBtn} />
       {/* Thumbnail grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 14, marginBottom: 20 }}>
+      <div className="mb-5 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3.5">
         {files.map(f => {
           const linkedTaskIds = f.linkedTaskIds ?? (f.linkedTaskId ? [f.linkedTaskId] : []);
           const linkedTasks = tasks.filter(task => linkedTaskIds.includes(task.id));
@@ -149,26 +147,25 @@ export function FilesView({
               onClick={() => onViewFile(f.id)}
               onMouseEnter={() => handleMouseEnter(f.id)}
               onMouseLeave={handleMouseLeave}
-              style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 12, overflow: 'hidden', cursor: 'pointer', transition: 'box-shadow 0.15s ease', boxShadow: isHovered ? '0 4px 12px rgba(0,0,0,0.08)' : '0 1px 3px rgba(0,0,0,0.04)' }}
+              className={cn(
+                'cursor-pointer overflow-hidden rounded-xl border border-border bg-card transition-shadow duration-150',
+                isHovered ? 'shadow-[0_4px_12px_rgba(0,0,0,0.08)]' : 'shadow-[0_1px_3px_rgba(0,0,0,0.04)]',
+              )}
             >
               {/* Thumbnail area */}
-              <div style={{ position: 'relative', aspectRatio: '16/10', background: '#F3F4F6', overflow: 'hidden' }}>
+              <div className="relative aspect-[16/10] overflow-hidden bg-muted">
                 <FileThumbnail name={f.name} thumbnailUrl={f.thumbnailUrl} size="lg" rounded={0} />
                 {/* Eye preview icon overlay (bottom-left, visible on hover) */}
-                <div style={{
-                  position: 'absolute', bottom: 8, left: 8,
-                  width: 28, height: 28, borderRadius: 8,
-                  background: 'rgba(0,0,0,0.45)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: '#FFFFFF', opacity: actionsVisible ? 1 : 0, transition: 'opacity 0.15s',
-                  pointerEvents: 'none',
-                }}>
+                <div className={cn(
+                  'pointer-events-none absolute bottom-2 left-2 flex h-7 w-7 items-center justify-center rounded-lg bg-[rgba(0,0,0,0.45)] text-white transition-opacity duration-150',
+                  actionsVisible ? 'opacity-100' : 'opacity-0',
+                )}>
                   <Eye size={14} />
                 </div>
                 {/* Delete button overlay (top-right, visible on hover) */}
                 <button
                   onClick={(e) => { e.stopPropagation(); onRemove(f.id); }}
-                  style={{ position: 'absolute', top: 8, right: 8, width: 28, height: 28, borderRadius: 8, background: 'rgba(0,0,0,0.45)', border: 'none', cursor: 'pointer', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: actionsVisible ? 1 : 0, transition: 'opacity 0.15s' } as React.CSSProperties}
+                  className={cn(OVERLAY_ACTION, 'top-2 right-2', actionsVisible ? 'opacity-100' : 'opacity-0')}
                   title="Remove file reference"
                 >
                   <Trash2 size={14} />
@@ -176,55 +173,40 @@ export function FilesView({
                 {/* Open in cloud provider button overlay (top-left, visible on hover) */}
                 <button
                   onClick={(e) => { e.stopPropagation(); handleOpenFile(f, e); }}
-                  style={{ position: 'absolute', top: 8, left: 8, width: 28, height: 28, borderRadius: 8, background: 'rgba(0,0,0,0.45)', border: 'none', cursor: 'pointer', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: actionsVisible ? 1 : 0, transition: 'opacity 0.15s' } as React.CSSProperties}
+                  className={cn(OVERLAY_ACTION, 'top-2 left-2', actionsVisible ? 'opacity-100' : 'opacity-0')}
                   title="Open original file in Cloud Drive"
                 >
                   <ExternalLink size={14} />
                 </button>
               </div>
               {/* Info area */}
-              <div style={{ padding: '12px 14px 10px' }}>
-                <div style={{ fontSize: 13.5, fontWeight: 600, fontFamily: FF, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 4 }}>{f.name}</div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div className="px-3.5 pt-3 pb-2.5">
+                <div className="mb-1 truncate text-[13.5px] font-semibold">{f.name}</div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
                     <Avatar id={f.uploadedBy} size={18} />
-                    <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{lookupMember(f.uploadedBy)?.name.split(' ')[0]}</span>
-                    <span style={{ fontSize: 12, color: COLORS.line }}>·</span>
-                    <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>{fmtSize(f.size)}</span>
+                    <span className="text-xs text-muted-foreground">{lookupMember(f.uploadedBy)?.name.split(' ')[0]}</span>
+                    <span className="text-xs text-border">·</span>
+                    <span className="text-xs text-muted-foreground">{fmtSize(f.size)}</span>
                   </div>
-                  <span style={{ fontSize: 11.5, color: COLORS.gray, fontFamily: FF }}>{fmtDate(f.uploadedAt)}</span>
+                  <span className="text-[11.5px] text-muted-foreground">{fmtDate(f.uploadedAt)}</span>
                 </div>
                 {onShareFile && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onShareFile(f); }}
-                    style={{
-                      marginTop: 8,
-                      width: '100%',
-                      padding: '5px 8px',
-                      borderRadius: 6,
-                      border: `1px solid ${COLORS.line}`,
-                      background: '#F9FAFB',
-                      fontSize: 11.5,
-                      color: COLORS.gray,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 4,
-                      fontFamily: FF,
-                    }}
+                    className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-md border border-border bg-gray-wash px-2 py-[5px] text-[11.5px] text-muted-foreground"
                   >
                     <Share2 size={12} /> Share in Cloud Provider
                   </button>
                 )}
                 {linkedTasks.length > 0 && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 8, fontSize: 11.5, color: COLORS.accent, fontFamily: FF, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div className="mt-2 flex items-center gap-1 truncate text-[11.5px] text-primary">
                     <Paperclip size={11} /> {linkedTasks.length === 1 ? linkedTasks[0].name : `${linkedTasks.length} linked tasks`}
                   </div>
                 )}
                 {/* Inline link task select */}
                 {availableTasks.length > 0 && (
-                  <select value="" onChange={e => { if (e.target.value) onLink(f.id, e.target.value); }} style={{ marginTop: 8, width: '100%', border: `1px solid ${COLORS.line}`, borderRadius: 8, fontSize: 11.5, padding: '5px 8px', cursor: 'pointer', color: COLORS.gray, fontFamily: FF }}><option value="">Link to another task...</option>{availableTasks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+                  <select value="" onChange={e => { if (e.target.value) onLink(f.id, e.target.value); }} className="mt-2 w-full cursor-pointer rounded-lg border border-border px-2 py-[5px] text-[11.5px] text-muted-foreground"><option value="">Link to another task...</option>{availableTasks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
                 )}
               </div>
             </div>

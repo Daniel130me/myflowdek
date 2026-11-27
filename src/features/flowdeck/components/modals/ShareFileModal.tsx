@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Share2, Mail, Lock } from 'lucide-react';
+import { X, Share2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
-import { COLORS } from '@/features/flowdeck/model';
-import { FF } from '../ui/styles';
+import { cn } from '@/lib/utils';
 
 interface ShareFileModalProps {
   fileId: string;
@@ -47,149 +46,92 @@ export function ShareFileModal({ fileId, fileName, isOpen, onClose, shareEndpoin
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 65,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(31,33,36,0.5)',
-        backdropFilter: 'blur(4px)',
-        padding: 16,
-      }}
-    >
-      <div
-        style={{
-          width: 440,
-          maxWidth: '100%',
-          background: '#FFFFFF',
-          borderRadius: 16,
-          boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
-          padding: 24,
-          fontFamily: FF,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Share2 size={18} color={COLORS.accent} />
-            <span style={{ fontSize: 16, fontWeight: 700, color: COLORS.ink }}>
+    <div className="fixed inset-0 z-[65] flex items-center justify-center bg-[rgba(31,33,36,0.5)] p-4 backdrop-blur-[4px]">
+      <div className="w-[440px] max-w-full rounded-2xl bg-card p-6 shadow-[0_20px_40px_rgba(0,0,0,0.15)]">
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Share2 size={18} className="text-primary" />
+            <span className="text-base font-bold text-foreground">
               Share in Provider
             </span>
           </div>
           <button
             onClick={onClose}
-            style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray }}
+            className="cursor-pointer border-0 bg-transparent text-muted-foreground"
           >
             <X size={18} />
           </button>
         </div>
 
-        <div style={{ fontSize: 13, color: COLORS.gray, marginBottom: 16 }}>
+        <div className="mb-4 text-[13px] text-muted-foreground">
           Grant access to <strong>{fileName}</strong> directly on Google Drive / Cloud Provider. The cloud provider controls actual permissions.
         </div>
 
-        <form onSubmit={handleShare} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <form onSubmit={handleShare} className="flex flex-col gap-3.5">
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.ink, display: 'block', marginBottom: 6 }}>
+            <label className="mb-1.5 block text-xs font-semibold text-foreground">
               Teammate Email
             </label>
-            <div style={{ position: 'relative' }}>
-              <Mail size={15} color={COLORS.gray} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+            <div className="relative">
+              <Mail size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="email"
                 required
                 placeholder="colleague@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 10px 8px 32px',
-                  borderRadius: 8,
-                  border: `1px solid ${COLORS.line}`,
-                  fontSize: 13,
-                  outline: 'none',
-                  fontFamily: FF,
-                }}
+                className="w-full rounded-lg border border-border py-2 pl-8 pr-2.5 text-[13px] outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: COLORS.ink, display: 'block', marginBottom: 6 }}>
+            <label className="mb-1.5 block text-xs font-semibold text-foreground">
               Permission Role
             </label>
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setRole('reader')}
-                style={{
-                  flex: 1,
-                  padding: '8px',
-                  borderRadius: 8,
-                  border: role === 'reader' ? `1.5px solid ${COLORS.accent}` : `1px solid ${COLORS.line}`,
-                  background: role === 'reader' ? COLORS.accentSoft : '#FFFFFF',
-                  color: role === 'reader' ? COLORS.accent : COLORS.ink,
-                  fontWeight: 600,
-                  fontSize: 12.5,
-                  cursor: 'pointer',
-                  fontFamily: FF,
-                }}
+                className={cn(
+                  'flex-1 cursor-pointer rounded-lg p-2 text-xs font-semibold',
+                  role === 'reader'
+                    ? 'border-[1.5px] border-primary bg-accent text-primary'
+                    : 'border border-border bg-card text-foreground',
+                )}
               >
                 Viewer (Read)
               </button>
               <button
                 type="button"
                 onClick={() => setRole('writer')}
-                style={{
-                  flex: 1,
-                  padding: '8px',
-                  borderRadius: 8,
-                  border: role === 'writer' ? `1.5px solid ${COLORS.accent}` : `1px solid ${COLORS.line}`,
-                  background: role === 'writer' ? COLORS.accentSoft : '#FFFFFF',
-                  color: role === 'writer' ? COLORS.accent : COLORS.ink,
-                  fontWeight: 600,
-                  fontSize: 12.5,
-                  cursor: 'pointer',
-                  fontFamily: FF,
-                }}
+                className={cn(
+                  'flex-1 cursor-pointer rounded-lg p-2 text-xs font-semibold',
+                  role === 'writer'
+                    ? 'border-[1.5px] border-primary bg-accent text-primary'
+                    : 'border border-border bg-card text-foreground',
+                )}
               >
                 Editor (Write)
               </button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
+          <div className="mt-2 flex justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              style={{
-                padding: '8px 14px',
-                borderRadius: 8,
-                border: `1px solid ${COLORS.line}`,
-                background: '#FFFFFF',
-                fontSize: 12.5,
-                fontWeight: 600,
-                color: COLORS.gray,
-                cursor: 'pointer',
-              }}
+              className="cursor-pointer rounded-lg border border-border bg-card px-3.5 py-2 text-xs font-semibold text-muted-foreground"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              style={{
-                padding: '8px 16px',
-                borderRadius: 8,
-                border: 'none',
-                background: COLORS.accent,
-                fontSize: 12.5,
-                fontWeight: 600,
-                color: '#FFFFFF',
-                cursor: loading ? 'not-allowed' : 'pointer',
-              }}
+              className={cn(
+                'rounded-lg border-0 bg-primary px-4 py-2 text-xs font-semibold text-white',
+                loading ? 'cursor-not-allowed' : 'cursor-pointer',
+              )}
             >
               {loading ? 'Granting...' : 'Grant Access'}
             </button>
