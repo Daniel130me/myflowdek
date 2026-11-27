@@ -5,12 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Building2, Users, Mail, Settings, Trash2, Crown, Shield, UserMinus, Send, HardDrive, AlertTriangle, X } from 'lucide-react';
 import { useWorkspaces } from '@/features/flowdeck/hooks/useWorkspaces';
 import { useAuth } from '@/features/flowdeck/components/auth';
-import { FONT_FAMILY as FF, COLORS } from '@/features/flowdeck/model';
 import { useViewport } from '@/features/flowdeck/hooks/useViewport';
 import { toast } from 'sonner';
 import { fetchJson } from '@/lib/fetch-json';
 import { useConfirmDialog } from '@/features/flowdeck/components/ui';
 import { formatDate } from '@/shared/utils/format';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 
 interface WorkspaceMember {
   userId: string;
@@ -39,6 +40,18 @@ interface StorageConnection {
 const storageProviders = [
   { provider: 'GOOGLE_DRIVE' as const, slug: 'google-drive', label: 'Google Drive' },
 ];
+
+/* ---- shared classes (were inline-style objects) ---- */
+const LABEL_CLASSES = 'mb-1.5 block text-[13px] font-semibold text-foreground';
+const INPUT_CLASSES = 'min-w-0 flex-1 rounded-lg border border-border px-3 py-2.5 text-sm outline-none';
+const SELECT_CLASSES = 'cursor-pointer rounded-lg border border-border px-2.5 py-2 text-[13px] outline-none';
+const BTN_PRIMARY_CLASSES = 'cursor-pointer whitespace-nowrap rounded-lg border-0 bg-primary px-4 py-2.5 text-[13px] font-semibold text-white';
+const META_CLASSES = 'text-xs text-muted-foreground';
+const ROW_BASE = 'flex flex-wrap gap-2.5 border-b border-line-soft py-2.5';
+const ICON_BTN_CLASSES = 'flex cursor-pointer items-center border-0 bg-transparent p-1';
+const BADGE_MUTED = 'rounded-md bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground';
+const BADGE_OWNER = 'rounded-md bg-amber-soft px-2 py-0.5 text-[11px] font-semibold text-amber';
+const AVATAR_CLASSES = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold text-white';
 
 /**
  * Workspace Settings page — accessible from the sidebar.
@@ -243,64 +256,64 @@ export default function WorkspaceSettingsPage() {
   };
 
   if (!workspaceId) {
-    return <div style={{ padding: 40, color: COLORS.gray, fontFamily: FF }}>No workspace selected.</div>;
+    return <div className="p-10 text-muted-foreground">No workspace selected.</div>;
   }
 
   const isOwner = selectedWs?.role === 'OWNER';
   const canManageInvitations = isOwner || selectedWs?.role === 'ADMIN';
 
   return (
-    <div style={{ minHeight: '100%', background: '#F7F7F7', fontFamily: FF, color: COLORS.ink, padding: isMobile ? '18px 0 0' : '4px 0 0' }}>
-      <div style={{paddingBottom: 70, maxWidth: 800, margin: '0 auto' }}>
-        <h1 style={{ fontSize: isMobile ? 20 : 24, fontWeight: 800, marginBottom: isMobile ? 20 : 28, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Settings size={24} color={COLORS.accent} /> Workspace Settings
+    <div className={cn('min-h-full bg-background text-foreground', isMobile ? 'pt-[18px]' : 'pt-1')}>
+      <div className="mx-auto max-w-[800px] pb-[70px]">
+        <h1 className={cn('flex items-center gap-2 font-extrabold', isMobile ? 'mb-5 text-xl' : 'mb-7 text-2xl')}>
+          <Settings size={24} className="text-primary" /> Workspace Settings
         </h1>
 
         {/* General */}
         <Section title="General" icon={Building2}>
-          <label style={labelStyle}>Workspace name</label>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexDirection: isMobile ? 'column' : 'row' }}>
+          <label className={LABEL_CLASSES}>Workspace name</label>
+          <div className={cn('mb-4 flex gap-2', isMobile ? 'flex-col' : 'flex-row')}>
             <input
               value={name}
               onChange={e => setName(e.target.value)}
-              style={{ ...inputStyle, minWidth: 0, width: isMobile ? '100%' : undefined }}
+              className={cn(INPUT_CLASSES, isMobile && 'w-full')}
               disabled={!isOwner && selectedWs?.role !== 'ADMIN'}
             />
             <button
               onClick={handleRename}
               disabled={saving || !name.trim()}
-              style={btnPrimary}
+              className={BTN_PRIMARY_CLASSES}
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
           </div>
-          <div style={metaStyle}>Slug: {selectedWs?.slug}</div>
+          <div className={META_CLASSES}>Slug: {selectedWs?.slug}</div>
         </Section>
 
         {/* Personal connected storage */}
         <Section title={'Your Connected Storage'} icon={HardDrive}>
-          <div style={{ fontSize: 12, color: COLORS.gray, lineHeight: 1.5, marginBottom: 12 }}>
+          <div className="mb-3 text-xs leading-snug text-muted-foreground">
             Files you upload are saved in your own cloud account. Flowdek stores file metadata and encrypted access credentials, not file bytes.
           </div>
           {storageProviders.map(({ provider, slug, label }) => {
             const connection = storageConnections.find((item) => item.provider === provider);
             return (
-              <div key={provider} style={responsiveRowStyle(isMobile)}>
-                <div style={{ ...avatarStyle(connection ? '#16A34A' : '#9CA3AF'), borderRadius: 8 }}>
+              <div key={provider} className={cn(ROW_BASE, isMobile ? 'items-start' : 'items-center')}>
+                <div className={cn(AVATAR_CLASSES, 'rounded-lg', connection ? 'bg-green' : 'bg-ink-faint')}>
                   <HardDrive size={15} />
                 </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
-                  <div style={{ fontSize: 11, color: COLORS.gray }}>
+                <div className="flex-1">
+                  <div className="text-[13px] font-semibold">{label}</div>
+                  <div className="text-[11px] text-muted-foreground">
                     {connection ? connection.providerEmail ?? 'Connected' : 'Not connected'}
                   </div>
                 </div>
                 {connection ? (
-                  <button onClick={() => handleDisconnectStorage(slug)} style={{ ...btnPrimary, background: '#6B7280' }}>
+                  <button onClick={() => handleDisconnectStorage(slug)} className={cn(BTN_PRIMARY_CLASSES, 'bg-muted-foreground')}>
                     Disconnect
                   </button>
                 ) : (
-                  <a href={'/api/storage/connections/' + slug + '/authorize'} style={{ ...btnPrimary, textDecoration: 'none' }}>
+                  <a href={'/api/storage/connections/' + slug + '/authorize'} className={cn(BTN_PRIMARY_CLASSES, 'no-underline')}>
                     Connect
                   </a>
                 )}
@@ -312,36 +325,39 @@ export default function WorkspaceSettingsPage() {
         {/* Members */}
         <Section title={`Members (${members.length})`} icon={Users}>
           {loading ? (
-            <div style={{ color: COLORS.gray, fontSize: 13 }}>Loading members…</div>
+            <div className="text-[13px] text-muted-foreground">Loading members…</div>
           ) : (
             members.map(m => (
-              <div key={m.userId} style={responsiveRowStyle(isMobile)}>
-                <div style={{ ...avatarStyle(m.user.avatarColor ?? COLORS.accent) }}>
+              <div key={m.userId} className={cn(ROW_BASE, isMobile ? 'items-start' : 'items-center')}>
+                <div
+                  style={dataColorStyle(m.user.avatarColor ?? '#C2410C')}
+                  className={cn(AVATAR_CLASSES, 'bg-(--data-color)')}
+                >
                   {m.user.name?.[0]?.toUpperCase() ?? '?'}
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600 }}>{m.user.name ?? m.user.email}</div>
-                  <div style={{ fontSize: 11, color: COLORS.gray }}>{m.user.email}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] font-semibold">{m.user.name ?? m.user.email}</div>
+                  <div className="text-[11px] text-muted-foreground">{m.user.email}</div>
                 </div>
                 {m.userId === auth.user?.email ? (
-                  <span style={badgeStyle('#F3F4F6', COLORS.gray)}>You</span>
+                  <span className={BADGE_MUTED}>You</span>
                 ) : m.role === 'OWNER' ? (
-                  <span style={badgeStyle('#FEF3C7', '#D97706')}><Crown size={12} style={{ display: 'inline', marginRight: 4 }} />Owner</span>
+                  <span className={BADGE_OWNER}><Crown size={12} className="mr-1 inline" />Owner</span>
                 ) : (
                   <>
                     <select
                       value={m.role}
                       onChange={e => handleChangeRole(m.userId, e.target.value)}
                       disabled={!isOwner}
-                      style={selectStyle}
+                      className={SELECT_CLASSES}
                     >
                       <option value="ADMIN">Admin</option>
                       <option value="MEMBER">Member</option>
                       <option value="VIEWER">Viewer</option>
                     </select>
                     {isOwner && (
-                      <button onClick={() => handleRemoveMember(m.userId)} style={iconBtnStyle} title="Remove member">
-                        <UserMinus size={14} color="#DC2626" />
+                      <button onClick={() => handleRemoveMember(m.userId)} className={ICON_BTN_CLASSES} title="Remove member">
+                        <UserMinus size={14} className="text-red" />
                       </button>
                     )}
                   </>
@@ -355,78 +371,75 @@ export default function WorkspaceSettingsPage() {
         <Section title={`Pending Invitations (${invitations.filter(i => i.status === 'PENDING').length})`} icon={Mail}>
           {/* Invite form */}
           {canManageInvitations && (
-            <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+            <div className="mb-4 flex flex-wrap gap-2">
               <input
                 value={inviteEmail}
                 onChange={e => setInviteEmail(e.target.value)}
                 placeholder="email@example.com"
-                style={{ ...inputStyle, minWidth: 0, width: isMobile ? '100%' : undefined }}
+                className={cn(INPUT_CLASSES, isMobile && 'w-full')}
                 type="email"
               />
-              <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} style={selectStyle}>
+              <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} className={SELECT_CLASSES}>
                 <option value="ADMIN">Admin</option>
                 <option value="MEMBER">Member</option>
                 <option value="VIEWER">Viewer</option>
               </select>
-              <button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()} style={btnPrimary}>
-                {inviting ? 'Sending…' : <><Send size={14} style={{ display: 'inline', marginRight: 4 }} />Invite</>}
+              <button onClick={handleInvite} disabled={inviting || !inviteEmail.trim()} className={BTN_PRIMARY_CLASSES}>
+                {inviting ? 'Sending…' : <><Send size={14} className="mr-1 inline" />Invite</>}
               </button>
             </div>
           )}
           {invitations.filter(i => i.status === 'PENDING').map(inv => (
-            <div key={inv.id} style={responsiveRowStyle(isMobile)}>
-              <div style={{ ...avatarStyle('#E5E7EB') }}><Mail size={14} color="#6B7280" /></div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>{inv.email}</div>
-                <div style={{ fontSize: 11, color: COLORS.gray }}>Role: {inv.role} · Expires: {formatDate(new Date(inv.expiresAt))}</div>
+            <div key={inv.id} className={cn(ROW_BASE, isMobile ? 'items-start' : 'items-center')}>
+              <div className={cn(AVATAR_CLASSES, 'bg-border')}><Mail size={14} className="text-muted-foreground" /></div>
+              <div className="flex-1">
+                <div className="text-[13px] font-semibold">{inv.email}</div>
+                <div className="text-[11px] text-muted-foreground">Role: {inv.role} · Expires: {formatDate(new Date(inv.expiresAt))}</div>
               </div>
               {canManageInvitations && (
                 <button
                   onClick={() => setInvitationToRevoke(inv)}
                   disabled={revokingInvitationId === inv.id}
-                  style={{
-                    ...iconBtnStyle,
-                    opacity: revokingInvitationId === inv.id ? 0.5 : 1,
-                  }}
+                  className={cn(ICON_BTN_CLASSES, revokingInvitationId === inv.id ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}
                   title="Remove pending invitation"
                   aria-label={'Remove invitation for ' + inv.email}
                 >
-                  <Trash2 size={14} color="#DC2626" />
+                  <Trash2 size={14} className="text-red" />
                 </button>
               )}
             </div>
           ))}
           {!loading && invitations.filter(i => i.status === 'PENDING').length === 0 && (
-            <div style={{ color: COLORS.gray, fontSize: 13 }}>No pending invitations.</div>
+            <div className="text-[13px] text-muted-foreground">No pending invitations.</div>
           )}
         </Section>
 
         {/* Danger Zone */}
         {isOwner && (
           <Section title="Danger Zone" icon={Shield} danger>
-            <div style={responsiveRowStyle(isMobile)}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 600 }}>Delete this workspace</div>
-                <div style={{ fontSize: 11, color: COLORS.gray }}>Permanently deletes the workspace, all projects, tasks, and members. This cannot be undone.</div>
+            <div className={cn(ROW_BASE, isMobile ? 'items-start' : 'items-center')}>
+              <div className="flex-1">
+                <div className="text-[13px] font-semibold">Delete this workspace</div>
+                <div className="text-[11px] text-muted-foreground">Permanently deletes the workspace, all projects, tasks, and members. This cannot be undone.</div>
               </div>
-              <button onClick={handleDelete} style={{ ...btnPrimary, background: '#DC2626' }}>
-                <Trash2 size={14} style={{ display: 'inline', marginRight: 4 }} />Delete
+              <button onClick={handleDelete} className={cn(BTN_PRIMARY_CLASSES, 'bg-red')}>
+                <Trash2 size={14} className="mr-1 inline" />Delete
               </button>
             </div>
           </Section>
         )}
       </div>
       {invitationToRevoke && (
-        <div role="dialog" aria-modal="true" aria-labelledby="revoke-invitation-title" style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={() => !revokingInvitationId && setInvitationToRevoke(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)' }} />
-          <div style={{ position: 'relative', width: 'min(420px, 100%)', background: '#FFFFFF', borderRadius: 16, padding: isMobile ? 20 : 24, boxShadow: '0 20px 40px rgba(0,0,0,0.15)', fontFamily: FF }}>
-            <button onClick={() => setInvitationToRevoke(null)} disabled={Boolean(revokingInvitationId)} title="Close" aria-label="Close" style={{ position: 'absolute', top: 16, right: 16, border: 'none', background: 'none', color: COLORS.gray, cursor: revokingInvitationId ? 'not-allowed' : 'pointer', padding: 4 }}><X size={18} /></button>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}><AlertTriangle size={20} /></div>
-            <h2 id="revoke-invitation-title" style={{ margin: '0 36px 8px 0', fontSize: 18, fontWeight: 700, color: COLORS.ink }}>Cancel invitation?</h2>
-            <p style={{ margin: '0 0 22px', color: COLORS.gray, fontSize: 13.5, lineHeight: 1.5 }}>The pending invitation for <strong style={{ color: COLORS.ink }}>{invitationToRevoke.email}</strong> will be cancelled. They will not be able to use this invitation link.</p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button onClick={() => setInvitationToRevoke(null)} disabled={Boolean(revokingInvitationId)} style={{ border: `1px solid ${COLORS.line}`, background: '#FFFFFF', color: COLORS.gray, cursor: revokingInvitationId ? 'not-allowed' : 'pointer', padding: '9px 16px', borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: FF }}>Keep invitation</button>
-              <button onClick={confirmRevokeInvitation} disabled={Boolean(revokingInvitationId)} style={{ border: 'none', background: COLORS.red, color: '#FFFFFF', cursor: revokingInvitationId ? 'wait' : 'pointer', padding: '9px 16px', borderRadius: 10, fontSize: 13, fontWeight: 700, fontFamily: FF }}>{revokingInvitationId ? 'Cancelling…' : 'Cancel invitation'}</button>
+        <div role="dialog" aria-modal="true" aria-labelledby="revoke-invitation-title" className="fixed inset-0 z-50 flex items-center justify-center p-5">
+          <div onClick={() => !revokingInvitationId && setInvitationToRevoke(null)} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
+          <div className={cn('relative w-[min(420px,100%)] rounded-2xl bg-card shadow-[0_20px_40px_rgba(0,0,0,0.15)]', isMobile ? 'p-5' : 'p-6')}>
+            <button onClick={() => setInvitationToRevoke(null)} disabled={Boolean(revokingInvitationId)} title="Close" aria-label="Close" className={cn('absolute top-4 right-4 border-0 bg-transparent p-1 text-muted-foreground', revokingInvitationId ? 'cursor-not-allowed' : 'cursor-pointer')}><X size={18} /></button>
+            <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-btn bg-amber-soft text-amber"><AlertTriangle size={20} /></div>
+            <h2 id="revoke-invitation-title" className="mb-2 mr-9 text-lg font-bold text-foreground">Cancel invitation?</h2>
+            <p className="mb-[22px] text-[13.5px] leading-snug text-muted-foreground">The pending invitation for <strong className="text-foreground">{invitationToRevoke.email}</strong> will be cancelled. They will not be able to use this invitation link.</p>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setInvitationToRevoke(null)} disabled={Boolean(revokingInvitationId)} className={cn('rounded-btn border border-border bg-card px-4 py-[9px] text-[13px] font-semibold text-muted-foreground', revokingInvitationId ? 'cursor-not-allowed' : 'cursor-pointer')}>Keep invitation</button>
+              <button onClick={confirmRevokeInvitation} disabled={Boolean(revokingInvitationId)} className={cn('rounded-btn border-0 bg-red px-4 py-[9px] text-[13px] font-bold text-white', revokingInvitationId ? 'cursor-wait' : 'cursor-pointer')}>{revokingInvitationId ? 'Cancelling…' : 'Cancel invitation'}</button>
             </div>
           </div>
         </div>
@@ -435,30 +448,19 @@ export default function WorkspaceSettingsPage() {
   );
 }
 
-/* ---- styles ---- */
-const labelStyle: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6, fontFamily: FF };
-const inputStyle: React.CSSProperties = { flex: 1, padding: '10px 12px', borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 14, fontFamily: FF, outline: 'none', boxSizing: 'border-box' };
-const selectStyle: React.CSSProperties = { padding: '8px 10px', borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 13, fontFamily: FF, outline: 'none', cursor: 'pointer' };
-const btnPrimary: React.CSSProperties = { padding: '10px 16px', borderRadius: 8, border: 'none', background: COLORS.accent, color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FF, whiteSpace: 'nowrap' };
-const metaStyle: React.CSSProperties = { fontSize: 12, color: COLORS.gray };
-const rowStyle: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: `1px solid #F3F4F6` };
-function responsiveRowStyle(isMobile: boolean): React.CSSProperties { return { ...rowStyle, flexWrap: 'wrap', alignItems: isMobile ? 'flex-start' : 'center' }; }
-const iconBtnStyle: React.CSSProperties = { border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, display: 'flex', alignItems: 'center' };
-function badgeStyle(bg: string, color: string): React.CSSProperties { return { fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 6, background: bg, color }; }
-function avatarStyle(bg: string): React.CSSProperties { return { width: 32, height: 32, borderRadius: '50%', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 600, flexShrink: 0 }; }
-
 function Section({ title, icon: Icon, children, danger }: { title: string; icon: any; children: React.ReactNode; danger?: boolean }) {
   const { isMobile } = useViewport();
   return (
-    <div style={{
-      background: '#fff', borderRadius: 12, padding: isMobile ? 16 : 24, marginBottom: isMobile ? 14 : 20,
-      border: `1px solid ${danger ? '#FECACA' : COLORS.line}`,
-    }}>
-      <h2 style={{
-        fontSize: 16, fontWeight: 700, marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8,
-        color: danger ? '#DC2626' : COLORS.ink,
-      }}>
-        <Icon size={18} color={danger ? '#DC2626' : COLORS.accent} /> {title}
+    <div className={cn(
+      'rounded-xl border bg-card',
+      isMobile ? 'mb-3.5 p-4' : 'mb-5 p-6',
+      danger ? 'border-[#FECACA]' : 'border-border',
+    )}>
+      <h2 className={cn(
+        'mb-4 flex items-center gap-2 text-base font-bold',
+        danger ? 'text-red' : 'text-foreground',
+      )}>
+        <Icon size={18} className={danger ? 'text-red' : 'text-primary'} /> {title}
       </h2>
       {children}
     </div>

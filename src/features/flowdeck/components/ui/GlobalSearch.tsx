@@ -3,9 +3,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search as SearchIcon, X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { FONT_FAMILY as FF, COLORS } from '@/features/flowdeck/model';
 import { Modal } from './Modal';
 import { routes } from '@/shared/navigation/routes';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 
 interface SearchResult {
   projects: Array<{ id: string; name: string; color: string }>;
@@ -14,6 +14,8 @@ interface SearchResult {
   people: Array<{ id: string; name: string | null; email: string; avatarColor: string | null }>;
   files: Array<{ id: string; name: string; size: number; projectId: string }>;
 }
+
+const EMPTY_NOTE = 'p-6 text-center text-[13px] text-muted-foreground';
 
 /**
  * Global search component — overlays the page when activated (via the
@@ -80,49 +82,43 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <Modal open onClose={onClose} label="Global search" variant="search" zIndex={999}>
         {/* Search input */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px',
-          borderBottom: `1px solid ${COLORS.line}`,
-        }}>
-          <SearchIcon size={18} color={COLORS.gray} />
+        <div className="flex items-center gap-2.5 border-b border-border px-4 py-3.5">
+          <SearchIcon size={18} className="text-muted-foreground" />
           <input
             ref={inputRef}
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search projects, tasks, people, files…"
-            style={{
-              flex: 1, border: 'none', outline: 'none', fontSize: 15,
-              fontFamily: FF, color: COLORS.ink, background: 'transparent',
-            }}
+            className="flex-1 border-0 bg-transparent text-[15px] text-foreground outline-none"
           />
-          <button onClick={onClose} aria-label="Close search" style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4 }}>
-            <X size={16} color={COLORS.gray} />
+          <button onClick={onClose} aria-label="Close search" className="cursor-pointer border-0 bg-transparent p-1">
+            <X size={16} className="text-muted-foreground" />
           </button>
         </div>
 
         {/* Results */}
-        <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+        <div className="max-h-[60vh] overflow-y-auto">
           {loading && (
-            <div style={{ padding: 24, textAlign: 'center', color: COLORS.gray, fontSize: 13 }}>Searching…</div>
+            <div className={EMPTY_NOTE}>Searching…</div>
           )}
           {!loading && failed && query.trim().length >= 2 && (
-            <div style={{ padding: 24, textAlign: 'center', color: COLORS.gray, fontSize: 13 }}>
-              <div style={{ marginBottom: 8 }}>Search failed. Check your connection and try again.</div>
+            <div className={EMPTY_NOTE}>
+              <div className="mb-2">Search failed. Check your connection and try again.</div>
               <button
                 onClick={() => setRetryTick(t => t + 1)}
-                style={{ border: `1px solid ${COLORS.line}`, background: '#F3F4F6', borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontSize: 12.5, fontWeight: 600, fontFamily: FF, color: COLORS.ink }}
+                className="cursor-pointer rounded-lg border border-border bg-muted px-3.5 py-1.5 text-xs font-semibold text-foreground"
               >
                 Retry
               </button>
             </div>
           )}
           {!loading && !failed && !hasResults && query.trim().length >= 2 && (
-            <div style={{ padding: 24, textAlign: 'center', color: COLORS.gray, fontSize: 13 }}>
+            <div className={EMPTY_NOTE}>
               No results found for "{query}"
             </div>
           )}
           {!loading && query.trim().length < 2 && (
-            <div style={{ padding: 24, textAlign: 'center', color: COLORS.gray, fontSize: 13 }}>
+            <div className={EMPTY_NOTE}>
               Type at least 2 characters to search
             </div>
           )}
@@ -132,7 +128,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 <SearchSection title="Projects">
                   {results!.projects.map(p => (
                     <SearchItem key={p.id} onClick={() => { router.push(routes.projectOverview(p.id)); onClose(); }}>
-                      <span style={{ width: 8, height: 8, borderRadius: 3, background: p.color, flexShrink: 0 }} />
+                      <span style={dataColorStyle(p.color)} className="size-2 shrink-0 rounded-[3px] bg-(--data-color)" />
                       {p.name}
                     </SearchItem>
                   ))}
@@ -142,7 +138,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 <SearchSection title="Tasks">
                   {results!.tasks.map(t => (
                     <SearchItem key={t.id} onClick={() => { router.push(routes.task(t.projectId, t.id)); onClose(); }}>
-                      <span style={{ fontSize: 11, color: COLORS.gray, marginRight: 6 }}>{t.projectName}</span>
+                      <span className="mr-1.5 text-[11px] text-muted-foreground">{t.projectName}</span>
                       {t.name}
                     </SearchItem>
                   ))}
@@ -152,12 +148,13 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 <SearchSection title="People">
                   {results!.people.map(p => (
                     <SearchItem key={p.id} onClick={onClose}>
-                      <span style={{
-                        width: 24, height: 24, borderRadius: '50', background: p.avatarColor ?? COLORS.accent,
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        color: '#fff', fontSize: 10, fontWeight: 600, marginRight: 8, flexShrink: 0,
-                      }}>{p.name?.[0]?.toUpperCase() ?? '?'}</span>
-                      {p.name} <span style={{ color: COLORS.gray, fontSize: 12 }}>{p.email}</span>
+                      {/* NOTE: no rounding — the original `borderRadius: '50'` was an
+                          invalid CSS value, so the avatar rendered square. Reproduced. */}
+                      <span
+                        style={dataColorStyle(p.avatarColor ?? '#C2410C')}
+                        className="mr-2 inline-flex size-6 shrink-0 items-center justify-center bg-(--data-color,#C2410C) text-[10px] font-semibold text-white"
+                      >{p.name?.[0]?.toUpperCase() ?? '?'}</span>
+                      {p.name} <span className="text-xs text-muted-foreground">{p.email}</span>
                     </SearchItem>
                   ))}
                 </SearchSection>
@@ -166,7 +163,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 <SearchSection title="Files">
                   {results!.files.map(f => (
                     <SearchItem key={f.id} onClick={() => { router.push(routes.file(f.projectId, f.id)); onClose(); }}>
-                      {f.name} <span style={{ color: COLORS.gray, fontSize: 12 }}>({(f.size / 1024).toFixed(0)} KB)</span>
+                      {f.name} <span className="text-xs text-muted-foreground">({(f.size / 1024).toFixed(0)} KB)</span>
                     </SearchItem>
                   ))}
                 </SearchSection>
@@ -181,10 +178,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
 function SearchSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <div style={{
-        padding: '8px 16px 4px', fontSize: 11, fontWeight: 700,
-        color: COLORS.gray, textTransform: 'uppercase', letterSpacing: 0.5,
-      }}>{title}</div>
+      <div className="px-4 pt-2 pb-1 text-[11px] font-bold tracking-[0.5px] text-muted-foreground uppercase">{title}</div>
       {children}
     </div>
   );
@@ -194,12 +188,7 @@ function SearchItem({ children, onClick }: { children: React.ReactNode; onClick:
   return (
     <div
       onClick={onClick}
-      style={{
-        padding: '8px 16px', fontSize: 13, color: COLORS.ink, cursor: 'pointer',
-        display: 'flex', alignItems: 'center', transition: 'background 0.1s',
-      }}
-      onMouseEnter={e => (e.currentTarget.style.background = '#F3F4F6')}
-      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+      className="flex cursor-pointer items-center px-4 py-2 text-[13px] text-foreground transition-colors duration-150 hover:bg-muted"
     >
       {children}
     </div>

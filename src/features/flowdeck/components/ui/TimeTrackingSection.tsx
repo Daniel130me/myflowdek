@@ -2,11 +2,11 @@
 
 import React, { useState, useRef } from 'react';
 import { Clock, Plus, Trash2, Timer } from 'lucide-react';
-import { COLORS, type TimeLog } from '@/features/flowdeck/model';
-import { FF } from './styles';
+import { type TimeLog } from '@/features/flowdeck/model';
 import { Avatar } from './Avatar';
 import { useMemberDirectory } from './MemberDirectory';
 import { formatDateTime } from '@/shared/utils/format';
+import { cn } from '@/lib/utils';
 
 interface TimeTrackingSectionProps {
   timeLogs: TimeLog[];
@@ -26,8 +26,8 @@ function fmtTime(iso: string): string {
   return formatDateTime(d);
 }
 
-const sectionStyle: React.CSSProperties = { marginBottom: 16 };
-const labelStyle: React.CSSProperties = { fontSize: 11.5, fontWeight: 700, color: COLORS.gray, marginBottom: 6, textTransform: 'uppercase' as const, letterSpacing: 0.8, fontFamily: FF, display: 'flex', alignItems: 'center', gap: 6 };
+const SECTION_CLASSES = 'mb-4';
+const LABEL_CLASSES = 'mb-1.5 flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.8px] text-muted-foreground uppercase';
 
 export function TimeTrackingSection({ timeLogs, onAdd, onDelete }: TimeTrackingSectionProps) {
   const [adding, setAdding] = useState(false);
@@ -53,31 +53,31 @@ export function TimeTrackingSection({ timeLogs, onAdd, onDelete }: TimeTrackingS
   }
 
   return (
-    <div style={sectionStyle}>
-      <div style={labelStyle}>
-        <Clock size={13} color={COLORS.gray} />
+    <div className={SECTION_CLASSES}>
+      <div className={LABEL_CLASSES}>
+        <Clock size={13} className="text-muted-foreground" />
         <span>Time Tracked</span>
         {totalMinutes > 0 && (
-          <span style={{ fontSize: 12, fontWeight: 700, fontFamily: FF, color: COLORS.teal, background: COLORS.tealSoft, padding: '1px 8px', borderRadius: 6 }}>{fmtDuration(totalMinutes)}</span>
+          <span className="rounded-md bg-teal-soft px-2 py-px text-xs font-bold text-teal">{fmtDuration(totalMinutes)}</span>
         )}
       </div>
 
       {/* Time log entries */}
       {timeLogs.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 1, marginBottom: adding ? 10 : 0, maxHeight: 180, overflowY: 'auto' }}>
+        <div className={cn('flex max-h-[180px] flex-col gap-px overflow-y-auto', adding && 'mb-2.5')}>
           {timeLogs.slice().reverse().map(tl => {
             const member = lookupMember(tl.userId);
             return (
-              <div key={tl.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 4px', borderBottom: `1px solid ${COLORS.lineLight}` }}>
+              <div key={tl.id} className="flex items-center gap-2 border-b border-line-soft px-1 py-1.5">
                 <Avatar id={tl.userId} size={22} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontFamily: FF, color: COLORS.ink, fontWeight: 500 }}>{member?.name || 'Unknown'}</div>
-                  {tl.note && <div style={{ fontSize: 11, fontFamily: FF, color: COLORS.gray, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tl.note}</div>}
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-foreground">{member?.name || 'Unknown'}</div>
+                  {tl.note && <div className="truncate text-[11px] text-muted-foreground">{tl.note}</div>}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, fontFamily: FF, color: COLORS.teal }}>{fmtDuration(tl.minutes)}</span>
-                  <span style={{ fontSize: 10, color: COLORS.grayLight, fontFamily: FF }}>{fmtTime(tl.loggedAt)}</span>
-                  <button onClick={(e) => { e.stopPropagation(); onDelete(tl.id); }} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.grayLight, padding: 2, borderRadius: 4, display: 'flex', alignItems: 'center' }}><Trash2 size={12} /></button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="text-xs font-bold text-teal">{fmtDuration(tl.minutes)}</span>
+                  <span className="text-[10px] text-ink-faint">{fmtTime(tl.loggedAt)}</span>
+                  <button onClick={(e) => { e.stopPropagation(); onDelete(tl.id); }} className="flex cursor-pointer items-center rounded border-0 bg-none p-0.5 text-ink-faint"><Trash2 size={12} /></button>
                 </div>
               </div>
             );
@@ -87,25 +87,25 @@ export function TimeTrackingSection({ timeLogs, onAdd, onDelete }: TimeTrackingS
 
       {/* Add time form */}
       {adding ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', background: COLORS.graySoft, borderRadius: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
-              <input ref={inputRef} type="number" min={0} max={24} placeholder="h" value={hours} onChange={e => setHours(e.target.value)} style={{ width: 48, padding: '5px 8px', borderRadius: 8, border: `1.5px solid ${COLORS.line}`, fontSize: 12, fontFamily: FF, outline: 'none', textAlign: 'center', color: COLORS.ink }} />
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>h</span>
+        <div className="flex flex-col gap-2 rounded-btn bg-muted px-3 py-2.5">
+          <div className="flex items-center gap-1.5">
+            <div className="flex flex-1 items-center gap-[3px]">
+              <input ref={inputRef} type="number" min={0} max={24} placeholder="h" value={hours} onChange={e => setHours(e.target.value)} className="w-12 rounded-lg border-[1.5px] border-border px-2 py-[5px] text-center text-xs text-foreground outline-none" />
+              <span className="text-xs text-muted-foreground">h</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
-              <input type="number" min={0} max={59} placeholder="m" value={mins} onChange={e => setMins(e.target.value)} style={{ width: 48, padding: '5px 8px', borderRadius: 8, border: `1.5px solid ${COLORS.line}`, fontSize: 12, fontFamily: FF, outline: 'none', textAlign: 'center', color: COLORS.ink }} />
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>m</span>
+            <div className="flex flex-1 items-center gap-[3px]">
+              <input type="number" min={0} max={59} placeholder="m" value={mins} onChange={e => setMins(e.target.value)} className="w-12 rounded-lg border-[1.5px] border-border px-2 py-[5px] text-center text-xs text-foreground outline-none" />
+              <span className="text-xs text-muted-foreground">m</span>
             </div>
           </div>
-          <input value={note} onChange={e => setNote(e.target.value)} placeholder="What did you work on?" onKeyDown={e => { if (e.key === 'Enter') handleSubmit(); if (e.key === 'Escape') handleCancel(); }} style={{ width: '100%', padding: '6px 10px', borderRadius: 8, border: `1.5px solid ${COLORS.line}`, fontSize: 12, fontFamily: FF, outline: 'none', color: COLORS.ink }} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-            <button onClick={handleCancel} style={{ padding: '5px 12px', borderRadius: 8, border: `1px solid ${COLORS.line}`, background: '#FFFFFF', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FF, color: COLORS.ink }}>Cancel</button>
-            <button onClick={handleSubmit} style={{ padding: '5px 12px', borderRadius: 8, border: 'none', background: COLORS.teal, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: FF, color: '#FFFFFF' }}>Log Time</button>
+          <input value={note} onChange={e => setNote(e.target.value)} placeholder="What did you work on?" onKeyDown={e => { if (e.key === 'Enter') handleSubmit(); if (e.key === 'Escape') handleCancel(); }} className="w-full rounded-lg border-[1.5px] border-border px-2.5 py-1.5 text-xs text-foreground outline-none" />
+          <div className="flex justify-end gap-1.5">
+            <button onClick={handleCancel} className="cursor-pointer rounded-lg border border-border bg-card px-3 py-[5px] text-xs font-semibold text-foreground">Cancel</button>
+            <button onClick={handleSubmit} className="cursor-pointer rounded-lg border-0 bg-teal px-3 py-[5px] text-xs font-semibold text-white">Log Time</button>
           </div>
         </div>
       ) : (
-        <button onClick={() => { setAdding(true); setTimeout(() => inputRef.current?.focus(), 50); }} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: `1.5px dashed ${COLORS.line}`, background: 'transparent', cursor: 'pointer', fontSize: 12.5, fontFamily: FF, color: COLORS.gray, width: '100%', transition: 'border-color 0.15s' }}>
+        <button onClick={() => { setAdding(true); setTimeout(() => inputRef.current?.focus(), 50); }} className="flex w-full cursor-pointer items-center gap-1.5 rounded-btn border-[1.5px] border-dashed border-border bg-transparent px-3 py-[7px] text-xs text-muted-foreground transition-colors duration-150">
           <Timer size={13} />
           Log time
         </button>

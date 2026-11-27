@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { X, Search, Plus, CheckCircle2, Indent, Outdent, Trash2, Keyboard, Flag, CircleHelp } from 'lucide-react';
-import { COLORS, FF } from '@/features/flowdeck/model';
 import { useViewport } from '../../hooks/useViewport';
 import { Modal } from './Modal';
 
@@ -18,10 +17,10 @@ const SHORTCUTS: ShortcutEntry[] = [
   { keys: '?', label: 'Show this cheat sheet', icon: <CircleHelp size={15} /> },
   { keys: 'c', label: 'Create new task', icon: <Plus size={15} /> },
   { keys: 'Space', label: 'Toggle complete (selected task)', icon: <CheckCircle2 size={15} /> },
-  { keys: '1', label: 'Set priority → Urgent', icon: <Flag size={15} style={{ color: COLORS.red }} /> },
-  { keys: '2', label: 'Set priority → High', icon: <Flag size={15} style={{ color: COLORS.amber }} /> },
-  { keys: '3', label: 'Set priority → Medium', icon: <Flag size={15} style={{ color: COLORS.teal }} /> },
-  { keys: '4', label: 'Set priority → Low', icon: <Flag size={15} style={{ color: COLORS.gray }} /> },
+  { keys: '1', label: 'Set priority → Urgent', icon: <Flag size={15} className="text-red" /> },
+  { keys: '2', label: 'Set priority → High', icon: <Flag size={15} className="text-amber" /> },
+  { keys: '3', label: 'Set priority → Medium', icon: <Flag size={15} className="text-teal" /> },
+  { keys: '4', label: 'Set priority → Low', icon: <Flag size={15} className="text-muted-foreground" /> },
   { keys: 'Alt + \u2192', label: 'Indent selected tasks (Sheet)', icon: <Indent size={15} /> },
   { keys: 'Alt + \u2190', label: 'Outdent selected tasks (Sheet)', icon: <Outdent size={15} /> },
   { keys: 'Backspace / Del', label: 'Delete selected tasks', icon: <Trash2 size={15} /> },
@@ -38,16 +37,16 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
   const { isMobile } = useViewport();
 
   const list = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <div className="flex flex-col gap-0.5">
       {SHORTCUTS.map((s, i) => (
         <div key={i}>
-          {s.separator && i > 0 && <div style={{ height: 1, background: COLORS.lineLight, margin: '10px 0' }} />}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', minHeight: 40 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ width: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', color: COLORS.grayLight }}>{s.icon}</span>
-              <span style={{ fontSize: 14, fontFamily: FF, color: COLORS.ink }}>{s.label}</span>
+          {s.separator && i > 0 && <div className="my-2.5 h-px bg-line-soft" />}
+          <div className="flex min-h-10 items-center justify-between py-2">
+            <div className="flex items-center gap-2.5">
+              <span className="flex w-5 items-center justify-center text-ink-faint">{s.icon}</span>
+              <span className="text-sm text-foreground">{s.label}</span>
             </div>
-            <span style={{ fontSize: 12, fontFamily: FF, color: COLORS.gray, background: COLORS.graySoft, padding: '3px 8px', borderRadius: 6, whiteSpace: 'nowrap' }}>{s.keys}</span>
+            <span className="whitespace-nowrap rounded-md bg-muted px-2 py-[3px] text-xs text-muted-foreground">{s.keys}</span>
           </div>
         </div>
       ))}
@@ -57,16 +56,16 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
   if (isMobile) {
     return (
       <Modal open={open} onClose={onClose} label="Keyboard shortcuts" variant="bottom-sheet" zIndex={50}>
-        <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.line, margin: '4px auto 16px' }} />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h3 style={{ fontFamily: FF, fontSize: 18, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Keyboard size={18} style={{ color: COLORS.gray }} />
+        <div className="mx-auto mb-4 mt-1 h-1 w-9 rounded-sm bg-border" />
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="m-0 flex items-center gap-2 text-lg">
+            <Keyboard size={18} className="text-muted-foreground" />
             Keyboard shortcuts
           </h3>
-          <button onClick={onClose} aria-label="Close" style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 4 }}><X size={18} /></button>
+          <button onClick={onClose} aria-label="Close" className="cursor-pointer border-0 bg-none p-1"><X size={18} /></button>
         </div>
         {list}
-        <p style={{ fontSize: 12, color: COLORS.grayLight, fontFamily: FF, textAlign: 'center', marginTop: 16 }}>
+        <p className="mt-4 text-center text-xs text-ink-faint">
           Shortcuts only work outside text inputs
         </p>
       </Modal>
@@ -80,45 +79,35 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
       label="Keyboard shortcuts"
       variant="center"
       zIndex={50}
-      style={{ width: 'min(520px, 92vw)', maxHeight: '85vh', padding: 24 }}
+      className="w-[min(520px,92vw)] max-h-[85vh] p-6"
     >
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h3 style={{ fontFamily: FF, fontSize: 17, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Keyboard size={18} style={{ color: COLORS.gray }} />
+      <div className="mb-5 flex items-center justify-between">
+        <h3 className="m-0 flex items-center gap-2 text-[17px]">
+          <Keyboard size={18} className="text-muted-foreground" />
           Keyboard shortcuts
         </h3>
         <button
           onClick={onClose}
           aria-label="Close"
-          style={{
-            border: 'none', background: 'none', cursor: 'pointer', padding: 4,
-            borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: COLORS.gray, transition: 'background 0.15s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.background = COLORS.graySoft; }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'none'; }}
+          className="flex cursor-pointer items-center justify-center rounded-md border-0 bg-none p-1 text-muted-foreground transition-colors duration-150 hover:bg-muted"
         >
           <X size={18} />
         </button>
       </div>
 
       {/* Shortcuts list — two-column grid on wider screens */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 24px' }}>
+      <div className="grid grid-cols-2 gap-x-6">
         {SHORTCUTS.map((s, i) => (
           <div key={i}>
-            {s.separator && i > 0 && <div style={{ height: 1, background: COLORS.lineLight, margin: '10px 0', gridColumn: i < 11 ? undefined : '1 / -1' }} />}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 0', minHeight: 38 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                <span style={{ width: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', color: COLORS.grayLight, flexShrink: 0 }}>{s.icon}</span>
-                <span style={{ fontSize: 13, fontFamily: FF, color: COLORS.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</span>
+            {s.separator && i > 0 && <div className={i < 11 ? 'my-2.5 h-px bg-line-soft' : 'col-span-full my-2.5 h-px bg-line-soft'} />}
+            <div className="flex min-h-[38px] items-center justify-between py-[7px]">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="flex w-[18px] shrink-0 items-center justify-center text-ink-faint">{s.icon}</span>
+                <span className="truncate text-[13px] text-foreground">{s.label}</span>
               </div>
               <kbd
-                style={{
-                  fontSize: 11, fontFamily: FF, color: COLORS.gray, background: COLORS.graySoft,
-                  padding: '2px 7px', borderRadius: 5, whiteSpace: 'nowrap', flexShrink: 0,
-                  border: `1px solid ${COLORS.line}`,
-                }}
+                className="shrink-0 whitespace-nowrap rounded-[5px] border border-border bg-muted px-[7px] py-0.5 text-[11px] text-muted-foreground"
               >
                 {s.keys}
               </kbd>
@@ -128,7 +117,7 @@ export function KeyboardShortcutsModal({ open, onClose }: { open: boolean; onClo
       </div>
 
       {/* Footer hint */}
-      <p style={{ fontSize: 11.5, color: COLORS.grayLight, fontFamily: FF, textAlign: 'center', marginTop: 18 }}>
+      <p className="mt-4.5 text-center text-[11.5px] text-ink-faint">
         Shortcuts only fire when not focused on a text input, textarea, or select
       </p>
     </Modal>

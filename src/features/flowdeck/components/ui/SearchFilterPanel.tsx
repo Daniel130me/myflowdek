@@ -2,10 +2,37 @@
 
 import React, { useState } from 'react';
 import { X, SlidersHorizontal, CalendarDays, Bookmark, BookmarkCheck, Trash2 } from 'lucide-react';
-import { COLORS, STATUS_META, STATUS_ORDER, PRIORITY_META, type SearchFilters, type SavedFilter, type Tag, type MemberInfo, EMPTY_FILTERS } from '@/features/flowdeck/model';
-import { FF } from './styles';
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, type SearchFilters, type SavedFilter, type Tag, type MemberInfo, EMPTY_FILTERS } from '@/features/flowdeck/model';
 import { Avatar } from './Avatar';
 import { TagPill } from './TagPill';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
+
+/* Shared panel idioms (each used by several sections below). */
+const PANEL_CLASSES =
+  'absolute top-full right-0 z-30 mt-2 w-[min(380px,calc(100vw-24px))] max-h-[calc(100dvh-110px)] ' +
+  'overflow-y-auto rounded-2xl border border-border bg-card shadow-card-lg';
+const SECTION_CLASSES = 'border-b border-line-soft px-4 py-3.5';
+const LABEL_CLASSES = 'mb-2 text-[11px] font-bold tracking-[0.5px] text-muted-foreground uppercase';
+const PILL_CLASSES =
+  'inline-flex cursor-pointer items-center gap-[5px] rounded-lg border-[1.5px] px-2.5 py-[5px] text-xs transition-colors duration-150';
+const PILL_IDLE = 'border-border bg-card text-foreground';
+const PILL_ACTIVE = 'border-primary bg-accent font-semibold text-accent-dark';
+
+/* Dot colors — the fg tokens behind the STATUS_PILL_CLASSES pair and the
+ * PRIORITY_TEXT_CLASSES colors (the old inline `meta.color` values). */
+const STATUS_DOT_CLASSES: Record<string, string> = {
+  backlog: 'bg-status-backlog-fg',
+  in_progress: 'bg-status-progress-fg',
+  review: 'bg-status-review-fg',
+  done: 'bg-status-done-fg',
+};
+const PRIORITY_DOT_CLASSES: Record<string, string> = {
+  low: 'bg-muted-foreground',
+  medium: 'bg-teal',
+  high: 'bg-amber',
+  urgent: 'bg-red',
+};
 
 interface SearchFilterPanelProps {
   open: boolean;
@@ -39,88 +66,50 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
     onChange({ ...filters, [key]: val });
   }
 
-  const panelStyle: React.CSSProperties = {
-    position: 'absolute', top: '100%', right: 0, marginTop: 8,
-    width: 'min(380px, calc(100vw - 24px))',
-    maxHeight: 'calc(100dvh - 110px)', overflowY: 'auto',
-    background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 14,
-    boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)',
-    zIndex: 30, padding: 0,
-  };
-
-  const sectionStyle: React.CSSProperties = {
-    padding: '14px 16px',
-    borderBottom: `1px solid ${COLORS.lineLight}`,
-  };
-
-  const labelStyle: React.CSSProperties = {
-    fontSize: 11, fontWeight: 700, fontFamily: FF, color: COLORS.gray,
-    textTransform: 'uppercase' as const, letterSpacing: 0.5, marginBottom: 8,
-  };
-
-  const pillBase: React.CSSProperties = {
-    display: 'inline-flex', alignItems: 'center', gap: 5,
-    padding: '5px 10px', borderRadius: 8, border: `1.5px solid ${COLORS.line}`,
-    fontSize: 12, fontFamily: FF, cursor: 'pointer', transition: 'all 0.12s',
-    background: '#FFFFFF', color: COLORS.ink,
-  };
-
-  const pillActive: React.CSSProperties = {
-    ...pillBase,
-    borderColor: COLORS.accent, background: COLORS.accentSoft, color: '#9A3412', fontWeight: 600,
-  };
-
   return (
     <>
-      <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 29 }} />
-      <div style={panelStyle}>
+      <div onClick={onClose} className="fixed inset-0 z-[29]" />
+      <div className={PANEL_CLASSES}>
         {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: `1px solid ${COLORS.line}` }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <SlidersHorizontal size={15} color={COLORS.ink} />
-            <span style={{ fontSize: 14, fontWeight: 700, fontFamily: FF, color: COLORS.ink }}>Filters</span>
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal size={15} className="text-foreground" />
+            <span className="text-sm font-bold text-foreground">Filters</span>
             {activeFilterCount > 0 && (
-              <span style={{ fontSize: 11, fontWeight: 700, fontFamily: FF, color: '#FFFFFF', background: COLORS.accent, borderRadius: 9999, padding: '1px 7px', minWidth: 18, textAlign: 'center' }}>{activeFilterCount}</span>
+              <span className="min-w-[18px] rounded-full bg-primary px-[7px] py-px text-center text-[11px] font-bold text-white">{activeFilterCount}</span>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div className="flex items-center gap-1.5">
             {activeFilterCount > 0 && (
-              <button onClick={onClear} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 12, fontFamily: FF, color: COLORS.accent, fontWeight: 600 }}>Clear all</button>
+              <button onClick={onClear} className="cursor-pointer border-0 bg-none p-0 text-xs font-semibold text-primary">Clear all</button>
             )}
-            <button onClick={onClose} style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 4, borderRadius: 8, display: 'flex', alignItems: 'center' }}><X size={16} /></button>
+            <button onClick={onClose} className="flex cursor-pointer items-center rounded-lg border-0 bg-none p-1 text-muted-foreground"><X size={16} /></button>
           </div>
         </div>
 
         {/* Saved Filters */}
         {savedFilters !== undefined && (
-          <div style={sectionStyle}>
-            <div style={labelStyle}>Saved Filters</div>
+          <div className={SECTION_CLASSES}>
+            <div className={LABEL_CLASSES}>Saved Filters</div>
             {savedFilters.length === 0 ? (
-              <div style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>No saved filters</div>
+              <div className="text-xs text-muted-foreground">No saved filters</div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <div className="flex flex-col gap-0.5">
                 {savedFilters.map(sf => (
                   <div
                     key={sf.id}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                      padding: '8px 12px', borderRadius: 8, cursor: 'pointer',
-                    }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = '#F3F4F6'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = 'transparent'; }}
+                    className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 hover:bg-muted"
                   >
                     <span
                       onClick={() => { onApplySavedFilter?.(sf.id); onClose(); }}
-                      style={{ fontSize: 13, fontWeight: 600, fontFamily: FF, color: COLORS.ink }}
+                      className="text-[13px] font-semibold text-foreground"
                     >
                       {sf.name}
                     </span>
                     {onDeleteSavedFilter && (
                       <button
                         onClick={e => { e.stopPropagation(); onDeleteSavedFilter(sf.id); }}
-                        style={{ border: 'none', background: 'none', cursor: 'pointer', color: COLORS.gray, padding: 2, display: 'flex', borderRadius: 4 }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = COLORS.red; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = COLORS.gray; }}
+                        className="flex cursor-pointer rounded border-0 bg-none p-0.5 text-muted-foreground transition-colors duration-150 hover:text-red"
                       >
                         <Trash2 size={12} />
                       </button>
@@ -133,15 +122,15 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
         )}
 
         {/* Status */}
-        <div style={sectionStyle}>
-          <div style={labelStyle}>Status</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div className={SECTION_CLASSES}>
+          <div className={LABEL_CLASSES}>Status</div>
+          <div className="flex flex-wrap gap-1.5">
             {STATUS_ORDER.map(s => {
               const meta = STATUS_META[s];
               const active = filters.statuses.includes(s);
               return (
-                <button key={s} onClick={() => set('statuses', toggleArray(filters.statuses, s))} style={active ? pillActive : pillBase}>
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: meta.color, flexShrink: 0 }} />
+                <button key={s} onClick={() => set('statuses', toggleArray(filters.statuses, s))} className={cn(PILL_CLASSES, active ? PILL_ACTIVE : PILL_IDLE)}>
+                  <span className={cn('size-[7px] shrink-0 rounded-full', STATUS_DOT_CLASSES[s])} />
                   {meta.label}
                 </button>
               );
@@ -150,14 +139,14 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
         </div>
 
         {/* Priority */}
-        <div style={sectionStyle}>
-          <div style={labelStyle}>Priority</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div className={SECTION_CLASSES}>
+          <div className={LABEL_CLASSES}>Priority</div>
+          <div className="flex flex-wrap gap-1.5">
             {Object.entries(PRIORITY_META).map(([k, v]) => {
               const active = filters.priorities.includes(k);
               return (
-                <button key={k} onClick={() => set('priorities', toggleArray(filters.priorities, k))} style={active ? pillActive : pillBase}>
-                  <span style={{ width: 7, height: 7, borderRadius: 2, background: v.color, flexShrink: 0, transform: 'rotate(45deg)' }} />
+                <button key={k} onClick={() => set('priorities', toggleArray(filters.priorities, k))} className={cn(PILL_CLASSES, active ? PILL_ACTIVE : PILL_IDLE)}>
+                  <span className={cn('size-[7px] shrink-0 rotate-45 rounded-sm', PRIORITY_DOT_CLASSES[k])} />
                   {v.label}
                 </button>
               );
@@ -167,13 +156,13 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
 
         {/* Assignee */}
         {members.length > 0 && (
-          <div style={sectionStyle}>
-            <div style={labelStyle}>Assignee</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div className={SECTION_CLASSES}>
+            <div className={LABEL_CLASSES}>Assignee</div>
+            <div className="flex flex-wrap gap-1.5">
               {members.map(m => {
                 const active = filters.assignees.includes(m.id);
                 return (
-                  <button key={m.id} onClick={() => set('assignees', toggleArray(filters.assignees, m.id))} style={active ? pillActive : pillBase}>
+                  <button key={m.id} onClick={() => set('assignees', toggleArray(filters.assignees, m.id))} className={cn(PILL_CLASSES, active ? PILL_ACTIVE : PILL_IDLE)}>
                     <Avatar id={m.id} size={16} />
                     {m.name.split(' ')[0]}
                   </button>
@@ -185,14 +174,14 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
 
         {/* Tags */}
         {tags.length > 0 && (
-          <div style={sectionStyle}>
-            <div style={labelStyle}>Tags</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div className={SECTION_CLASSES}>
+            <div className={LABEL_CLASSES}>Tags</div>
+            <div className="flex flex-wrap gap-1.5">
               {tags.map(tag => {
                 const active = filters.tags.includes(tag.id);
                 return (
-                  <button key={tag.id} onClick={() => set('tags', toggleArray(filters.tags, tag.id))} style={active ? pillActive : pillBase}>
-                    <span style={{ width: 8, height: 8, borderRadius: 3, background: tag.color, flexShrink: 0 }} />
+                  <button key={tag.id} onClick={() => set('tags', toggleArray(filters.tags, tag.id))} className={cn(PILL_CLASSES, active ? PILL_ACTIVE : PILL_IDLE)}>
+                    <span style={dataColorStyle(tag.color)} className="size-2 shrink-0 rounded-[3px] bg-(--data-color)" />
                     {tag.name}
                   </button>
                 );
@@ -202,31 +191,27 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
         )}
 
         {/* Date Range */}
-        <div style={sectionStyle}>
-          <div style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 5 }}><CalendarDays size={11} /> Due Date Range</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>After</span>
-              <input type="date" value={filters.dueAfter || ''} onChange={e => set('dueAfter', e.target.value || null)} style={{ padding: '5px 8px', borderRadius: 8, border: `1.5px solid ${COLORS.line}`, fontSize: 12, fontFamily: FF, outline: 'none', color: COLORS.ink }} />
+        <div className={SECTION_CLASSES}>
+          <div className={cn(LABEL_CLASSES, 'mb-2 flex items-center gap-[5px]')}><CalendarDays size={11} /> Due Date Range</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-muted-foreground">After</span>
+              <input type="date" value={filters.dueAfter || ''} onChange={e => set('dueAfter', e.target.value || null)} className="rounded-lg border-[1.5px] border-border px-2 py-[5px] text-xs text-foreground outline-none" />
             </div>
-            <span style={{ fontSize: 12, color: COLORS.grayLight, fontFamily: FF }}>–</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 12, color: COLORS.gray, fontFamily: FF }}>Before</span>
-              <input type="date" value={filters.dueBefore || ''} onChange={e => set('dueBefore', e.target.value || null)} style={{ padding: '5px 8px', borderRadius: 8, border: `1.5px solid ${COLORS.line}`, fontSize: 12, fontFamily: FF, outline: 'none', color: COLORS.ink }} />
+            <span className="text-xs text-ink-faint">–</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-muted-foreground">Before</span>
+              <input type="date" value={filters.dueBefore || ''} onChange={e => set('dueBefore', e.target.value || null)} className="rounded-lg border-[1.5px] border-border px-2 py-[5px] text-xs text-foreground outline-none" />
             </div>
           </div>
         </div>
 
         {/* Save Filter Button */}
         {onSaveFilter && !showSaveInput && (
-          <div style={{ padding: '10px 16px 14px' }}>
+          <div className="px-4 pt-2.5 pb-3.5">
             <button
               onClick={() => setShowSaveInput(true)}
-              style={{
-                width: '100%', padding: '10px', background: COLORS.accentSoft, color: '#9A3412',
-                fontWeight: 700, fontSize: 12.5, fontFamily: FF, borderRadius: 10,
-                border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              }}
+              className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-btn border-0 bg-accent py-2.5 text-xs font-bold text-accent-dark"
             >
               <Bookmark size={14} />
               Save current filter
@@ -236,7 +221,7 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
 
         {/* Save Filter Input */}
         {onSaveFilter && showSaveInput && (
-          <div style={{ padding: '10px 16px 14px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="flex flex-col gap-2 px-4 pt-2.5 pb-3.5">
             <input
               autoFocus
               value={saveName}
@@ -253,12 +238,9 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
                 }
               }}
               placeholder="Filter name…"
-              style={{
-                fontSize: 12.5, fontFamily: FF, padding: '8px 12px',
-                border: `1.5px solid ${COLORS.accent}`, borderRadius: 10, outline: 'none', color: COLORS.ink,
-              }}
+              className="rounded-btn border-[1.5px] border-primary px-3 py-2 text-xs text-foreground outline-none"
             />
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="flex gap-2">
               <button
                 onClick={() => {
                   if (saveName.trim()) {
@@ -267,19 +249,11 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
                     setShowSaveInput(false);
                   }
                 }}
-                style={{
-                  flex: 1, padding: '7px 0', background: COLORS.accent, color: '#FFFFFF',
-                  fontWeight: 600, fontSize: 12, fontFamily: FF, borderRadius: 10,
-                  border: 'none', cursor: 'pointer',
-                }}
+                className="flex-1 cursor-pointer rounded-btn border-0 bg-primary py-[7px] text-xs font-semibold text-white"
               >Save</button>
               <button
                 onClick={() => { setSaveName(''); setShowSaveInput(false); }}
-                style={{
-                  flex: 1, padding: '7px 0', background: '#FFFFFF', color: COLORS.gray,
-                  fontWeight: 600, fontSize: 12, fontFamily: FF, borderRadius: 10,
-                  border: `1.5px solid ${COLORS.line}`, cursor: 'pointer',
-                }}
+                className="flex-1 cursor-pointer rounded-btn border-[1.5px] border-border bg-card py-[7px] text-xs font-semibold text-muted-foreground"
               >Cancel</button>
             </div>
           </div>

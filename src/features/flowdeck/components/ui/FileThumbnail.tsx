@@ -1,8 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { COLORS } from '@/features/flowdeck/model';
-import { FF } from './styles';
+import { cn } from '@/lib/utils';
 
 interface FileThumbnailProps {
   name: string;
@@ -45,32 +44,26 @@ export function FileThumbnail({ name, thumbnailUrl, size = 'md', rounded }: File
   /* No thumbnail → fallback icon badge */
   if (!thumbnailUrl || errored) {
     return (
-      <div style={{
-        width: s.w, height: s.h, borderRadius: radius,
-        background: `linear-gradient(135deg, ${tint}18, ${tint}30)`,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        flexShrink: 0, overflow: 'hidden', position: 'relative',
-      }}>
-        <span style={{
-          fontSize: s.fontSize || 10, fontWeight: 800, color: tint,
-          fontFamily: FF, textTransform: 'uppercase' as const, letterSpacing: 0.3,
-        }}>{ext || 'FILE'}</span>
+      <div
+        style={{ width: s.w, height: s.h, borderRadius: radius, background: `linear-gradient(135deg, ${tint}18, ${tint}30)` }} // dynamic size/radius from props + data-derived tint gradient
+        className="relative flex shrink-0 items-center justify-center overflow-hidden"
+      >
+        <span
+          style={{ fontSize: s.fontSize || 10, color: tint }} // dynamic font size + data-derived tint
+          className="font-extrabold tracking-[0.3px] uppercase"
+        >{ext || 'FILE'}</span>
       </div>
     );
   }
 
   return (
-    <div style={{
-      width: s.w, height: s.h, borderRadius: radius,
-      overflow: 'hidden', flexShrink: 0, position: 'relative',
-      background: '#F3F4F6',
-    }}>
+    <div
+      style={{ width: s.w, height: s.h, borderRadius: radius }} // dynamic size/radius from props
+      className="relative shrink-0 overflow-hidden bg-line-soft"
+    >
       {!loaded && (
-        <div style={{
-          position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: '#F3F4F6',
-        }}>
-          <div style={{ width: 14, height: 14, borderRadius: 3, border: `2px solid ${COLORS.line}`, borderTopColor: COLORS.accent, animation: 'spin 0.8s linear infinite' }} />
+        <div className="absolute inset-0 flex items-center justify-center bg-line-soft">
+          <div className="size-3.5 animate-[spin_0.8s_linear_infinite] rounded-[3px] border-2 border-border border-t-primary" />
         </div>
       )}
       <img
@@ -78,19 +71,13 @@ export function FileThumbnail({ name, thumbnailUrl, size = 'md', rounded }: File
         alt={name}
         onLoad={() => setLoaded(true)}
         onError={() => setErrored(true)}
-        style={{
-          width: '100%', height: '100%', objectFit: 'cover',
-          opacity: loaded ? 1 : 0, transition: 'opacity 0.2s ease',
-        }}
+        className={cn('h-full w-full object-cover transition-opacity duration-200', loaded ? 'opacity-100' : 'opacity-0')}
       />
       {/* Extension badge */}
-      <span style={{
-        position: 'absolute', bottom: 3, right: 3,
-        fontSize: 7, fontWeight: 700, color: '#FFFFFF',
-        background: tint, padding: '1px 4px', borderRadius: 4,
-        fontFamily: FF, textTransform: 'uppercase' as const, letterSpacing: 0.3,
-        boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-      }}>{ext}</span>
+      <span
+        style={{ background: tint }} // data-derived tint
+        className="absolute bottom-[3px] right-[3px] rounded px-1 py-px text-[7px] font-bold tracking-[0.3px] text-white uppercase shadow-[0_1px_3px_rgba(0,0,0,0.2)]"
+      >{ext}</span>
     </div>
   );
 }
@@ -104,36 +91,25 @@ interface FileThumbnailGridProps {
 export function FileThumbnailGrid({ files, max = 3 }: FileThumbnailGridProps) {
   const shown = files.slice(0, max);
   const remaining = files.length - max;
-  const gap = 4;
 
   return (
-    <div style={{ display: 'flex', gap, alignItems: 'center' }}>
+    <div className="flex items-center gap-1">
       {shown.map((f, i) => (
-        <div key={i} style={{
-          width: 28, height: 28, borderRadius: 6, overflow: 'hidden',
-          border: '2px solid #FFFFFF',
-          boxShadow: i === 0 ? 'none' : `0 0 0 -${gap}px #FFFFFF`,
-          marginLeft: i === 0 ? 0 : -gap,
-          position: 'relative', flexShrink: 0,
-          background: '#F3F4F6',
-        }}>
+        <div key={i} className={cn(
+          'relative size-7 shrink-0 overflow-hidden rounded-md border-2 border-white bg-line-soft',
+          i === 0 ? 'ml-0 shadow-none' : '-ml-1 shadow-[0_0_0_-4px_#FFFFFF]', // reproduces the (no-op) negative-spread shadow
+        )}>
           {f.thumbnailUrl ? (
-            <img src={f.thumbnailUrl} alt={f.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <img src={f.thumbnailUrl} alt={f.name} className="h-full w-full object-cover" />
           ) : (
-            <div style={{
-              width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'linear-gradient(135deg, #6B728018, #6B728030)',
-            }}>
-              <span style={{ fontSize: 7, fontWeight: 800, color: '#6B7280', fontFamily: FF }}>{(f.name.split('.').pop() || '').toUpperCase().slice(0, 3)}</span>
+            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-[#6B728018] to-[#6B728030]">
+              <span className="text-[7px] font-extrabold text-muted-foreground">{(f.name.split('.').pop() || '').toUpperCase().slice(0, 3)}</span>
             </div>
           )}
         </div>
       ))}
       {remaining > 0 && (
-        <span style={{
-          fontSize: 10, fontWeight: 600, color: COLORS.gray, fontFamily: FF,
-          marginLeft: 2,
-        }}>+{remaining}</span>
+        <span className="ml-0.5 text-[10px] font-semibold text-muted-foreground">+{remaining}</span>
       )}
     </div>
   );

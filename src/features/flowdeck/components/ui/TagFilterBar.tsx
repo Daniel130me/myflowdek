@@ -2,8 +2,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Filter } from 'lucide-react';
-import { COLORS, type Tag } from '@/features/flowdeck/model';
-import { FF } from './styles';
+import { type Tag } from '@/features/flowdeck/model';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 
 interface TagFilterBarProps {
   tags: Tag[];
@@ -28,30 +29,20 @@ export function TagFilterBar({ tags, selectedTagIds, onToggleTag, onClearAll }: 
   const activeCount = selectedTagIds.size;
 
   return (
-    <div ref={ref} style={{ position: 'relative', display: 'inline-flex' }}>
+    <div ref={ref} className="relative inline-flex">
       <button
         onClick={() => setOpen(o => !o)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 6,
-          padding: '7px 12px', borderRadius: 10, cursor: 'pointer',
-          border: `1px solid ${activeCount > 0 ? COLORS.accent : COLORS.line}`,
-          background: activeCount > 0 ? COLORS.accentSoft : '#FFFFFF',
-          fontFamily: FF, fontSize: 12.5, fontWeight: 600,
-          color: activeCount > 0 ? '#9A3412' : COLORS.ink,
-          transition: 'all 0.15s',
-        }}
+        className={cn(
+          'flex cursor-pointer items-center gap-1.5 rounded-btn border px-3 py-[7px] text-xs font-semibold transition-colors duration-150',
+          activeCount > 0 ? 'border-primary bg-accent text-accent-dark' : 'border-border bg-card text-foreground',
+        )}
       >
         <Filter size={13} />
         <span>{activeCount > 0 ? `${activeCount} tag${activeCount > 1 ? 's' : ''}` : 'Tags'}</span>
         {activeCount > 0 && (
           <span
             onClick={e => { e.stopPropagation(); onClearAll(); }}
-            style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              width: 16, height: 16, borderRadius: 9999,
-              background: COLORS.accent, color: '#FFFFFF',
-              marginLeft: 2,
-            }}
+            className="ml-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-white"
           >
             <X size={9} />
           </span>
@@ -59,14 +50,9 @@ export function TagFilterBar({ tags, selectedTagIds, onToggleTag, onClearAll }: 
       </button>
 
       {open && (
-        <div style={{
-          position: 'absolute', top: '100%', left: 0, marginTop: 4,
-          background: '#FFFFFF', border: `1px solid ${COLORS.line}`,
-          borderRadius: 12, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)',
-          zIndex: 30, padding: 8, minWidth: 200, maxHeight: 320, overflowY: 'auto',
-        }}>
+        <div className="absolute top-full left-0 z-30 mt-1 min-h-0 max-h-[320px] min-w-[200px] overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-card-lg">
           {tags.length === 0 && (
-            <div style={{ padding: '10px 12px', fontSize: 12.5, color: COLORS.gray, fontFamily: FF, textAlign: 'center' }}>
+            <div className="px-3 py-2.5 text-center text-xs text-muted-foreground">
               No tags in this project
             </div>
           )}
@@ -76,41 +62,27 @@ export function TagFilterBar({ tags, selectedTagIds, onToggleTag, onClearAll }: 
               <button
                 key={tag.id}
                 onClick={() => onToggleTag(tag.id)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 8,
-                  padding: '7px 10px', borderRadius: 8, border: 'none',
-                  background: active ? COLORS.accentSoft : 'transparent',
-                  cursor: 'pointer', width: '100%', textAlign: 'left',
-                  transition: 'background 0.12s',
-                }}
-                onMouseEnter={e => { if (!active) e.currentTarget.style.background = '#F3F4F6'; }}
-                onMouseLeave={e => { if (!active) e.currentTarget.style.background = 'transparent'; }}
+                className={cn(
+                  'flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 px-2.5 py-[7px] text-left transition-colors duration-150',
+                  active ? 'bg-accent' : 'bg-transparent hover:bg-muted',
+                )}
               >
-                <div style={{
-                  width: 14, height: 14, borderRadius: 4,
-                  border: `2px solid ${active ? COLORS.accent : COLORS.line}`,
-                  background: active ? COLORS.accent : 'transparent',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  flexShrink: 0,
-                }}>
-                  {active && <span style={{ color: '#FFFFFF', fontSize: 9, lineHeight: 1 }}>&#10003;</span>}
+                <div className={cn(
+                  'flex size-3.5 shrink-0 items-center justify-center rounded border-2',
+                  active ? 'border-primary bg-primary' : 'border-border bg-transparent',
+                )}>
+                  {active && <span className="text-[9px] leading-none text-white">&#10003;</span>}
                 </div>
-                <span style={{ width: 10, height: 10, borderRadius: 3, background: tag.color, flexShrink: 0 }} />
-                <span style={{ fontSize: 12.5, fontFamily: FF, color: COLORS.ink, fontWeight: active ? 600 : 400 }}>{tag.name}</span>
+                <span style={dataColorStyle(tag.color)} className="size-2.5 shrink-0 rounded-[3px] bg-(--data-color)" />
+                <span className={cn('text-xs text-foreground', active ? 'font-semibold' : 'font-normal')}>{tag.name}</span>
               </button>
             );
           })}
           {tags.length > 1 && (
-            <div style={{ borderTop: `1px solid ${COLORS.line}`, marginTop: 4, paddingTop: 4 }}>
+            <div className="mt-1 border-t border-border pt-1">
               <button
                 onClick={onClearAll}
-                style={{
-                  width: '100%', padding: '7px 10px', borderRadius: 8, border: 'none',
-                  background: 'transparent', cursor: 'pointer', textAlign: 'left',
-                  fontSize: 12.5, fontFamily: FF, color: COLORS.gray,
-                }}
-                onMouseEnter={e => e.currentTarget.style.background = '#F3F4F6'}
-                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                className="w-full cursor-pointer rounded-lg border-0 bg-transparent px-2.5 py-[7px] text-left text-xs text-muted-foreground hover:bg-muted"
               >Clear all filters</button>
             </div>
           )}

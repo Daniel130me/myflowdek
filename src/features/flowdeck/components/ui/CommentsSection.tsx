@@ -2,16 +2,22 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, Trash2, Pencil, Reply, ChevronDown, ChevronRight, MessageSquare, Paperclip, X, FileText } from 'lucide-react';
-import { COLORS, FF, type Comment, type ActivityEntry, type Reaction, type MemberInfo, type FileItem } from '@/features/flowdeck/model';
+import { type Comment, type ActivityEntry, type Reaction, type MemberInfo, type FileItem } from '@/features/flowdeck/model';
 import { Avatar } from './Avatar';
 import { Field } from './Field';
 import { useMemberDirectory } from './MemberDirectory';
 import { MarkdownPreview } from './MarkdownDescription';
 import { applyMarkdownFormat, MarkdownToolbar, type MarkdownFormat } from './MarkdownToolbar';
 import { formatDate, formatTime } from '@/shared/utils/format';
+import { cn } from '@/lib/utils';
 
 /* ---- Quick-reaction emojis ---- */
 const QUICK_REACTIONS = ['❤️', '👍', '🎉', '🎊', '👏', '😮', '😎', '👀'];
+
+/* Shared class strings (each repeats 2+ times below). */
+const ICON_ACTION_BTN = 'flex cursor-pointer rounded border-0 bg-none p-0.5 text-ink-faint transition-colors duration-150';
+const LIST_SCROLL = 'flex max-h-[300px] flex-col overflow-y-auto';
+const EMPTY_NOTE = 'py-3 text-center text-xs text-muted-foreground';
 
 /* ---- Component props ---- */
 interface CommentsSectionProps {
@@ -171,22 +177,19 @@ export function CommentsSection({
   function MentionDropdown({ matches, idx, onSelect, position }: { matches: MemberInfo[]; idx: number; onSelect: (member: MemberInfo) => void; position: 'above' | 'below' }) {
     if (matches.length === 0) return null;
     return (
-      <div style={{ position: position === 'above' ? 'absolute' as const : 'absolute' as const, ...(position === 'above' ? { bottom: '100%', marginBottom: 4 } : { top: '100%', marginTop: 4 }), left: 0, background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 10, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)', zIndex: 10, padding: 4, minWidth: 200, maxHeight: 200, overflowY: 'auto' }}>
+      <div className={cn('absolute left-0 z-10 max-h-[200px] min-w-[200px] overflow-y-auto rounded-btn border border-border bg-card p-1 shadow-card-lg', position === 'above' ? 'bottom-full mb-1' : 'top-full mt-1')}>
         {matches.map((m, i) => (
           <button
             key={m.id}
             type="button"
             onMouseDown={event => event.preventDefault()}
             onClick={() => onSelect(m)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8, border: 'none',
-              background: i === idx ? '#F3F4F6' : 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left',
-            }}
+            className={cn('flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 px-2 py-1.5 text-left', i === idx ? 'bg-muted' : 'bg-transparent')}
           >
             <Avatar id={m.id} size={24} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 12.5, fontWeight: 600, fontFamily: FF, color: COLORS.ink }}>{m.name}</div>
-              <div style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>{m.role ?? ''}</div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold text-foreground">{m.name}</div>
+              <div className="text-[11px] text-muted-foreground">{m.role ?? ''}</div>
             </div>
           </button>
         ))}
@@ -198,7 +201,7 @@ export function CommentsSection({
   function ReactionBar({ commentId, reactions }: { commentId: string; reactions?: Reaction[] }) {
     if (!reactions || reactions.length === 0) return null;
     return (
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
+      <div className="mt-1.5 flex flex-wrap gap-1">
         {reactions.map(r => {
           const hasReacted = r.userIds.includes(currentUserId);
           return (
@@ -207,16 +210,13 @@ export function CommentsSection({
               type="button"
               onClick={() => onToggleReaction && onToggleReaction(commentId, r.emoji)}
               title={r.userIds.map(uid => memberList.find(m => m.id === uid)?.name).filter(Boolean).join(', ')}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 3, padding: '2px 7px', borderRadius: 9999,
-                border: hasReacted ? `1.5px solid ${COLORS.accent}` : `1px solid ${COLORS.line}`,
-                background: hasReacted ? 'rgba(254,128,41,0.08)' : '#F9FAFB',
-                cursor: 'pointer', fontSize: 12, fontFamily: FF, lineHeight: 1.6,
-                transition: 'all 0.12s',
-              }}
+              className={cn(
+                'inline-flex cursor-pointer items-center gap-[3px] rounded-full px-[7px] py-0.5 text-xs leading-[1.6] transition-colors duration-150',
+                hasReacted ? 'border-[1.5px] border-primary bg-[rgba(254,128,41,0.08)]' : 'border border-border bg-gray-wash',
+              )}
             >
               <span>{r.emoji}</span>
-              <span style={{ fontSize: 11, fontWeight: 600, color: hasReacted ? COLORS.accent : COLORS.gray }}>{r.userIds.length}</span>
+              <span className={cn('text-[11px] font-semibold', hasReacted ? 'text-primary' : 'text-muted-foreground')}>{r.userIds.length}</span>
             </button>
           );
         })}
@@ -260,21 +260,16 @@ export function CommentsSection({
           type="button"
           onClick={toggle}
           title="Add reaction"
-          style={{
-            display: 'inline-flex', alignItems: 'center', gap: 2, padding: '2px 6px', borderRadius: 6,
-            border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 12, color: COLORS.grayLight,
-            transition: 'color 0.12s',
-          }}
-          onMouseEnter={e => { e.currentTarget.style.color = COLORS.gray; }}
-          onMouseLeave={e => { e.currentTarget.style.color = COLORS.grayLight; }}
+          className="inline-flex cursor-pointer items-center gap-0.5 rounded-md border-0 bg-transparent px-1.5 py-0.5 text-xs text-ink-faint transition-colors duration-150 hover:text-muted-foreground"
         >
-          <span style={{ fontSize: 14, lineHeight: 1 }}>❤️</span>
-          <span style={{ fontSize: 11 }}>{(reactions || []).reduce((s, r) => s + r.userIds.length, 0) > 0 ? '+' : ''}</span>
+          <span className="text-sm leading-none">❤️</span>
+          <span className="text-[11px]">{(reactions || []).reduce((s, r) => s + r.userIds.length, 0) > 0 ? '+' : ''}</span>
         </button>
         {open && (
           <div
             ref={pickerRef}
-            style={{ position: 'fixed', top: pos.top, left: pos.left, transform: 'translateY(-100%)', display: 'flex', gap: 2, padding: '6px 8px', background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 10, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08)', zIndex: 9999 }}
+            style={{ top: pos.top, left: pos.left }}
+            className="fixed z-[9999] flex -translate-y-full gap-0.5 rounded-btn border border-border bg-card px-2 py-1.5 shadow-[0_10px_15px_-3px_rgba(0,0,0,0.08)]"
           >
             {QUICK_REACTIONS.map(emoji => (
               <button
@@ -282,12 +277,10 @@ export function CommentsSection({
                 type="button"
                 onClick={() => { if (onToggleReaction) onToggleReaction(commentId, emoji); setOpen(false); }}
                 title={emoji}
-                style={{
-                  fontSize: 18, border: 'none', background: activeEmojis.has(emoji) ? '#F3F4F6' : 'transparent',
-                  borderRadius: 6, cursor: 'pointer', padding: '2px 4px', lineHeight: 1, transition: 'background 0.12s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = '#E5E7EB'; e.currentTarget.style.transform = 'scale(1.2)'; }}
-                onMouseLeave={e => { e.currentTarget.style.background = activeEmojis.has(emoji) ? '#F3F4F6' : 'transparent'; e.currentTarget.style.transform = 'scale(1)'; }}
+                className={cn(
+                  'cursor-pointer rounded-md border-0 px-1 py-0.5 text-lg leading-none transition-colors duration-150 hover:scale-[1.2] hover:bg-border',
+                  activeEmojis.has(emoji) ? 'bg-muted' : 'bg-transparent',
+                )}
               >{emoji}</button>
             ))}
           </div>
@@ -381,32 +374,28 @@ export function CommentsSection({
     }
 
     return (
-      <div style={{ display: 'flex', gap: 10, ...isReply ? { marginLeft: 38, marginTop: 8 } : {} }}>
+      <div className={cn('flex gap-2.5', isReply && 'mt-2 ml-[38px]')}>
         <Avatar id={comment.authorId} size={28} />
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="min-w-0 flex-1">
           {/* Header row */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 12.5, fontWeight: 700, fontFamily: FF }}>{author?.name || 'Unknown'}</span>
-            <span style={{ fontSize: 11, color: COLORS.grayLight, fontFamily: FF }}>{fmtTime(comment.createdAt)}</span>
-            {comment.edited && <span style={{ fontSize: 10, color: COLORS.grayLight, fontFamily: FF, fontStyle: 'italic' }}>(edited)</span>}
-            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 2 }}>
+          <div className="mb-[3px] flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold">{author?.name || 'Unknown'}</span>
+            <span className="text-[11px] text-ink-faint">{fmtTime(comment.createdAt)}</span>
+            {comment.edited && <span className="text-[10px] text-ink-faint italic">(edited)</span>}
+            <div className="ml-auto flex items-center gap-0.5">
               <QuickReactionPicker commentId={comment.id} reactions={comment.reactions} />
               <button
                 type="button"
                 onClick={() => { setShowReplyInput(!showReplyInput); setCollapsed(false); }}
                 title="Reply"
-                style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2, color: COLORS.grayLight, display: 'flex', borderRadius: 4, transition: 'color 0.12s' }}
-                onMouseEnter={e => { e.currentTarget.style.color = COLORS.gray; }}
-                onMouseLeave={e => { e.currentTarget.style.color = COLORS.grayLight; }}
+                className={cn(ICON_ACTION_BTN, 'hover:text-muted-foreground')}
               ><Reply size={12} /></button>
               {comment.authorId === currentUserId && !editing && (
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
                   title="Edit"
-                  style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2, color: COLORS.grayLight, display: 'flex', borderRadius: 4, transition: 'color 0.12s' }}
-                  onMouseEnter={e => { e.currentTarget.style.color = COLORS.gray; }}
-                  onMouseLeave={e => { e.currentTarget.style.color = COLORS.grayLight; }}
+                  className={cn(ICON_ACTION_BTN, 'hover:text-muted-foreground')}
                 ><Pencil size={12} /></button>
               )}
               {comment.authorId === currentUserId && (
@@ -414,9 +403,7 @@ export function CommentsSection({
                   type="button"
                   onClick={() => onDeleteComment(comment.id)}
                   title="Delete"
-                  style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 2, color: COLORS.grayLight, display: 'flex', borderRadius: 4, transition: 'color 0.12s' }}
-                  onMouseEnter={e => { e.currentTarget.style.color = COLORS.red; }}
-                  onMouseLeave={e => { e.currentTarget.style.color = COLORS.grayLight; }}
+                  className={cn(ICON_ACTION_BTN, 'hover:text-red')}
                 ><Trash2 size={12} /></button>
               )}
             </div>
@@ -424,7 +411,7 @@ export function CommentsSection({
 
           {/* Comment body */}
           {editing ? (
-            <div style={{ position: 'relative' }}>
+            <div className="relative">
               <textarea
                 ref={editRef}
                 value={editDraft}
@@ -433,25 +420,21 @@ export function CommentsSection({
                   if (e.key === 'Escape') cancelEdit();
                   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); saveEdit(); }
                 }}
-                style={{
-                  width: '100%', minHeight: 60, padding: '8px 10px', borderRadius: 8,
-                  border: `1.5px solid ${COLORS.accent}`, fontSize: 13, fontFamily: FF, color: COLORS.ink,
-                  outline: 'none', boxShadow: '0 0 0 3px rgba(254,128,41,0.12)', lineHeight: 1.5, resize: 'none',
-                }}
+                className="w-full min-h-[60px] rounded-lg border-[1.5px] border-primary px-2.5 py-2 text-[13px] leading-snug text-foreground shadow-[0_0_0_3px_rgba(254,128,41,0.12)] outline-none resize-none"
               />
-              <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-                <button onClick={cancelEdit} style={{ padding: '4px 12px', borderRadius: 6, border: `1px solid ${COLORS.line}`, background: '#FFFFFF', fontSize: 11.5, fontWeight: 600, cursor: 'pointer', fontFamily: FF, color: COLORS.ink }}>Cancel</button>
-                <button onClick={saveEdit} style={{ padding: '4px 12px', borderRadius: 6, border: 'none', background: COLORS.accent, fontSize: 11.5, fontWeight: 600, cursor: 'pointer', fontFamily: FF, color: '#FFFFFF' }}>Save</button>
+              <div className="mt-1.5 flex gap-1.5">
+                <button onClick={cancelEdit} className="cursor-pointer rounded-md border border-border bg-card px-3 py-1 text-[11.5px] font-semibold text-foreground">Cancel</button>
+                <button onClick={saveEdit} className="cursor-pointer rounded-md border-0 bg-primary px-3 py-1 text-[11.5px] font-semibold text-white">Save</button>
               </div>
             </div>
           ) : (
-            <div style={{ wordBreak: 'break-word' }}>
+            <div className="break-words">
               <MarkdownPreview content={comment.text} members={memberList} />
             </div>
           )}
 
           {!editing && comment.attachments && comment.attachments.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: comment.text ? 7 : 2 }}>
+            <div className={cn('flex flex-col gap-[5px]', comment.text ? 'mt-[7px]' : 'mt-0.5')}>
               {comment.attachments.map(file => (
                 <button
                   key={file.id}
@@ -459,15 +442,10 @@ export function CommentsSection({
                   onClick={() => onViewFile?.(file.id)}
                   disabled={!onViewFile}
                   aria-label={`Preview ${file.name}`}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 7, width: '100%', minHeight: 38,
-                    padding: '7px 9px', borderRadius: 8, border: `1px solid ${COLORS.line}`,
-                    background: '#F9FAFB', color: COLORS.ink, fontFamily: FF, textAlign: 'left',
-                    cursor: onViewFile ? 'pointer' : 'default',
-                  }}
+                  className={cn('flex min-h-[38px] w-full items-center gap-[7px] rounded-lg border border-border bg-gray-wash px-[9px] py-[7px] text-left text-foreground', onViewFile ? 'cursor-pointer' : 'cursor-default')}
                 >
-                  <FileText size={15} color={COLORS.teal} aria-hidden="true" />
-                  <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 12.5, fontWeight: 600 }}>{file.name}</span>
+                  <FileText size={15} className="text-teal" aria-hidden="true" />
+                  <span className="min-w-0 truncate text-xs font-semibold">{file.name}</span>
                 </button>
               ))}
             </div>
@@ -478,13 +456,11 @@ export function CommentsSection({
 
           {/* Replies (only for top-level comments, and only 1 level deep per spec) */}
           {!isReply && hasReplies && (
-            <div style={{ marginTop: 8 }}>
+            <div className="mt-2">
               <button
                 type="button"
                 onClick={() => setCollapsed(!collapsed)}
-                style={{ display: 'flex', alignItems: 'center', gap: 4, border: 'none', background: 'none', cursor: 'pointer', padding: '2px 0', color: COLORS.gray, fontSize: 11.5, fontFamily: FF, fontWeight: 600, transition: 'color 0.12s' }}
-                onMouseEnter={e => { e.currentTarget.style.color = COLORS.ink; }}
-                onMouseLeave={e => { e.currentTarget.style.color = COLORS.gray; }}
+                className="flex cursor-pointer items-center gap-1 border-0 bg-none px-0 py-0.5 text-[11.5px] font-semibold text-muted-foreground transition-colors duration-150 hover:text-foreground"
               >
                 {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
                 <MessageSquare size={11} /> {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
@@ -497,7 +473,7 @@ export function CommentsSection({
 
           {/* Reply input */}
           {!isReply && showReplyInput && (
-            <div style={{ position: 'relative', marginTop: 8 }}>
+            <div className="relative mt-2">
               <textarea
                 ref={replyRef}
                 value={replyText}
@@ -505,11 +481,7 @@ export function CommentsSection({
                 onKeyDown={handleReplyKeyDown}
                 onBlur={() => setTimeout(() => setReplyShowMentions(false), 200)}
                 placeholder={`Reply to ${author?.name || 'Unknown'}… Type @ to mention`}
-                style={{
-                  width: '100%', minHeight: 36, maxHeight: 100, padding: '8px 36px 8px 10px', borderRadius: 8,
-                  border: `1.5px solid ${COLORS.line}`, fontSize: 12.5, fontFamily: FF, color: COLORS.ink,
-                  outline: 'none', lineHeight: 1.4, resize: 'none', boxSizing: 'border-box',
-                }}
+                className="box-border w-full min-h-9 max-h-[100px] rounded-lg border-[1.5px] border-border px-2.5 pr-9 py-2 text-xs leading-tight text-foreground outline-none resize-none"
               />
               {replyShowMentions && (
                 <MentionDropdown
@@ -523,12 +495,7 @@ export function CommentsSection({
                 type="button"
                 onClick={submitReply}
                 disabled={!replyText.trim()}
-                style={{
-                  position: 'absolute', right: 6, bottom: 6, width: 24, height: 24, borderRadius: 6,
-                  border: 'none', background: replyText.trim() ? COLORS.accent : COLORS.line,
-                  color: '#FFFFFF', cursor: replyText.trim() ? 'pointer' : 'not-allowed',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.15s',
-                }}
+                className={cn('absolute right-1.5 bottom-1.5 flex size-6 items-center justify-center rounded-md border-0 text-white transition-colors duration-150', replyText.trim() ? 'bg-primary cursor-pointer' : 'bg-border cursor-not-allowed')}
               ><Send size={12} /></button>
             </div>
           )}
@@ -540,45 +507,34 @@ export function CommentsSection({
   return (
     <Field label={activeTab === 'comments' ? `Comments (${taskComments.length})` : `Activity (${taskActivity.length})`}>
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: 0, marginBottom: 10, borderBottom: `1px solid ${COLORS.line}` }}>
+      <div className="mb-2.5 flex border-b border-border">
         {(['comments', 'activity'] as const).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            style={{
-              padding: '8px 14px', border: 'none', background: 'none', cursor: 'pointer',
-              fontSize: 12.5, fontWeight: activeTab === tab ? 700 : 500, fontFamily: FF,
-              color: activeTab === tab ? COLORS.ink : COLORS.gray,
-              borderBottom: activeTab === tab ? `2px solid ${COLORS.accent}` : '2px solid transparent',
-              marginBottom: -1, transition: 'all 0.15s',
-            }}
+            className={cn('-mb-px cursor-pointer border-0 border-b-2 bg-none px-3.5 py-2 text-xs transition-colors duration-150', activeTab === tab ? 'border-primary font-bold text-foreground' : 'border-transparent font-medium text-muted-foreground')}
           >{tab === 'comments' ? `Comments` : 'Activity'}</button>
         ))}
       </div>
 
       {activeTab === 'comments' ? (
         <>
-          <div ref={listRef} style={{ maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div ref={listRef} className={cn(LIST_SCROLL, 'gap-2.5')}>
             {topLevelComments.length === 0 && (
-              <div style={{ textAlign: 'center', color: COLORS.gray, fontSize: 12.5, fontFamily: FF, padding: '12px 0' }}>No comments yet. Be the first to comment.</div>
+              <div className={EMPTY_NOTE}>No comments yet. Be the first to comment.</div>
             )}
             {topLevelComments.map(c => (
               <CommentCard key={c.id} comment={c} />
             ))}
           </div>
           {/* Main comment input */}
-          <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'flex-start' }}>
+          <div className="mt-2.5 flex items-start gap-2">
             <Avatar id={currentUserId} size={28} />
-            <div style={{ flex: 1, position: 'relative' }}>
+            <div className="relative flex-1">
               {showFilePicker && (
-                <div style={{
-                  position: 'absolute', left: 0, right: 0, bottom: '100%', marginBottom: 6, zIndex: 12,
-                  maxHeight: 220, overflowY: 'auto', padding: 6, borderRadius: 10,
-                  border: `1px solid ${COLORS.line}`, background: '#FFFFFF',
-                  boxShadow: '0 10px 25px rgba(15,23,42,0.12)',
-                }}>
+                <div className="absolute inset-x-0 bottom-full z-[12] mb-1.5 max-h-[220px] overflow-y-auto rounded-btn border border-border bg-card p-1.5 shadow-[0_10px_25px_rgba(15,23,42,0.12)]">
                   {files.length === 0 ? (
-                    <div style={{ padding: '10px 12px', color: COLORS.gray, fontSize: 12.5, fontFamily: FF }}>No project files are available yet.</div>
+                    <div className="px-3 py-2.5 text-xs text-muted-foreground">No project files are available yet.</div>
                   ) : files.map(file => {
                     const selected = selectedFileIds.includes(file.id);
                     return (
@@ -587,53 +543,48 @@ export function CommentsSection({
                         type="button"
                         onClick={() => toggleSelectedFile(file.id)}
                         aria-pressed={selected}
-                        style={{
-                          display: 'flex', alignItems: 'center', gap: 8, width: '100%', minHeight: 42,
-                          padding: '8px 10px', border: 'none', borderRadius: 8,
-                          background: selected ? 'rgba(254,128,41,0.10)' : 'transparent',
-                          color: COLORS.ink, cursor: 'pointer', textAlign: 'left', fontFamily: FF,
-                        }}
+                        className={cn('flex min-h-[42px] w-full cursor-pointer items-center gap-2 rounded-lg border-0 px-2.5 py-2 text-left text-foreground', selected ? 'bg-[rgba(254,128,41,0.10)]' : 'bg-transparent')}
                       >
-                        <FileText size={16} color={selected ? COLORS.accent : COLORS.gray} aria-hidden="true" />
-                        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 12.5 }}>{file.name}</span>
-                        <span style={{ color: selected ? COLORS.accent : COLORS.grayLight, fontSize: 11, fontWeight: 700 }}>{selected ? 'Selected' : 'Attach'}</span>
+                        <FileText size={16} className={selected ? 'text-primary' : 'text-muted-foreground'} aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate text-xs">{file.name}</span>
+                        <span className={cn('text-[11px] font-bold', selected ? 'text-primary' : 'text-ink-faint')}>{selected ? 'Selected' : 'Attach'}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
               {selectedFileIds.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
+                <div className="mb-1.5 flex flex-wrap gap-[5px]">
                   {selectedFileIds.map(fileId => {
                     const file = files.find(candidate => candidate.id === fileId);
                     if (!file) return null;
                     return (
-                      <span key={fileId} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, maxWidth: '100%', padding: '5px 7px', borderRadius: 7, background: '#F3F4F6', color: COLORS.ink, fontFamily: FF, fontSize: 11.5 }}>
+                      <span key={fileId} className="inline-flex max-w-full items-center gap-[5px] rounded-md bg-muted px-[7px] py-[5px] text-[11.5px] text-foreground">
                         <Paperclip size={12} aria-hidden="true" />
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</span>
-                        <button type="button" onClick={() => toggleSelectedFile(fileId)} aria-label={`Remove ${file.name}`} style={{ display: 'grid', placeItems: 'center', width: 24, height: 24, padding: 0, border: 'none', background: 'transparent', color: COLORS.gray, cursor: 'pointer' }}><X size={13} /></button>
+                        <span className="truncate">{file.name}</span>
+                        <button type="button" onClick={() => toggleSelectedFile(fileId)} aria-label={`Remove ${file.name}`} className="grid size-6 cursor-pointer place-items-center border-0 bg-transparent p-0 text-muted-foreground"><X size={13} /></button>
                       </span>
                     );
                   })}
                 </div>
               )}
               {selectedMentionIds.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }} aria-label="Mentioned people">
+                <div className="mb-1.5 flex flex-wrap gap-[5px]" aria-label="Mentioned people">
                   {selectedMentionIds.map(memberId => {
                     const member = memberList.find(candidate => candidate.id === memberId);
                     if (!member) return null;
                     return (
-                      <span key={memberId} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 7px', borderRadius: 7, background: 'rgba(8,145,178,0.09)', color: COLORS.teal, fontFamily: FF, fontSize: 11.5, fontWeight: 600 }}>
+                      <span key={memberId} className="inline-flex items-center gap-[5px] rounded-md bg-[rgba(8,145,178,0.09)] px-[7px] py-1 text-[11.5px] font-semibold text-teal">
                         @{member.name}
-                        <button type="button" onClick={() => setSelectedMentionIds(current => current.filter(id => id !== memberId))} aria-label={`Remove mention of ${member.name}`} style={{ display: 'grid', placeItems: 'center', width: 24, height: 24, padding: 0, border: 0, background: 'transparent', color: COLORS.teal, cursor: 'pointer' }}><X size={13} /></button>
+                        <button type="button" onClick={() => setSelectedMentionIds(current => current.filter(id => id !== memberId))} aria-label={`Remove mention of ${member.name}`} className="grid size-6 cursor-pointer place-items-center border-0 bg-transparent p-0 text-teal"><X size={13} /></button>
                       </span>
                     );
                   })}
                 </div>
               )}
-              <div style={{ border: `1.5px solid ${COLORS.line}`, borderRadius: 10, overflow: 'hidden', background: '#FFFFFF' }}>
+              <div className="overflow-hidden rounded-btn border-[1.5px] border-border bg-card">
                 <MarkdownToolbar onFormat={(format: MarkdownFormat) => applyMarkdownFormat(format, textareaRef.current, text, setText)} />
-                <div style={{ position: 'relative' }}>
+                <div className="relative">
                   <textarea
                     ref={textareaRef}
                     value={text}
@@ -641,12 +592,7 @@ export function CommentsSection({
                     onKeyDown={handleMainKeyDown}
                     onBlur={handleMainBlur}
                     placeholder="Write a comment… Type @ to mention someone"
-                    style={{
-                      width: '100%', minHeight: 72, maxHeight: 160, resize: 'vertical',
-                      padding: '10px 54px 10px 48px', border: 0,
-                      fontSize: 16, fontFamily: FF, color: COLORS.ink,
-                      outline: 'none', boxSizing: 'border-box' as const, lineHeight: 1.4,
-                    }}
+                    className="box-border w-full min-h-[72px] max-h-[160px] resize-y border-0 py-2.5 pr-[54px] pl-12 text-base leading-tight text-foreground outline-none"
                   />
                 </div>
               </div>
@@ -663,42 +609,30 @@ export function CommentsSection({
                 onClick={() => setShowFilePicker(open => !open)}
                 aria-label="Attach project files"
                 aria-expanded={showFilePicker}
-                style={{
-                  position: 'absolute', left: 4, bottom: 7, width: 44, height: 44, borderRadius: 9,
-                  border: 'none', background: showFilePicker ? 'rgba(254,128,41,0.10)' : 'transparent',
-                  color: showFilePicker ? COLORS.accent : COLORS.gray, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
+                className={cn('absolute bottom-[7px] left-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border-0', showFilePicker ? 'bg-[rgba(254,128,41,0.10)] text-primary' : 'bg-transparent text-muted-foreground')}
               ><Paperclip size={18} aria-hidden="true" /></button>
               <button
                 type="button"
                 onClick={submit}
                 disabled={!text.trim() && selectedFileIds.length === 0}
                 aria-label="Send comment"
-                style={{
-                  position: 'absolute', right: 4, bottom: 7,
-                  width: 44, height: 44, borderRadius: 10,
-                  border: 'none', background: text.trim() || selectedFileIds.length > 0 ? COLORS.accent : COLORS.line,
-                  color: '#FFFFFF', cursor: text.trim() || selectedFileIds.length > 0 ? 'pointer' : 'not-allowed',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  transition: 'background 0.15s',
-                }}
+                className={cn('absolute right-1 bottom-[7px] flex h-11 w-11 items-center justify-center rounded-btn border-0 text-white transition-colors duration-150', text.trim() || selectedFileIds.length > 0 ? 'bg-primary cursor-pointer' : 'bg-border cursor-not-allowed')}
               ><Send size={18} aria-hidden="true" /></button>
             </div>
           </div>
         </>
       ) : (
-        <div style={{ maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 0 }}>
+        <div className={LIST_SCROLL}>
           {taskActivity.length === 0 && (
-            <div style={{ textAlign: 'center', color: COLORS.gray, fontSize: 12.5, fontFamily: FF, padding: '12px 0' }}>No activity recorded yet.</div>
+            <div className={EMPTY_NOTE}>No activity recorded yet.</div>
           )}
           {taskActivity.map(a => {
             const author = memberList.find(m => m.id === a.authorId);
             return (
-              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: `1px solid ${COLORS.lineLight}` }}>
+              <div key={a.id} className="flex items-center gap-2 border-b border-line-soft py-1.5">
                 <Avatar id={a.authorId} size={20} />
-                <span style={{ fontSize: 12, fontFamily: FF, color: COLORS.gray, flex: 1 }}>{a.description}</span>
-                <span style={{ fontSize: 11, color: COLORS.grayLight, fontFamily: FF, flexShrink: 0 }}>{fmtTime(a.timestamp)}</span>
+                <span className="min-w-0 flex-1 text-xs text-muted-foreground">{a.description}</span>
+                <span className="shrink-0 text-[11px] text-ink-faint">{fmtTime(a.timestamp)}</span>
               </div>
             );
           })}

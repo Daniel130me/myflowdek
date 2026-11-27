@@ -11,8 +11,27 @@ import {
   Trash2, Copy, CheckSquare, Square, Flag,
   ArrowUpCircle, ArrowDownCircle, Tag as TagIcon, Play, Eye, FolderInput, ArrowRightToLine, Repeat, LayoutList,
 } from 'lucide-react';
-import { STATUS_META, STATUS_ORDER, PRIORITY_META, COLORS, FF, type Task, type Tag, type Project, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
+import { STATUS_META, STATUS_ORDER, PRIORITY_META, type Task, type Tag, type Project, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
+import { cn } from '@/lib/utils';
+
+/* Dot colors for the status/priority submenus — the fg tokens behind each
+ * STATUS_PILL_CLASSES pair and the PRIORITY_TEXT_CLASSES colors, expressed as
+ * backgrounds (the old inline `meta.color` values were exactly these). */
+const STATUS_DOT_CLASSES: Record<TaskStatus, string> = {
+  backlog: 'bg-status-backlog-fg',
+  in_progress: 'bg-status-progress-fg',
+  review: 'bg-status-review-fg',
+  done: 'bg-status-done-fg',
+};
+const PRIORITY_DOT_CLASSES: Record<TaskPriority, string> = {
+  low: 'bg-muted-foreground',
+  medium: 'bg-teal',
+  high: 'bg-amber',
+  urgent: 'bg-red',
+};
+const CHECK_MARK_CLASSES = 'ml-auto text-[11px] text-muted-foreground';
 
 interface TaskContextMenuProps {
   task: Task;
@@ -58,17 +77,17 @@ export function TaskContextMenu({
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
-      <ContextMenuContent style={{ fontFamily: FF, minWidth: 210, zIndex: 9999 }}>
+      <ContextMenuContent className="z-[9999] min-w-[210px]">
         <ContextMenuItem onSelect={() => onOpenTask(task.id)}>
-          <Eye style={{ width: 15, height: 15 }} />
+          <Eye className="size-[15px]" />
           Open task
           <ContextMenuShortcut>Enter</ContextMenuShortcut>
         </ContextMenuItem>
 
         <ContextMenuItem onSelect={() => onToggleComplete(task.id)}>
           {isDone
-            ? <><Square style={{ width: 15, height: 15 }} /> Reopen task</>
-            : <><CheckSquare style={{ width: 15, height: 15 }} /> Mark complete</>
+            ? <><Square className="size-[15px]" /> Reopen task</>
+            : <><CheckSquare className="size-[15px]" /> Mark complete</>
           }
           <ContextMenuShortcut>Space</ContextMenuShortcut>
         </ContextMenuItem>
@@ -78,10 +97,10 @@ export function TaskContextMenu({
         {/* Status submenu */}
         <ContextMenuSub>
           <ContextMenuSubTrigger>
-            <Play style={{ width: 15, height: 15 }} />
+            <Play className="size-[15px]" />
             Change status
           </ContextMenuSubTrigger>
-          <ContextMenuSubContent style={{ fontFamily: FF, minWidth: 160 }}>
+          <ContextMenuSubContent className="min-w-[160px]">
             {STATUS_ORDER.map(s => {
               const meta = STATUS_META[s];
               return (
@@ -90,9 +109,9 @@ export function TaskContextMenu({
                   onSelect={() => onUpdateTask(task.id, { status: s as TaskStatus, progress: s === 'done' ? 100 : s === 'backlog' ? 0 : task.progress })}
                   disabled={task.status === s}
                 >
-                  <span style={{ width: 8, height: 8, borderRadius: 2, background: meta.color, marginRight: 4 }} />
+                  <span className={cn('mr-1 size-2 rounded-sm', STATUS_DOT_CLASSES[s as TaskStatus])} />
                   {meta.label}
-                  {task.status === s && <span style={{ marginLeft: 'auto', fontSize: 11, color: COLORS.gray }}>✓</span>}
+                  {task.status === s && <span className={CHECK_MARK_CLASSES}>✓</span>}
                 </ContextMenuItem>
               );
             })}
@@ -102,19 +121,19 @@ export function TaskContextMenu({
         {/* Priority submenu */}
         <ContextMenuSub>
           <ContextMenuSubTrigger>
-            <Flag style={{ width: 15, height: 15 }} />
+            <Flag className="size-[15px]" />
             Set priority
           </ContextMenuSubTrigger>
-          <ContextMenuSubContent style={{ fontFamily: FF, minWidth: 140 }}>
+          <ContextMenuSubContent className="min-w-[140px]">
             {Object.entries(PRIORITY_META).map(([key, meta]) => (
               <ContextMenuItem
                 key={key}
                 onSelect={() => onUpdateTask(task.id, { priority: key as TaskPriority })}
                 disabled={task.priority === key}
               >
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: meta.color, marginRight: 4 }} />
+                <span className={cn('mr-1 size-2 rounded-sm', PRIORITY_DOT_CLASSES[key as TaskPriority])} />
                 {meta.label}
-                {task.priority === key && <span style={{ marginLeft: 'auto', fontSize: 11, color: COLORS.gray }}>✓</span>}
+                {task.priority === key && <span className={CHECK_MARK_CLASSES}>✓</span>}
               </ContextMenuItem>
             ))}
           </ContextMenuSubContent>
@@ -124,10 +143,10 @@ export function TaskContextMenu({
         {onToggleTag && tags.length > 0 && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>
-              <TagIcon style={{ width: 15, height: 15 }} />
+              <TagIcon className="size-[15px]" />
               Toggle tag
             </ContextMenuSubTrigger>
-            <ContextMenuSubContent style={{ fontFamily: FF, minWidth: 160 }}>
+            <ContextMenuSubContent className="min-w-[160px]">
               {tags.map(tag => {
                 const isActive = (task.tags || []).includes(tag.id);
                 return (
@@ -136,7 +155,7 @@ export function TaskContextMenu({
                     checked={isActive}
                     onCheckedChange={() => onToggleTag(task.id, tag.id)}
                   >
-                    <span style={{ width: 8, height: 8, borderRadius: 2, background: tag.color, marginRight: 4 }} />
+                    <span style={dataColorStyle(tag.color)} className="mr-1 size-2 rounded-sm bg-(--data-color)" />
                     {tag.name}
                   </ContextMenuCheckboxItem>
                 );
@@ -151,20 +170,20 @@ export function TaskContextMenu({
         {onSetRecurrence && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>
-              <Repeat style={{ width: 15, height: 15 }} />
+              <Repeat className="size-[15px]" />
               Set recurrence
             </ContextMenuSubTrigger>
-            <ContextMenuSubContent style={{ fontFamily: FF, minWidth: 160 }}>
+            <ContextMenuSubContent className="min-w-[160px]">
               <ContextMenuItem onSelect={() => onSetRecurrence(task.id, undefined)} disabled={!task.recurrence}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS.gray, marginRight: 4 }} />
+                <span className="mr-1 size-2 rounded-sm bg-muted-foreground" />
                 None
-                {!task.recurrence && <span style={{ marginLeft: 'auto', fontSize: 11, color: COLORS.gray }}>✓</span>}
+                {!task.recurrence && <span className={CHECK_MARK_CLASSES}>✓</span>}
               </ContextMenuItem>
               {(['daily', 'weekly', 'monthly'] as const).map(freq => (
                 <ContextMenuItem key={freq} onSelect={() => onSetRecurrence(task.id, freq)} disabled={task.recurrence === freq}>
-                  <span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS.teal, marginRight: 4 }} />
+                  <span className="mr-1 size-2 rounded-sm bg-teal" />
                   {freq.charAt(0).toUpperCase() + freq.slice(1)}
-                  {task.recurrence === freq && <span style={{ marginLeft: 'auto', fontSize: 11, color: COLORS.gray }}>✓</span>}
+                  {task.recurrence === freq && <span className={CHECK_MARK_CLASSES}>✓</span>}
                 </ContextMenuItem>
               ))}
             </ContextMenuSubContent>
@@ -175,20 +194,20 @@ export function TaskContextMenu({
         {onSetTaskSection && sections.length > 0 && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>
-              <LayoutList style={{ width: 15, height: 15 }} />
+              <LayoutList className="size-[15px]" />
               Move to section
             </ContextMenuSubTrigger>
-            <ContextMenuSubContent style={{ fontFamily: FF, minWidth: 180, maxHeight: 240, overflowY: 'auto' }}>
+            <ContextMenuSubContent className="max-h-[240px] min-w-[180px] overflow-y-auto">
               <ContextMenuItem onSelect={() => onSetTaskSection(task.id, null)} disabled={!task.sectionId}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS.gray, marginRight: 4 }} />
+                <span className="mr-1 size-2 rounded-sm bg-muted-foreground" />
                 No section
-                {!task.sectionId && <span style={{ marginLeft: 'auto', fontSize: 11, color: COLORS.gray }}>✓</span>}
+                {!task.sectionId && <span className={CHECK_MARK_CLASSES}>✓</span>}
               </ContextMenuItem>
               {sections.map(s => (
                 <ContextMenuItem key={s.id} onSelect={() => onSetTaskSection(task.id, s.id)} disabled={task.sectionId === s.id}>
-                  <span style={{ width: 8, height: 8, borderRadius: 2, background: COLORS.accent, marginRight: 4 }} />
+                  <span className="mr-1 size-2 rounded-sm bg-primary" />
                   {s.name}
-                  {task.sectionId === s.id && <span style={{ marginLeft: 'auto', fontSize: 11, color: COLORS.gray }}>✓</span>}
+                  {task.sectionId === s.id && <span className={CHECK_MARK_CLASSES}>✓</span>}
                 </ContextMenuItem>
               ))}
             </ContextMenuSubContent>
@@ -200,21 +219,21 @@ export function TaskContextMenu({
         {/* #33: Promote / Demote */}
         {isSubtask && onPromoteSubtask && (
           <ContextMenuItem onSelect={() => onPromoteSubtask(task.id)}>
-            <ArrowUpCircle style={{ width: 15, height: 15 }} />
+            <ArrowUpCircle className="size-[15px]" />
             Promote to top-level
           </ContextMenuItem>
         )}
         {!isSubtask && onDemoteToSubtask && topLevelTasks.length > 0 && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>
-              <ArrowDownCircle style={{ width: 15, height: 15 }} />
+              <ArrowDownCircle className="size-[15px]" />
               Convert to subtask
             </ContextMenuSubTrigger>
-            <ContextMenuSubContent style={{ fontFamily: FF, minWidth: 200, maxHeight: 240, overflowY: 'auto' }}>
+            <ContextMenuSubContent className="max-h-[240px] min-w-[200px] overflow-y-auto">
               {topLevelTasks.map(t => (
                 <ContextMenuItem key={t.id} onSelect={() => onDemoteToSubtask(task.id, t.id)}>
-                  <ArrowRightToLine style={{ width: 14, height: 14, marginRight: 4 }} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
+                  <ArrowRightToLine className="mr-1 size-3.5" />
+                  <span className="truncate">{t.name}</span>
                 </ContextMenuItem>
               ))}
             </ContextMenuSubContent>
@@ -225,13 +244,13 @@ export function TaskContextMenu({
         {onMoveToProject && otherProjects.length > 0 && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>
-              <FolderInput style={{ width: 15, height: 15 }} />
+              <FolderInput className="size-[15px]" />
               Move to project
             </ContextMenuSubTrigger>
-            <ContextMenuSubContent style={{ fontFamily: FF, minWidth: 180 }}>
+            <ContextMenuSubContent className="min-w-[180px]">
               {otherProjects.map(p => (
                 <ContextMenuItem key={p.id} onSelect={() => onMoveToProject(task.id, p.id)}>
-                  <span style={{ width: 10, height: 10, borderRadius: 3, background: p.color, marginRight: 6, flexShrink: 0 }} />
+                  <span style={dataColorStyle(p.color)} className="mr-1.5 size-2.5 shrink-0 rounded-[3px] bg-(--data-color)" />
                   {p.name}
                 </ContextMenuItem>
               ))}
@@ -243,14 +262,14 @@ export function TaskContextMenu({
 
         {onDuplicateTask && (
           <ContextMenuItem onSelect={() => onDuplicateTask(task.id)}>
-            <Copy style={{ width: 15, height: 15 }} />
+            <Copy className="size-[15px]" />
             Duplicate task
             <ContextMenuShortcut>⌘D</ContextMenuShortcut>
           </ContextMenuItem>
         )}
 
         <ContextMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
-          <Trash2 style={{ width: 15, height: 15 }} />
+          <Trash2 className="size-[15px]" />
           Delete task
           <ContextMenuShortcut>Del</ContextMenuShortcut>
         </ContextMenuItem>

@@ -7,10 +7,11 @@ import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { useWorkspaces } from '@/features/flowdeck/hooks/useWorkspaces';
 import { useProjects } from '@/features/flowdeck/hooks/useProjects';
 import { AlertTriangle, X } from 'lucide-react';
-import { COLORS, type Project } from '@/features/flowdeck/model';
+import { type Project } from '@/features/flowdeck/model';
 import { routes } from '@/shared/navigation/routes';
 import { toast } from 'sonner';
 import { ProjectListSkeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 /**
  * Projects portfolio page — backed by the real API.
@@ -69,13 +70,13 @@ export default function ProjectsPortfolioPage() {
   // Show a retryable error instead when there is nothing to display.
   if (loadError && Object.keys(workspaceProjects).length === 0) {
     return (
-      <div style={{ padding: 48, textAlign: 'center', fontFamily: 'inherit' }}>
-        <AlertTriangle size={28} color={COLORS.amber} style={{ display: 'inline-block', marginBottom: 12 }} />
-        <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Couldn't load your projects</div>
-        <div style={{ fontSize: 13, color: COLORS.gray, marginBottom: 16 }}>{loadError}</div>
+      <div className="p-12 text-center">
+        <AlertTriangle size={28} className="mb-3 inline-block text-amber" />
+        <div className="mb-1 text-[15px] font-bold">Couldn't load your projects</div>
+        <div className="mb-4 text-[13px] text-muted-foreground">{loadError}</div>
         <button
           onClick={() => void refetchProjects()}
-          style={{ border: `1px solid ${COLORS.line}`, background: '#F3F4F6', borderRadius: 10, padding: '8px 18px', cursor: 'pointer', fontSize: 13, fontWeight: 600 }}
+          className="cursor-pointer rounded-btn border border-border bg-muted px-[18px] py-2 text-[13px] font-semibold"
         >
           Retry
         </button>
@@ -116,16 +117,16 @@ export default function ProjectsPortfolioPage() {
         }}
       />
       {projectToDelete && (
-      <div role="dialog" aria-modal="true" aria-labelledby="delete-project-title" style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-        <div onClick={() => !deleting && setProjectToDelete(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)' }} />
-        <div style={{ position: 'relative', width: 'min(420px, 100%)', background: '#FFFFFF', borderRadius: 16, padding: 24, boxShadow: '0 20px 40px rgba(0,0,0,0.15)', fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif' }}>
-          <button onClick={() => setProjectToDelete(null)} disabled={deleting} title="Close" aria-label="Close" style={{ position: 'absolute', top: 16, right: 16, border: 'none', background: 'none', color: COLORS.gray, cursor: deleting ? 'not-allowed' : 'pointer', padding: 4 }}><X size={18} /></button>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: COLORS.redSoft, color: COLORS.red, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}><AlertTriangle size={20} /></div>
-          <h2 id="delete-project-title" style={{ margin: '0 36px 8px 0', fontSize: 18, fontWeight: 700, color: COLORS.ink }}>Delete project?</h2>
-          <p style={{ margin: '0 0 22px', color: COLORS.gray, fontSize: 13.5, lineHeight: 1.5 }}>“{projectToDelete.name}” will be permanently deleted along with its tasks, files, and activity history. This action cannot be undone.</p>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-            <button onClick={() => setProjectToDelete(null)} disabled={deleting} style={{ border: `1px solid ${COLORS.line}`, background: '#FFFFFF', color: COLORS.gray, cursor: deleting ? 'not-allowed' : 'pointer', padding: '9px 16px', borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: 'inherit' }}>Cancel</button>
-            <button onClick={handleDelete} disabled={deleting} style={{ border: 'none', background: deleting ? COLORS.line : COLORS.red, color: '#FFFFFF', cursor: deleting ? 'wait' : 'pointer', padding: '9px 16px', borderRadius: 10, fontSize: 13, fontWeight: 700, fontFamily: 'inherit' }}>{deleting ? 'Deleting…' : 'Delete project'}</button>
+      <div role="dialog" aria-modal="true" aria-labelledby="delete-project-title" className="fixed inset-0 z-50 flex items-center justify-center p-5">
+        <div onClick={() => !deleting && setProjectToDelete(null)} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
+        <div className="relative w-[min(420px,100%)] rounded-2xl bg-card p-6 shadow-[0_20px_40px_rgba(0,0,0,0.15)]">
+          <button onClick={() => setProjectToDelete(null)} disabled={deleting} title="Close" aria-label="Close" className={cn('absolute top-4 right-4 border-0 bg-transparent p-1 text-muted-foreground', deleting ? 'cursor-not-allowed' : 'cursor-pointer')}><X size={18} /></button>
+          <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-btn bg-red-soft text-red"><AlertTriangle size={20} /></div>
+          <h2 id="delete-project-title" className="mb-2 mr-9 text-lg font-bold text-foreground">Delete project?</h2>
+          <p className="mb-[22px] text-[13.5px] leading-snug text-muted-foreground">“{projectToDelete.name}” will be permanently deleted along with its tasks, files, and activity history. This action cannot be undone.</p>
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setProjectToDelete(null)} disabled={deleting} className={cn('rounded-btn border border-border bg-card px-4 py-[9px] text-[13px] font-semibold text-muted-foreground', deleting ? 'cursor-not-allowed' : 'cursor-pointer')}>Cancel</button>
+            <button onClick={handleDelete} disabled={deleting} className={cn('rounded-btn border-0 px-4 py-[9px] text-[13px] font-bold text-white', deleting ? 'cursor-wait bg-border' : 'cursor-pointer bg-red')}>{deleting ? 'Deleting…' : 'Delete project'}</button>
           </div>
         </div>
       </div>

@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { FF, COLORS } from '@/features/flowdeck/model';
+import { cn } from '@/lib/utils';
 
 /**
  * Shared destructive-action confirmation (audit H-03, Table 7.1).
@@ -54,17 +54,17 @@ export function ConfirmDeleteDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent style={{ maxWidth: 400 }}>
+      <DialogContent className="max-w-[400px]">
         <DialogHeader>
-          <DialogTitle style={{ fontFamily: FF }}>{heading}</DialogTitle>
-          <DialogDescription style={{ fontFamily: FF }}>
+          <DialogTitle>{heading}</DialogTitle>
+          <DialogDescription>
             {description ?? `This will permanently delete ${count} task${count === 1 ? '' : 's'}. This cannot be undone.`}
           </DialogDescription>
         </DialogHeader>
         {phrase && (
-          <div style={{ marginTop: 4 }}>
-            <label htmlFor="confirm-delete-typed" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 6, fontFamily: FF }}>
-              Type <span style={{ fontWeight: 800 }}>{phrase}</span> to confirm
+          <div className="mt-1">
+            <label htmlFor="confirm-delete-typed" className="mb-1.5 block text-[13px] font-semibold text-foreground">
+              Type <span className="font-extrabold">{phrase}</span> to confirm
             </label>
             <input
               id="confirm-delete-typed"
@@ -72,15 +72,15 @@ export function ConfirmDeleteDialog({
               onChange={e => setTyped(e.target.value)}
               placeholder={phrase}
               autoComplete="off"
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: `1px solid ${COLORS.line}`, fontSize: 14, fontFamily: FF, outline: 'none', boxSizing: 'border-box' }}
+              className="box-border w-full rounded-btn border border-border px-3 py-2.5 text-sm outline-none"
             />
           </div>
         )}
-        <DialogFooter style={{ marginTop: 12 }}>
+        <DialogFooter className="mt-3">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            style={{ padding: '9px 16px', borderRadius: 10, border: `1px solid ${COLORS.line}`, background: '#FFFFFF', color: COLORS.ink, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FF }}
+            className="cursor-pointer rounded-btn border border-border bg-card px-4 py-[9px] text-[13px] font-semibold text-foreground"
           >
             Cancel
           </button>
@@ -88,7 +88,10 @@ export function ConfirmDeleteDialog({
             type="button"
             disabled={!confirmed}
             onClick={() => { onConfirm(); onOpenChange(false); }}
-            style={{ padding: '9px 16px', borderRadius: 10, border: 'none', background: confirmed ? COLORS.red : COLORS.line, color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: confirmed ? 'pointer' : 'not-allowed', fontFamily: FF }}
+            className={cn(
+              'rounded-btn border-0 px-4 py-[9px] text-[13px] font-bold text-white',
+              confirmed ? 'cursor-pointer bg-red' : 'cursor-not-allowed bg-border',
+            )}
           >
             {confirmLabel ?? `Delete ${count > 1 ? `${count} tasks` : 'task'}`}
           </button>

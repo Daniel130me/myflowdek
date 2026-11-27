@@ -2,9 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Copy } from 'lucide-react';
-import { COLORS } from '@/features/flowdeck/model';
-import { FF } from './styles';
 import { useViewport } from '../../hooks/useViewport';
+import { cn } from '@/lib/utils';
 
 /* ---- Checkbox row (declared outside to avoid react-hooks/static-components) ---- */
 function CheckRow({
@@ -20,29 +19,16 @@ function CheckRow({
 }) {
   return (
     <label
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        padding: '10px 14px',
-        borderRadius: 10,
-        border: `1.5px solid ${disabled ? COLORS.lineLight : COLORS.line}`,
-        background: disabled ? COLORS.lineLight : '#FFFFFF',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-        transition: 'border-color 0.15s, background 0.15s',
-        minHeight: 44,
-        userSelect: 'none',
-      }}
+      className={cn(
+        'flex min-h-11 select-none items-center gap-2.5 rounded-btn border-[1.5px] px-3.5 py-2.5 transition-colors duration-150',
+        disabled ? 'cursor-not-allowed border-line-soft bg-line-soft opacity-50' : 'cursor-pointer border-border bg-card',
+      )}
     >
       <span
-        style={{
-          width: 18, height: 18, borderRadius: 5,
-          border: `2px solid ${checked ? COLORS.accent : COLORS.line}`,
-          background: checked ? COLORS.accent : '#FFFFFF',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          flexShrink: 0, transition: 'background 0.15s, border-color 0.15s',
-        }}
+        className={cn(
+          'flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors duration-150',
+          checked ? 'border-primary bg-primary' : 'border-border bg-card',
+        )}
       >
         {checked && (
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -55,9 +41,9 @@ function CheckRow({
         checked={checked}
         disabled={disabled}
         onChange={e => onChange(e.target.checked)}
-        style={{ position: 'absolute', opacity: 0, width: 0, height: 0 }}
+        className="absolute size-0 opacity-0"
       />
-      <span style={{ fontSize: 14, fontFamily: FF, color: COLORS.ink, lineHeight: 1.3 }}>
+      <span className="text-sm leading-tight text-foreground">
         {label}
       </span>
     </label>
@@ -100,30 +86,30 @@ export function DuplicateTaskDialog({
   /* ---- Shared inner content ---- */
   const inner = (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingRight: 12, minWidth: 0 }}>
-          <span style={{ width: 36, height: 36, borderRadius: 10, background: COLORS.accentSoft, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Copy size={18} style={{ color: COLORS.accent }} />
+      <div className="mb-1 flex items-start justify-between">
+        <div className="flex min-w-0 items-center gap-2.5 pr-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-btn bg-accent">
+            <Copy size={18} className="text-primary" />
           </span>
-          <h3 style={{ fontFamily: FF, fontSize: 16, fontWeight: 700, margin: 0, color: COLORS.ink, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+          <h3 className="m-0 line-clamp-2 text-base font-bold leading-tight text-foreground">
             Duplicate "{taskName}"
           </h3>
         </div>
         {!isMobile && (
-          <button onClick={onCancel} style={{ border: 'none', background: 'none', cursor: 'pointer', padding: 4, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: COLORS.gray }}><X size={18} /></button>
+          <button onClick={onCancel} className="flex cursor-pointer items-center justify-center rounded-md border-0 bg-none p-1 text-muted-foreground"><X size={18} /></button>
         )}
       </div>
-      <p style={{ fontSize: 13.5, fontFamily: FF, color: COLORS.gray, margin: '8px 0 20px', lineHeight: 1.45 }}>Choose what to include in the duplicate.</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
+      <p className="mb-5 mt-2 text-[13.5px] leading-[1.45] text-muted-foreground">Choose what to include in the duplicate.</p>
+      <div className="mb-6 flex flex-col gap-2">
         <CheckRow label="Include subtasks" checked={includeSubtasks} disabled={!hasSubtasks} onChange={setIncludeSubtasks} />
         <CheckRow label="Include comments" checked={includeComments} disabled={!hasComments} onChange={setIncludeComments} />
         <CheckRow label="Include attachments" checked={includeAttachments} disabled={!hasAttachments} onChange={setIncludeAttachments} />
       </div>
-      <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-        <button onClick={onCancel} style={{ fontFamily: FF, fontSize: 14, fontWeight: 600, padding: '10px 20px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, background: '#FFFFFF', color: COLORS.ink, cursor: 'pointer', minHeight: 44 }}>
+      <div className="flex justify-end gap-2.5">
+        <button onClick={onCancel} className="min-h-11 cursor-pointer rounded-btn border-[1.5px] border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground">
           Cancel
         </button>
-        <button onClick={handleConfirm} style={{ fontFamily: FF, fontSize: 14, fontWeight: 600, padding: '10px 20px', borderRadius: 10, border: 'none', background: COLORS.accent, color: '#FFFFFF', cursor: 'pointer', minHeight: 44, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <button onClick={handleConfirm} className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-5 py-2.5 text-sm font-semibold text-white">
           <Copy size={15} /> Duplicate
         </button>
       </div>
@@ -132,10 +118,10 @@ export function DuplicateTaskDialog({
 
   if (isMobile) {
     return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-        <div onClick={onCancel} style={{ position: 'absolute', inset: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)' }} />
-        <div style={{ position: 'relative', background: '#FFFFFF', borderRadius: '20px 20px 0 0', padding: '8px 20px 90px', maxHeight: '85vh', overflowY: 'auto' }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: COLORS.line, margin: '4px auto 16px' }} />
+      <div className="fixed inset-0 z-50 flex flex-col justify-end">
+        <div onClick={onCancel} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
+        <div className="relative max-h-[85vh] overflow-y-auto rounded-t-[20px] bg-card px-5 pt-2 pb-[90px]">
+          <div className="mx-auto mb-4 mt-1 h-1 w-9 rounded-sm bg-border" />
           {inner}
         </div>
       </div>
@@ -143,9 +129,9 @@ export function DuplicateTaskDialog({
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div onClick={onCancel} style={{ position: 'absolute', inset: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)' }} />
-      <div style={{ position: 'relative', background: '#FFFFFF', borderRadius: 16, padding: 24, width: 'min(420px, 92vw)', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)' }}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div onClick={onCancel} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
+      <div className="relative w-[min(420px,92vw)] rounded-2xl bg-card p-6 shadow-card-lg">
         {inner}
       </div>
     </div>

@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, notFound } from 'next/navigation';
 import { Users, UserPlus, UserMinus, Crown } from 'lucide-react';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { useAuth } from '@/features/flowdeck/components/auth';
 import { getSingleParam } from '@/shared/utils/routeParams';
-import { FONT_FAMILY as FF, COLORS } from '@/features/flowdeck/model';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { fetchJson } from '@/lib/fetch-json';
 import { useOptionalWorkspaceContext } from '@/providers/WorkspaceProvider';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 
 interface ProjectMember {
   userId: string;
@@ -19,6 +20,9 @@ interface ProjectMember {
   joinedAt: string;
   user: { id: string; name: string | null; email: string; avatarColor: string | null; jobTitle: string | null };
 }
+
+/** Shared button chrome (was `btnStyle`). */
+const BTN_CLASSES = 'w-full cursor-pointer rounded-lg border-0 bg-primary px-4 py-2.5 text-[13px] font-semibold text-white';
 
 /**
  * Project Team page — shows project members with role management.
@@ -113,46 +117,37 @@ export default function ProjectTeamPage() {
   }
 
   return (
-    <div style={{ padding: '28px', fontFamily: FF, color: COLORS.ink, maxWidth: 800, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Users size={22} color={COLORS.accent} /> Team ({members.length})
+    <div className="mx-auto max-w-[800px] p-7 text-foreground">
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="flex items-center gap-2 text-[22px] font-extrabold">
+          <Users size={22} className="text-primary" /> Team ({members.length})
         </h1>
         {canManage && (
-          <button onClick={() => setShowAddModal(true)} style={{
-            padding: '8px 16px', borderRadius: 8, border: 'none', background: COLORS.accent,
-            color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FF,
-            display: 'flex', alignItems: 'center', gap: 6,
-          }}>
+          <button onClick={() => setShowAddModal(true)} className="flex cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-primary px-4 py-2 text-[13px] font-semibold text-white">
             <UserPlus size={15} /> Add Member
           </button>
         )}
       </div>
 
       {/* Members list */}
-      <div style={{ background: '#fff', borderRadius: 12, border: `1px solid ${COLORS.line}`, overflow: 'hidden' }}>
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {members.map(m => (
-          <div key={m.userId} style={{
-            display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px',
-            borderBottom: `1px solid #F3F4F6`,
-          }}>
-            <div style={{
-              width: 36, height: 36, borderRadius: '50%',
-              background: m.user.avatarColor ?? COLORS.accent,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: '#fff', fontSize: 14, fontWeight: 600, flexShrink: 0,
-            }}>
+          <div key={m.userId} className="flex items-center gap-3 border-b border-line-soft px-4 py-3">
+            <div
+              style={dataColorStyle(m.user.avatarColor ?? '#C2410C')}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(--data-color) text-sm font-semibold text-white"
+            >
               {m.user.name?.[0]?.toUpperCase() ?? '?'}
             </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 600 }}>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">
                 {m.user.name ?? m.user.email}
-                {m.user.email === auth.user?.email && <span style={{ fontSize: 12, color: COLORS.gray, marginLeft: 8 }}>(you)</span>}
+                {m.user.email === auth.user?.email && <span className="ml-2 text-xs text-muted-foreground">(you)</span>}
               </div>
-              <div style={{ fontSize: 12, color: COLORS.gray }}>{m.user.email} · {m.user.jobTitle ?? 'Team member'}</div>
+              <div className="text-xs text-muted-foreground">{m.user.email} · {m.user.jobTitle ?? 'Team member'}</div>
             </div>
             {m.role === 'OWNER' ? (
-              <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 6, background: '#FEF3C7', color: '#D97706', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <span className="flex items-center gap-1 rounded-md bg-amber-soft px-2.5 py-[3px] text-[11px] font-semibold text-amber">
                 <Crown size={12} /> Owner
               </span>
             ) : canManage && m.user.email !== auth.user?.email ? (
@@ -160,18 +155,18 @@ export default function ProjectTeamPage() {
                 <select
                   value={m.role}
                   onChange={e => handleChangeRole(m.userId, e.target.value)}
-                  style={{ padding: '6px 10px', borderRadius: 8, border: `1px solid ${COLORS.line}`, fontSize: 13, fontFamily: FF, outline: 'none', cursor: 'pointer' }}
+                  className="cursor-pointer rounded-lg border border-border px-2.5 py-1.5 text-[13px] outline-none"
                 >
                   <option value="ADMIN">Admin</option>
                   <option value="MEMBER">Member</option>
                   <option value="VIEWER">Viewer</option>
                 </select>
-                <button onClick={() => handleRemove(m.userId)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4 }} title="Remove">
-                  <UserMinus size={16} color="#DC2626" />
+                <button onClick={() => handleRemove(m.userId)} className="cursor-pointer border-0 bg-transparent p-1" title="Remove">
+                  <UserMinus size={16} className="text-red" />
                 </button>
               </>
             ) : (
-              <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 6, background: '#F3F4F6', color: COLORS.gray }}>
+              <span className="rounded-md bg-muted px-2.5 py-[3px] text-[11px] font-semibold text-muted-foreground">
                 {m.role}
               </span>
             )}
@@ -181,13 +176,13 @@ export default function ProjectTeamPage() {
 
       {/* Add member modal */}
       {showAddModal && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', zIndex: 1000,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }} onClick={() => setShowAddModal(false)}>
-          <div style={{ background: '#fff', borderRadius: 12, padding: 24, maxWidth: 400, width: '90%', fontFamily: FF }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Add workspace member to project</h3>
-            <p style={{ fontSize: 13, color: COLORS.gray, marginBottom: 16 }}>
+        <div
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-[rgba(0,0,0,0.4)]"
+          onClick={() => setShowAddModal(false)}
+        >
+          <div className="w-[90%] max-w-[400px] rounded-xl bg-card p-6" onClick={e => e.stopPropagation()}>
+            <h3 className="mb-4 text-base font-bold">Add workspace member to project</h3>
+            <p className="mb-4 text-[13px] text-muted-foreground">
               Select a workspace member to add to this project. They will be added as a MEMBER.
             </p>
             {/* Addable = workspace directory minus current project members */}
@@ -195,21 +190,21 @@ export default function ProjectTeamPage() {
               const addable = workspaceMembers.filter(w => !members.some(m => m.user.id === w.user.id));
               if (addable.length === 0) {
                 return (
-                  <p style={{ fontSize: 13, color: COLORS.gray, marginBottom: 8 }}>
+                  <p className="mb-2 text-[13px] text-muted-foreground">
                     Everyone in the workspace already has access, or the directory is still loading. To add new
                     people, invite them from Workspace Settings first.
                   </p>
                 );
               }
               return (
-                <div style={{ maxHeight: 300, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div className="flex max-h-[300px] flex-col gap-1.5 overflow-y-auto">
                   {addable.map(w => (
-                    <div key={w.user.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ flex: 1, fontSize: 13.5, color: COLORS.ink }}>
+                    <div key={w.user.id} className="flex items-center gap-2">
+                      <span className="flex-1 text-[13.5px] text-foreground">
                         {w.user.name ?? w.user.email}
-                        <span style={{ color: COLORS.gray, fontSize: 12 }}> · {w.user.email}</span>
+                        <span className="text-xs text-muted-foreground"> · {w.user.email}</span>
                       </span>
-                      <button onClick={() => handleAddMember(w.user.id)} style={{ ...btnStyle, width: 'auto', padding: '7px 14px' }}>
+                      <button onClick={() => handleAddMember(w.user.id)} className={cn(BTN_CLASSES, 'w-auto px-3.5 py-[7px]')}>
                         Add
                       </button>
                     </div>
@@ -217,7 +212,7 @@ export default function ProjectTeamPage() {
                 </div>
               );
             })()}
-            <button onClick={() => setShowAddModal(false)} style={{ ...btnStyle, background: COLORS.line, color: COLORS.ink, marginTop: 16 }}>
+            <button onClick={() => setShowAddModal(false)} className={cn(BTN_CLASSES, 'mt-4 bg-border text-foreground')}>
               Close
             </button>
           </div>
@@ -226,8 +221,3 @@ export default function ProjectTeamPage() {
     </div>
   );
 }
-
-const btnStyle: React.CSSProperties = {
-  padding: '10px 16px', borderRadius: 8, border: 'none', background: COLORS.accent,
-  color: '#fff', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: FF, width: '100%',
-};

@@ -9,7 +9,7 @@ import { useProjectFiles } from '@/features/flowdeck/hooks/useProjectFiles';
 import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
-import { COLORS, FONT_FAMILY as FF, type FileItem } from '@/features/flowdeck/model';
+import { type FileItem } from '@/features/flowdeck/model';
 import { toast } from 'sonner';
 
 interface StorageConnection {
@@ -65,13 +65,13 @@ export default function ProjectFilesPage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontFamily: FF }}>
-        <span style={{ fontSize: 12, color: COLORS.gray }}>Connected storage</span>
+      <div className="mb-3 flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">Connected storage</span>
         {connections.length > 0 ? (
           <select
             value={provider}
             onChange={(event) => setProvider(event.target.value)}
-            style={{ border: '1px solid ' + COLORS.line, borderRadius: 8, padding: '7px 10px', background: '#fff' }}
+            className="cursor-pointer rounded-lg border border-border bg-card px-2.5 py-[7px]"
           >
             {connections.map((connection) => {
               const details = providerDetails[connection.provider];
@@ -79,7 +79,7 @@ export default function ProjectFilesPage() {
             })}
           </select>
         ) : (
-          <button onClick={() => router.push('/settings')} style={{ border: 0, background: COLORS.accent, color: '#fff', borderRadius: 8, padding: '7px 10px', cursor: 'pointer' }}>
+          <button onClick={() => router.push('/settings')} className="cursor-pointer rounded-lg border-0 bg-primary px-2.5 py-[7px] text-white">
             Connect storage
           </button>
         )}

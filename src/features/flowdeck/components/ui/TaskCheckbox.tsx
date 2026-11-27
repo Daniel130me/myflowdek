@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { COLORS } from '@/features/flowdeck/model';
 import { Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface TaskCheckboxProps {
   done: boolean;
@@ -11,22 +11,17 @@ interface TaskCheckboxProps {
 }
 
 export function TaskCheckbox({ done, onToggle, size = 18 }: TaskCheckboxProps) {
-  const ringColor = done ? COLORS.green : COLORS.line;
-  const bg = done ? COLORS.green : 'transparent';
   return (
     <button
       onClick={onToggle}
-      style={{
-        width: size, height: size, minWidth: size, borderRadius: '50%',
-        border: `2px solid ${ringColor}`,
-        background: bg,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        cursor: 'pointer', padding: 0, transition: 'all 0.15s ease',
-        flexShrink: 0,
-      }}
+      style={{ width: size, height: size, minWidth: size }} // dynamic value from props
+      className={cn(
+        'flex shrink-0 cursor-pointer items-center justify-center rounded-full border-2 p-0 transition-colors duration-150',
+        done ? 'border-green bg-green' : 'border-border bg-transparent',
+      )}
       title={done ? 'Mark incomplete' : 'Mark complete'}
     >
-      {done && <Check size={size * 0.6} color='#FFFFFF' strokeWidth={3} />}
+      {done && <Check size={size * 0.6} className="text-white" strokeWidth={3} />}
     </button>
   );
 }

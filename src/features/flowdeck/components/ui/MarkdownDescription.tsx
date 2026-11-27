@@ -3,9 +3,10 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Bold, Italic, Heading2, List, ListOrdered, Code, Link2, CheckSquare, Eye, Edit3 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
-import { COLORS, FF } from '@/features/flowdeck/model';
 import { Field } from './Field';
 import { useMemberDirectory } from './MemberDirectory';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 
 /* ---- Markdown toolbar button ---- */
 function ToolBtn({ icon: Icon, label, onClick }: { icon: React.ElementType; label: string; onClick: () => void }) {
@@ -14,14 +15,7 @@ function ToolBtn({ icon: Icon, label, onClick }: { icon: React.ElementType; labe
       type="button"
       onClick={onClick}
       title={label}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        width: 30, height: 30, borderRadius: 7, border: 'none',
-        background: 'transparent', cursor: 'pointer', color: COLORS.gray,
-        transition: 'all 0.12s',
-      }}
-      onMouseEnter={e => { e.currentTarget.style.background = '#F3F4F6'; e.currentTarget.style.color = COLORS.ink; }}
-      onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = COLORS.gray; }}
+      className="flex size-[30px] cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
     >
       <Icon size={15} />
     </button>
@@ -36,7 +30,16 @@ function renderMentionText(text: string, members: ReturnType<typeof useMemberDir
       const username = part.slice(1);
       const member = members.find(m => m.name.toLowerCase().split(' ').some(n => n.toLowerCase().startsWith(username.toLowerCase())));
       return (
-        <span key={i} style={{ fontWeight: 600, color: member?.color || COLORS.teal, backgroundColor: member?.color ? `${member.color}15` : 'transparent', padding: '1px 4px', borderRadius: 4 }}>{part}</span>
+        <span
+          key={i}
+          style={member?.color ? dataColorStyle(member.color) : undefined}
+          className={cn(
+            'rounded px-1 py-px font-semibold',
+            member?.color
+              ? 'text-(--data-color) bg-[color-mix(in_srgb,var(--data-color)_8%,transparent)]'
+              : 'text-teal',
+          )}
+        >{part}</span>
       );
     }
     return part;
@@ -46,29 +49,29 @@ function renderMentionText(text: string, members: ReturnType<typeof useMemberDir
 /* ---- Markdown preview renderer ---- */
 export function MarkdownPreview({ content, members }: { content: string; members: ReturnType<typeof useMemberDirectory>['list'] }) {
   return (
-    <div style={{ fontSize: 13.5, fontFamily: FF, lineHeight: 1.6, color: COLORS.ink }}>
+    <div className="text-[13.5px] leading-[1.6] text-foreground">
       <ReactMarkdown
         components={{
           /* @mention rendering inside markdown */
-          p: ({ children }) => <p style={{ margin: '0 0 8px 0' }}>{typeof children === 'string' ? renderMentionText(children, members) : children}</p>,
-          h2: ({ children }) => <h2 style={{ fontSize: 17, fontWeight: 700, margin: '12px 0 6px 0', color: COLORS.ink }}>{children}</h2>,
-          h3: ({ children }) => <h3 style={{ fontSize: 15, fontWeight: 700, margin: '10px 0 4px 0', color: COLORS.ink }}>{children}</h3>,
-          strong: ({ children }) => <strong style={{ fontWeight: 700 }}>{children}</strong>,
+          p: ({ children }) => <p className="mb-2">{typeof children === 'string' ? renderMentionText(children, members) : children}</p>,
+          h2: ({ children }) => <h2 className="mt-3 mb-1.5 text-[17px] font-bold text-foreground">{children}</h2>,
+          h3: ({ children }) => <h3 className="mt-2.5 mb-1 text-[15px] font-bold text-foreground">{children}</h3>,
+          strong: ({ children }) => <strong className="font-bold">{children}</strong>,
           em: ({ children }) => <em>{children}</em>,
           code: ({ children, className }) => {
             const isBlock = className?.includes('language-');
-            if (isBlock) return <pre style={{ background: '#F3F4F6', padding: 12, borderRadius: 8, fontSize: 12.5, overflowX: 'auto', margin: '8px 0' }}><code>{children}</code></pre>;
-            return <code style={{ background: '#F3F4F6', padding: '2px 5px', borderRadius: 4, fontSize: 12.5, fontFamily: 'monospace' }}>{children}</code>;
+            if (isBlock) return <pre className="my-2 overflow-x-auto rounded-lg bg-muted p-3 text-xs"><code>{children}</code></pre>;
+            return <code className="rounded bg-muted px-[5px] py-0.5 font-mono text-xs">{children}</code>;
           },
-          ul: ({ children }) => <ul style={{ paddingLeft: 20, margin: '6px 0' }}>{children}</ul>,
-          ol: ({ children }) => <ol style={{ paddingLeft: 20, margin: '6px 0' }}>{children}</ol>,
-          li: ({ children }) => <li style={{ marginBottom: 2 }}>{children}</li>,
-          a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: COLORS.teal, textDecoration: 'none' }}>{children}</a>,
+          ul: ({ children }) => <ul className="my-1.5 pl-5">{children}</ul>,
+          ol: ({ children }) => <ol className="my-1.5 pl-5">{children}</ol>,
+          li: ({ children }) => <li className="mb-0.5">{children}</li>,
+          a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-teal no-underline">{children}</a>,
           input: ({ node, ...props }) => {
-            if (props.type === 'checkbox') return <input {...props} style={{ marginRight: 6 }} readOnly />;
+            if (props.type === 'checkbox') return <input {...props} className="mr-1.5" readOnly />;
             return <input {...props} />;
           },
-          blockquote: ({ children }) => <blockquote style={{ borderInlineStart: `1px solid ${COLORS.line}`, paddingInlineStart: 12, margin: '8px 0', color: COLORS.gray }}>{children}</blockquote>,
+          blockquote: ({ children }) => <blockquote className="my-2 border-s border-border ps-3 text-muted-foreground">{children}</blockquote>,
         }}
       >
         {content}
@@ -234,16 +237,14 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
     return (
       <Field label="Description">
         {value ? (
-          <div style={{ position: 'relative' }}>
-            <div onClick={() => { setDraft(value || ''); setMode('preview'); }} style={{ minHeight: 60, padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.line}`, cursor: 'pointer', transition: 'border-color 0.15s' }}>
+          <div className="relative">
+            <div onClick={() => { setDraft(value || ''); setMode('preview'); }} className="min-h-[60px] cursor-pointer rounded-btn border-[1.5px] border-border px-3.5 py-2.5 transition-colors duration-150">
               <MarkdownPreview content={value} members={memberList} />
             </div>
             <button
               onClick={() => { setDraft(value || ''); setMode('edit'); }}
               title="Edit description"
-              style={{ position: 'absolute', top: 8, right: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', width: 28, height: 28, borderRadius: 7, border: 'none', background: '#F9FAFB', cursor: 'pointer', color: COLORS.gray, transition: 'all 0.12s' }}
-              onMouseEnter={e => { e.currentTarget.style.background = '#F3F4F6'; e.currentTarget.style.color = COLORS.ink; }}
-              onMouseLeave={e => { e.currentTarget.style.background = '#F9FAFB'; e.currentTarget.style.color = COLORS.gray; }}
+              className="absolute top-2 right-2 flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-gray-wash text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
             >
               <Edit3 size={13} />
             </button>
@@ -251,12 +252,7 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
         ) : (
           <div
             onClick={() => { setDraft(''); setMode('edit'); }}
-            style={{
-              minHeight: 60, padding: '10px 14px', borderRadius: 10,
-              border: `1.5px solid ${COLORS.line}`, cursor: 'text',
-              fontSize: 13.5, fontFamily: FF, color: COLORS.gray,
-              lineHeight: 1.55, transition: 'border-color 0.15s',
-            }}
+            className="min-h-[60px] cursor-text rounded-btn border-[1.5px] border-border px-3.5 py-2.5 text-[13.5px] leading-[1.55] text-muted-foreground"
           >Click to add a description…</div>
         )}
       </Field>
@@ -267,33 +263,31 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
   if (mode === 'edit') {
     return (
       <Field label="Description">
-        <div style={{ position: 'relative' }}>
+        <div className="relative">
           {/* Toolbar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '6px 8px', borderBottom: `1px solid ${COLORS.line}`, background: '#FAFAFA', borderRadius: '10px 10px 0 0' }}>
+          <div className="flex items-center gap-0.5 rounded-t-[10px] border-b border-border bg-[#FAFAFA] px-2 py-1.5">
             <ToolBtn icon={Bold} label="Bold (Ctrl+B)" onClick={() => wrapSelection('**', '**', 'bold')} />
             <ToolBtn icon={Italic} label="Italic (Ctrl+I)" onClick={() => wrapSelection('*', '*', 'italic')} />
             <ToolBtn icon={Heading2} label="Heading" onClick={() => insertAtLineStart('## ')} />
-            <div style={{ width: 1, height: 18, background: COLORS.line, margin: '0 4px' }} />
+            <div className="mx-1 h-[18px] w-px bg-border" />
             <ToolBtn icon={List} label="Bullet list" onClick={() => insertAtLineStart('- ')} />
             <ToolBtn icon={ListOrdered} label="Numbered list" onClick={() => insertAtLineStart('1. ')} />
             <ToolBtn icon={CheckSquare} label="Checkbox" onClick={insertCheckbox} />
-            <div style={{ width: 1, height: 18, background: COLORS.line, margin: '0 4px' }} />
+            <div className="mx-1 h-[18px] w-px bg-border" />
             <ToolBtn icon={Code} label="Code" onClick={() => wrapSelection('`', '`', 'code')} />
             <ToolBtn icon={Link2} label="Link" onClick={insertLink} />
-            <div style={{ flex: 1 }} />
+            <div className="flex-1" />
             <button
               type="button"
               onClick={() => setMode('preview')}
               title="Preview"
-              style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 10px', borderRadius: 7, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 11.5, fontWeight: 600, fontFamily: FF, color: COLORS.accent, transition: 'all 0.12s' }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(254,128,41,0.08)'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+              className="flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2.5 py-1 text-[11.5px] font-semibold text-primary transition-colors duration-150 hover:bg-[rgba(254,128,41,0.08)]"
             >
               <Eye size={13} /> Preview
             </button>
           </div>
           {/* Textarea */}
-          <div style={{ position: 'relative' }}>
+          <div className="relative">
             <textarea
               ref={ref}
               value={draft}
@@ -301,32 +295,23 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
               onKeyDown={handleKeyDown}
               onBlur={handleBlur}
               placeholder="Write a description… Use Markdown for formatting. Type @ to mention someone."
-              style={{
-                width: '100%', minHeight: 140, padding: '10px 14px',
-                borderRadius: '0 0 10px 10px', border: `1.5px solid ${COLORS.accent}`,
-                borderTop: 'none', fontSize: 13.5, fontFamily: 'monospace', color: COLORS.ink,
-                lineHeight: 1.55, resize: 'vertical' as const, outline: 'none',
-                boxShadow: '0 0 0 3px rgba(254,128,41,0.12)', boxSizing: 'border-box' as const,
-              }}
+              className="box-border w-full min-h-[140px] rounded-b-[10px] border-t-0 border-[1.5px] border-primary px-3.5 py-2.5 font-mono text-[13.5px] leading-[1.55] text-foreground shadow-[0_0_0_3px_rgba(254,128,41,0.12)] outline-none resize-y"
             />
             {/* @mention autocomplete popup */}
             {showMentions && mentionMatches.length > 0 && (
-              <div style={{ position: 'absolute', zIndex: 10, background: '#FFFFFF', border: `1px solid ${COLORS.line}`, borderRadius: 10, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)', padding: 4, minWidth: 200, maxHeight: 200, overflowY: 'auto' }}>
+              <div className="absolute z-10 max-h-[200px] min-w-[200px] overflow-y-auto rounded-btn border border-border bg-card p-1 shadow-card-lg">
                 {mentionMatches.map((m, i) => (
                   <button
                     key={m.id}
                     type="button"
                     onMouseDown={event => event.preventDefault()}
                     onClick={() => insertMention(m.name)}
-                    style={{
-                      display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 8, border: 'none',
-                      background: i === mentionIdx ? '#F3F4F6' : 'transparent', cursor: 'pointer', width: '100%', textAlign: 'left',
-                    }}
+                    className={cn('flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 px-2 py-1.5 text-left', i === mentionIdx ? 'bg-muted' : 'bg-transparent')}
                   >
-                    <div style={{ width: 24, height: 24, borderRadius: '50%', background: m.color, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', fontSize: 11, fontWeight: 700, fontFamily: FF, flexShrink: 0 }}>{m.name.charAt(0)}</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 600, fontFamily: FF, color: COLORS.ink }}>{m.name}</div>
-                      <div style={{ fontSize: 11, color: COLORS.gray, fontFamily: FF }}>{m.role}</div>
+                    <div style={m.color ? dataColorStyle(m.color) : undefined} className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--data-color) text-[11px] font-bold text-white">{m.name.charAt(0)}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold text-foreground">{m.name}</div>
+                      <div className="text-[11px] text-muted-foreground">{m.role}</div>
                     </div>
                   </button>
                 ))}
@@ -334,9 +319,9 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
             )}
           </div>
           {/* Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 8 }}>
-            <button onClick={cancel} style={{ padding: '6px 14px', borderRadius: 8, border: `1px solid ${COLORS.line}`, background: '#FFFFFF', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: FF, color: COLORS.ink, transition: 'all 0.12s' }}>Cancel</button>
-            <button onClick={save} style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: COLORS.accent, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: FF, color: '#FFFFFF', transition: 'all 0.12s' }}>Save</button>
+          <div className="mt-2 flex justify-end gap-1.5">
+            <button onClick={cancel} className="cursor-pointer rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground">Cancel</button>
+            <button onClick={save} className="cursor-pointer rounded-lg border-0 bg-primary px-3.5 py-1.5 text-xs font-semibold text-white">Save</button>
           </div>
         </div>
       </Field>
@@ -346,18 +331,18 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
   /* ---- Preview mode ---- */
   return (
     <Field label="Description">
-      <div style={{ position: 'relative' }}>
-        <div style={{ minHeight: 60, padding: '10px 14px', borderRadius: 10, border: `1.5px solid ${COLORS.accent}`, boxShadow: '0 0 0 3px rgba(254,128,41,0.12)', background: '#FFFCF8' }}>
+      <div className="relative">
+        <div className="min-h-[60px] rounded-btn border-[1.5px] border-primary bg-[#FFFCF8] px-3.5 py-2.5 shadow-[0_0_0_3px_rgba(254,128,41,0.12)]">
           <MarkdownPreview content={draft} members={memberList} />
         </div>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 8 }}>
+        <div className="mt-2 flex justify-end gap-1.5">
           <button
             onClick={() => setMode('edit')}
-            style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 14px', borderRadius: 8, border: `1px solid ${COLORS.line}`, background: '#FFFFFF', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: FF, color: COLORS.ink, transition: 'all 0.12s' }}
+            className="flex cursor-pointer items-center gap-1 rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground"
           >
             <Edit3 size={13} /> Edit
           </button>
-          <button onClick={save} style={{ padding: '6px 14px', borderRadius: 8, border: 'none', background: COLORS.accent, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: FF, color: '#FFFFFF', transition: 'all 0.12s' }}>Save</button>
+          <button onClick={save} className="cursor-pointer rounded-lg border-0 bg-primary px-3.5 py-1.5 text-xs font-semibold text-white">Save</button>
         </div>
       </div>
     </Field>

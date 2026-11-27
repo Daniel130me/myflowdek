@@ -43,14 +43,14 @@ export default function InterceptedTaskDetailPage() {
 
   if (!task) {
     return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 70, display: 'flex', justifyContent: 'flex-end' }}>
+      <div className="fixed inset-0 z-[70] flex justify-end">
         <button
           type="button"
           onClick={close}
           aria-label="Close task details"
-          style={{ position: 'absolute', inset: 0, border: 0, background: 'rgba(31,33,36,0.5)', backdropFilter: 'blur(4px)', cursor: 'pointer' }}
+          className="absolute inset-0 cursor-pointer border-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]"
         />
-        <div style={{ position: 'relative', width: 'min(650px, 100%)', height: '100%', overflowY: 'auto', background: '#FFFFFF' }}>
+        <div className="relative h-full w-[min(650px,100%)] overflow-y-auto bg-card">
           {tasksError
             ? <TaskLoadError onRetry={() => void refetchTasks()} />
             : <TaskDetailSkeleton />}

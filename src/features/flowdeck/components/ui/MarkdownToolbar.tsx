@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { Bold, Code, Italic, Link2, List, ListOrdered } from 'lucide-react';
-import { COLORS, FF } from '@/features/flowdeck/model';
 
 export type MarkdownFormat = 'bold' | 'italic' | 'bullet' | 'numbered' | 'code' | 'link';
 
@@ -17,7 +16,7 @@ const tools: Array<{ format: MarkdownFormat; label: string; icon: React.ElementT
 
 export function MarkdownToolbar({ onFormat }: { onFormat: (format: MarkdownFormat) => void }) {
   return (
-    <div role="toolbar" aria-label="Text formatting" style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '4px 6px', borderBottom: `1px solid ${COLORS.line}`, background: '#FAFAFA', borderRadius: '10px 10px 0 0' }}>
+    <div role="toolbar" aria-label="Text formatting" className="flex items-center gap-0.5 rounded-t-[10px] border-b border-border bg-[#FAFAFA] px-1.5 py-1">
       {tools.map(({ format, label, icon: Icon }) => (
         <button
           key={format}
@@ -26,7 +25,7 @@ export function MarkdownToolbar({ onFormat }: { onFormat: (format: MarkdownForma
           onClick={() => onFormat(format)}
           aria-label={label}
           title={label}
-          style={{ display: 'grid', placeItems: 'center', width: 32, height: 32, padding: 0, border: 0, borderRadius: 7, background: 'transparent', color: COLORS.gray, cursor: 'pointer', fontFamily: FF }}
+          className="grid size-8 cursor-pointer place-items-center rounded-md border-0 bg-transparent p-0 text-muted-foreground"
         >
           <Icon size={15} aria-hidden="true" />
         </button>
