@@ -4,7 +4,8 @@ import { useEffect, useCallback, useRef } from 'react';
 import { useConfirmDialog } from '../components/ui';
 
 export interface KeyboardShortcutsOptions {
-  activeView: string;
+  /** True on /projects/:id/sheet — scopes grid-only shortcuts (Alt+Arrow). */
+  isSheetRoute: boolean;
   searchQuery: string;
   selectedIds: Set<string>;
   onToggleComplete: (id: string) => void;
@@ -107,7 +108,7 @@ export function useKeyboardShortcuts(opts: KeyboardShortcutsOptions): void {
      * 2.1.2 No Keyboard Trap). Grid indent/outdent is exposed on Alt+Arrow
      * instead, and only fires where it has meaning: the Sheet grid with at
      * least one task selected. */
-    if (e.altKey && !isMeta(e) && o.activeView === 'sheet' && o.selectedIds.size > 0) {
+    if (e.altKey && !isMeta(e) && o.isSheetRoute && o.selectedIds.size > 0) {
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         o.onIndent();

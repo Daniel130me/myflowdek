@@ -5,72 +5,107 @@ import {
   ShieldAlert, FolderOpen, BookOpen, Calendar as CalendarIcon, Table2, MoreHorizontal,
   CheckSquare, Link2, Inbox, Target, Zap, FileText, CheckCircle, DollarSign, Clock, Sparkles, BriefcaseBusiness,
 } from 'lucide-react';
-
-export const NAV = [
-  { id: 'mytasks', label: 'My Tasks', icon: CheckSquare },
-  { id: 'talent', label: 'Talent Network', icon: BriefcaseBusiness },
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
-  { id: 'timeline', label: 'Timeline', icon: GanttChartSquare },
-  { id: 'board', label: 'Board', icon: KanbanSquare },
-  { id: 'sheet', label: 'Sheet', icon: Table2 },
-  { id: 'tasks', label: 'Tasks', icon: ListChecks },
-  { id: 'calendar', label: 'Calendar', icon: CalendarIcon },
-  { id: 'raid', label: 'RAID Log', icon: ShieldAlert },
-  { id: 'files', label: 'Files', icon: FolderOpen },
-  { id: 'documents', label: 'Documents', icon: BookOpen },
-  { id: 'team', label: 'Team', icon: Users },
-  { id: 'reports', label: 'Reports', icon: BarChart3 },
-  { id: 'deps', label: 'Dependencies', icon: Link2 },
-  { id: 'inbox', label: 'Inbox', icon: Inbox },
-  { id: 'goals', label: 'Goals', icon: Target },
-  { id: 'automations', label: 'Automations', icon: Zap },
-  { id: 'forms', label: 'Forms', icon: FileText },
-  { id: 'approvals', label: 'Approvals', icon: CheckCircle },
-  { id: 'budget', label: 'Budget', icon: DollarSign },
-  { id: 'timesheets', label: 'Timesheets', icon: Clock },
-  { id: 'ai', label: 'AI Assistant', icon: Sparkles },
-];
-
-export const BOTTOM_NAV = [
-  { id: 'mytasks', label: 'My Tasks', icon: CheckSquare },
-  { id: 'board', label: 'Board', icon: KanbanSquare },
-  { id: 'tasks', label: 'Tasks', icon: ListChecks },
-  { id: 'calendar', label: 'Calendar', icon: CalendarIcon },
-  { id: '_more', label: 'More', icon: MoreHorizontal },
-];
-
-export const MORE_NAV = [
-  { id: 'talent', label: 'Talent Network', icon: BriefcaseBusiness },
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
-  { id: 'timeline', label: 'Timeline', icon: GanttChartSquare },
-  { id: 'sheet', label: 'Sheet', icon: Table2 },
-  { id: 'raid', label: 'RAID Log', icon: ShieldAlert },
-  { id: 'files', label: 'Files', icon: FolderOpen },
-  { id: 'documents', label: 'Documents', icon: BookOpen },
-  { id: 'team', label: 'Team', icon: Users },
-  { id: 'reports', label: 'Reports', icon: BarChart3 },
-  { id: 'deps', label: 'Dependencies', icon: Link2 },
-  { id: 'inbox', label: 'Inbox', icon: Inbox },
-  { id: 'goals', label: 'Goals', icon: Target },
-  { id: 'automations', label: 'Automations', icon: Zap },
-  { id: 'forms', label: 'Forms', icon: FileText },
-  { id: 'approvals', label: 'Approvals', icon: CheckCircle },
-  { id: 'budget', label: 'Budget', icon: DollarSign },
-  { id: 'timesheets', label: 'Timesheets', icon: Clock },
-  { id: 'ai', label: 'AI Assistant', icon: Sparkles },
-];
+import type { LucideIcon } from 'lucide-react';
+import { routes } from '@/shared/navigation/routes';
 
 /**
- * Views that only make sense inside an open project (audit H-12). Everything
- * else in NAV is workspace-level and must stay clickable before a project is
- * opened — the old blanket rule disabled 20 of 22 nav items right after login
- * with no explanation.
+ * Typed navigation model.
+ *
+ * Before this refactor nav items carried opaque view-id strings
+ * ('dashboard', 'deps', '_fav_<id>'…) that components translated to routes
+ * through the string-switch `getRouteForView()` — a parallel routing system
+ * layered on top of the App Router. Items now carry typed href builders from
+ * the canonical `routes` module, so navigation is a plain `<Link href>` /
+ * `router.push(routes.*)` and the active state is derived from the pathname.
  */
-const PROJECT_SCOPED_VIEWS = new Set([
-  'dashboard', 'timeline', 'board', 'sheet', 'tasks', 'calendar',
-  'raid', 'files', 'documents', 'team', 'reports', 'deps',
-]);
 
-export function isNavItemDisabled(itemId: string, hasProject: boolean): boolean {
-  return !hasProject && PROJECT_SCOPED_VIEWS.has(itemId);
+export interface NavItem {
+  /** Stable identifier (tests, aria, keyboard shortcuts). Not a route. */
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  /**
+   * Canonical href. Project-scoped items require `projectId`; workspace-level
+   * items ignore the argument. Project-scoped builders must degrade to the
+   * workspace portfolio route when called without a project: disabled links
+   * still render an href attribute, so it must stay a valid destination
+   * (never a literal "undefined" segment).
+   */
+  href: (projectId?: string) => string;
+  /**
+   * True when the destination only exists inside an open project — such items
+   * are disabled (not hidden) while no project is open (audit H-12).
+   */
+  requiresProject?: boolean;
 }
+
+/**
+ * Whether a nav item should render as active for the given pathname.
+ *
+ * Prefix matching: a section stays highlighted on its detail pages
+ * (`/projects/:id/tasks/:taskId` keeps "Tasks" lit). The workspace "All
+ * Projects" entry is exact-match so it does not light up inside a project.
+ */
+export function isNavItemActive(item: NavItem, pathname: string, projectId?: string): boolean {
+  const target = item.href(projectId);
+  if (target === routes.projects()) return pathname === target;
+  return pathname === target || pathname.startsWith(`${target}/`);
+}
+
+export const NAV: NavItem[] = [
+  { id: 'mytasks', label: 'My Tasks', icon: CheckSquare, href: () => routes.myTasks() },
+  { id: 'talent', label: 'Talent Network', icon: BriefcaseBusiness, href: () => routes.talentDirectory() },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, href: p => (p ? routes.projectOverview(p) : routes.projects()), requiresProject: true },
+  { id: 'timeline', label: 'Timeline', icon: GanttChartSquare, href: p => (p ? routes.projectTimeline(p) : routes.projects()), requiresProject: true },
+  { id: 'board', label: 'Board', icon: KanbanSquare, href: p => (p ? routes.projectBoard(p) : routes.projects()), requiresProject: true },
+  { id: 'sheet', label: 'Sheet', icon: Table2, href: p => (p ? routes.projectSheet(p) : routes.projects()), requiresProject: true },
+  { id: 'tasks', label: 'Tasks', icon: ListChecks, href: p => (p ? routes.projectTasks(p) : routes.projects()), requiresProject: true },
+  { id: 'calendar', label: 'Calendar', icon: CalendarIcon, href: p => (p ? routes.projectCalendar(p) : routes.projects()), requiresProject: true },
+  { id: 'raid', label: 'RAID Log', icon: ShieldAlert, href: p => (p ? routes.projectRaid(p) : routes.projects()), requiresProject: true },
+  { id: 'files', label: 'Files', icon: FolderOpen, href: p => (p ? routes.projectFiles(p) : routes.projects()), requiresProject: true },
+  { id: 'documents', label: 'Documents', icon: BookOpen, href: p => (p ? routes.projectDocuments(p) : routes.projects()), requiresProject: true },
+  { id: 'team', label: 'Team', icon: Users, href: p => (p ? routes.projectTeam(p) : routes.projects()), requiresProject: true },
+  { id: 'reports', label: 'Reports', icon: BarChart3, href: p => (p ? routes.projectReports(p) : routes.projects()), requiresProject: true },
+  { id: 'deps', label: 'Dependencies', icon: Link2, href: p => (p ? routes.projectDependencies(p) : routes.projects()), requiresProject: true },
+  { id: 'inbox', label: 'Inbox', icon: Inbox, href: () => routes.inbox() },
+  { id: 'goals', label: 'Goals', icon: Target, href: () => routes.goals() },
+  { id: 'automations', label: 'Automations', icon: Zap, href: () => routes.automations() },
+  { id: 'forms', label: 'Forms', icon: FileText, href: () => routes.forms() },
+  { id: 'approvals', label: 'Approvals', icon: CheckCircle, href: () => routes.approvals() },
+  { id: 'budget', label: 'Budget', icon: DollarSign, href: () => routes.budgets() },
+  { id: 'timesheets', label: 'Timesheets', icon: Clock, href: () => routes.timesheets() },
+  { id: 'ai', label: 'AI Assistant', icon: Sparkles, href: () => routes.ai() },
+];
+
+/** Primary entries on the mobile bottom bar (a "More" button is appended). */
+export const BOTTOM_NAV: NavItem[] = [
+  { id: 'mytasks', label: 'My Tasks', icon: CheckSquare, href: () => routes.myTasks() },
+  { id: 'board', label: 'Board', icon: KanbanSquare, href: p => (p ? routes.projectBoard(p) : routes.projects()), requiresProject: true },
+  { id: 'tasks', label: 'Tasks', icon: ListChecks, href: p => (p ? routes.projectTasks(p) : routes.projects()), requiresProject: true },
+  { id: 'calendar', label: 'Calendar', icon: CalendarIcon, href: p => (p ? routes.projectCalendar(p) : routes.projects()), requiresProject: true },
+];
+
+/** Overflow sections reached through the bottom bar's "More" sheet. */
+export const MORE_NAV: NavItem[] = [
+  { id: 'talent', label: 'Talent Network', icon: BriefcaseBusiness, href: () => routes.talentDirectory() },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, href: p => (p ? routes.projectOverview(p) : routes.projects()), requiresProject: true },
+  { id: 'timeline', label: 'Timeline', icon: GanttChartSquare, href: p => (p ? routes.projectTimeline(p) : routes.projects()), requiresProject: true },
+  { id: 'sheet', label: 'Sheet', icon: Table2, href: p => (p ? routes.projectSheet(p) : routes.projects()), requiresProject: true },
+  { id: 'raid', label: 'RAID Log', icon: ShieldAlert, href: p => (p ? routes.projectRaid(p) : routes.projects()), requiresProject: true },
+  { id: 'files', label: 'Files', icon: FolderOpen, href: p => (p ? routes.projectFiles(p) : routes.projects()), requiresProject: true },
+  { id: 'documents', label: 'Documents', icon: BookOpen, href: p => (p ? routes.projectDocuments(p) : routes.projects()), requiresProject: true },
+  { id: 'team', label: 'Team', icon: Users, href: p => (p ? routes.projectTeam(p) : routes.projects()), requiresProject: true },
+  { id: 'reports', label: 'Reports', icon: BarChart3, href: p => (p ? routes.projectReports(p) : routes.projects()), requiresProject: true },
+  { id: 'deps', label: 'Dependencies', icon: Link2, href: p => (p ? routes.projectDependencies(p) : routes.projects()), requiresProject: true },
+  { id: 'inbox', label: 'Inbox', icon: Inbox, href: () => routes.inbox() },
+  { id: 'goals', label: 'Goals', icon: Target, href: () => routes.goals() },
+  { id: 'automations', label: 'Automations', icon: Zap, href: () => routes.automations() },
+  { id: 'forms', label: 'Forms', icon: FileText, href: () => routes.forms() },
+  { id: 'approvals', label: 'Approvals', icon: CheckCircle, href: () => routes.approvals() },
+  { id: 'budget', label: 'Budget', icon: DollarSign, href: () => routes.budgets() },
+  { id: 'timesheets', label: 'Timesheets', icon: Clock, href: () => routes.timesheets() },
+  { id: 'ai', label: 'AI Assistant', icon: Sparkles, href: () => routes.ai() },
+];
+
+/** Icon for the bottom bar's "More" button (kept beside the link items). */
+export const MORE_ICON: LucideIcon = MoreHorizontal;

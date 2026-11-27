@@ -2,11 +2,10 @@
 
 import React, { useEffect, useRef } from 'react';
 import { usePathname, useRouter, useParams } from 'next/navigation';
-import { FONT_FAMILY as FF, COLORS, type TaskPriority } from '@/features/flowdeck/model';
+import { type TaskPriority } from '@/features/flowdeck/model';
 import { useViewport } from '@/features/flowdeck/hooks/useViewport';
 import { useWorkspaces } from '@/features/flowdeck/hooks/useWorkspaces';
 import { useKeyboardShortcuts } from '@/features/flowdeck/hooks/useKeyboardShortcuts';
-import { ThemeProvider, useTheme } from '@/features/flowdeck/hooks/useTheme';
 import { FlowdekDataProvider } from '@/providers/FlowdekDataProvider';
 import { WorkspaceProvider } from '@/providers/WorkspaceProvider';
 import { MemberDirectoryProvider, useProjectMembers, ConfirmProvider } from '@/features/flowdeck/components/ui';
@@ -18,12 +17,19 @@ import {
 import { BulkActionBar } from '@/features/flowdeck/components/ui';
 import { NewTaskModal } from '@/features/flowdeck/components/modals';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { routes, getRouteForView, getViewFromPathname, replaceProjectInPath } from '@/shared/navigation/routes';
+import { routes, replaceProjectInPath, isProjectSheetPath } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import type { TopBarHandle } from '@/features/flowdeck/components/layout/TopBar';
 import { Toaster } from '@/components/ui/sonner';
 import { ProductShellSkeleton } from '@/components/ui/skeleton';
 
+/**
+ * Authenticated product shell.
+ *
+ * Theme (light/dark) is owned by next-themes at the root layout — the `.dark`
+ * class on <html> drives every token via Tailwind's dark: variants, so this
+ * shell carries no theme state at all.
+ */
 export default function ProductLayout({ children, modal }: { children: React.ReactNode; modal?: React.ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
@@ -39,24 +45,22 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
   }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, router]);
 
   if (!auth.ready || !auth.isAuthenticated || !auth.isOnboarded) {
-    return <ProductShellSkeleton fontFamily={FF} />;
+    return <ProductShellSkeleton />;
   }
 
   return (
-    <ThemeProvider>
-      <FlowdekDataProvider>
-        <MemberDirectoryProvider>
-          <WorkspaceProvider>
-            <ConfirmProvider>
-              <ProductShellInner onLogout={auth.logout} modal={modal}>
-                {children}
-              </ProductShellInner>
-              <Toaster />
-            </ConfirmProvider>
-          </WorkspaceProvider>
-        </MemberDirectoryProvider>
-      </FlowdekDataProvider>
-    </ThemeProvider>
+    <FlowdekDataProvider>
+      <MemberDirectoryProvider>
+        <WorkspaceProvider>
+          <ConfirmProvider>
+            <ProductShellInner onLogout={auth.logout} modal={modal}>
+              {children}
+            </ProductShellInner>
+            <Toaster />
+          </ConfirmProvider>
+        </WorkspaceProvider>
+      </MemberDirectoryProvider>
+    </FlowdekDataProvider>
   );
 }
 
@@ -65,7 +69,6 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
   const router = useRouter();
   const params = useParams();
 
-  const theme = useTheme();
   const { isMobile, ready: viewportReady } = useViewport();
   const wsHook = useWorkspaces();
 
@@ -79,9 +82,9 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
     projects, searchFilters, setSearchFilters, activeFilterCount, clearFilters,
   } = state;
 
-  // Extract route parameters & current view without fallbacks
+  // Extract route parameters; keyboard shortcuts scope themselves via
+  // pathname-derived flags (no view-id strings anywhere).
   const routeProjectId = getSingleParam(params?.projectId);
-  const activeView = getViewFromPathname(pathname);
   const isTalentRoute = pathname.startsWith('/talent');
 
   // Fetch real project members for the current route so the BulkActionBar
@@ -92,7 +95,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
 
   // Keyboard shortcut listeners
   useKeyboardShortcuts({
-    activeView,
+    isSheetRoute: isProjectSheetPath(pathname),
     searchQuery,
     selectedIds: state.selectedIds,
     onToggleComplete: (id) => routeProjectId && state.toggleComplete(routeProjectId, id),
@@ -115,18 +118,8 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
     },
   });
 
-  // Navigation handlers
-  const handleNavigate = (viewId: string) => {
-    if (viewId.startsWith('_fav_')) {
-      const targetProjId = viewId.replace('_fav_', '');
-      state.openProject(targetProjId);
-      router.push(routes.projectOverview(targetProjId));
-      return;
-    }
-    const targetRoute = getRouteForView(viewId, routeProjectId || undefined);
-    router.push(targetRoute);
-  };
-
+  // Project switch preserves the current section where it is safe
+  // (replaceProjectInPath collapses resource-id tails that would 404).
   const handleOpenProject = (projId: string) => {
     state.openProject(projId);
     state.setProjectMenuOpen(false);
@@ -136,17 +129,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
   // Reserve the nav height plus the iOS home-indicator inset so content is
   // never overlapped (audit H-27).
   const bottomNavHeight = isMobile ? 'calc(64px + env(safe-area-inset-bottom, 0px))' : 0;
-  const topbarHeight = isMobile ? 52 : theme.layout.topbar.height;
-
-  function mobileNavTo(id: string) {
-    if (id === '_more') {
-      state.setMoreMenuOpen(o => !o);
-      return;
-    }
-    const targetRoute = getRouteForView(id, routeProjectId || undefined);
-    router.push(targetRoute);
-    state.setMoreMenuOpen(false);
-  }
+  const topbarHeight = isMobile ? 52 : 56;
 
   // Wrong-shell flash guard (audit Table 4.1): the shell forks desktop
   // (Sidebar) vs mobile (BottomNav) chrome. Until the viewport has been
@@ -154,23 +137,16 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
   // guess — committing that fork painted phones the desktop shell for a
   // frame. Hold the neutral skeleton for that one frame instead.
   if (!viewportReady) {
-    return <ProductShellSkeleton fontFamily={FF} />;
+    return <ProductShellSkeleton />;
   }
 
   return (
-    <div style={{ display: 'flex', height: '100dvh', width: '100%', background: theme.layout.content.bg, fontFamily: FF, color: theme.colors.ink, overflow: 'hidden' }}>
+    <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
       {/* Skip link: first focusable element, lets keyboard users bypass the
           whole nav chrome on every page (audit H-29). */}
       <a
         href="#main-content"
-        style={{
-          position: 'fixed', top: -48, left: 12, zIndex: 10000,
-          background: COLORS.ink, color: '#FFFFFF', padding: '10px 16px',
-          borderRadius: 8, fontSize: 13, fontWeight: 700, fontFamily: FF,
-          textDecoration: 'none', transition: 'top 0.15s',
-        }}
-        onFocus={e => { e.currentTarget.style.top = '12px'; }}
-        onBlur={e => { e.currentTarget.style.top = '-48px'; }}
+        className="fixed top-[-48px] left-3 z-[10000] rounded-lg bg-foreground px-4 py-2.5 text-[13px] font-bold text-white no-underline transition-[top] duration-150 focus:top-3"
       >
         Skip to content
       </a>
@@ -178,12 +154,8 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
         <Sidebar
           project={project}
           projects={projects}
-          activeView={activeView}
-          onNavigate={handleNavigate}
-          goToPortfolio={() => router.push(routes.projects())}
+          onOpenProject={handleOpenProject}
           pendingMyTasks={myTasksBadge}
-          onToggleFavorite={state.toggleProjectFavorite}
-          onArchive={state.archiveProject}
           onLogout={onLogout}
           workspaces={wsHook.workspaces}
           selectedWorkspace={wsHook.selectedWorkspace}
@@ -196,17 +168,8 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
           open={sidebarOpen}
           onClose={() => state.setSidebarOpen(false)}
           project={project}
-          activeView={activeView}
-          onNavigate={id => {
-            state.setSidebarOpen(false);
-            handleNavigate(id);
-          }}
-          goToPortfolio={() => {
-            state.setSidebarOpen(false);
-            router.push(routes.projects());
-          }}
-          pendingMyTasks={myTasksBadge}
           bottomNavHeight={bottomNavHeight}
+          pendingMyTasks={myTasksBadge}
           workspaces={wsHook.workspaces}
           selectedWorkspace={wsHook.selectedWorkspace}
           onSelectWorkspace={wsHook.setSelectedWorkspace}
@@ -214,13 +177,12 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
         />
       )}
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100dvh', overflow: 'hidden' }}>
+      <div className="flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
           ref={topBarRef}
           isMobile={isMobile}
           project={project}
           projects={projects}
-          activeView={activeView}
           searchQuery={searchQuery}
           projectMenuOpen={projectMenuOpen}
           topbarHeight={topbarHeight}
@@ -250,15 +212,15 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
 
         <main
           id="main-content"
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            minHeight: 0,
-            padding: isTalentRoute ? 0 : isMobile ? '18px 14px 0' : '28px 32px 40px',
-            paddingBottom: isTalentRoute ? 0 : isMobile ? bottomNavHeight : 40,
-          }}
+          className={
+            'flex flex-1 flex-col overflow-y-auto min-h-0 ' +
+            (isTalentRoute
+              ? ''
+              : isMobile
+                ? 'px-3.5 pt-[18px] pb-0'
+                : 'px-8 pt-7 pb-10')
+          }
+          style={isMobile && !isTalentRoute ? { paddingBottom: bottomNavHeight } : undefined}
         >
           {children}
         </main>
@@ -278,10 +240,10 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
         {modal}
 
         {isMobile && (
-          <BottomNav activeView={activeView} onNav={mobileNavTo} />
+          <BottomNav project={project} onOpenMore={() => state.setMoreMenuOpen(o => !o)} />
         )}
         {isMobile && moreMenuOpen && (
-          <MoreMenu onClose={() => state.setMoreMenuOpen(false)} activeView={activeView} project={project} onNavigate={mobileNavTo} />
+          <MoreMenu onClose={() => state.setMoreMenuOpen(false)} project={project} />
         )}
       </div>
 

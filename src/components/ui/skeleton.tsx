@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { FF as FONT_FAMILY } from '@/features/flowdeck/model';
+import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
 // Keyframe injection helper
@@ -50,6 +50,8 @@ export interface SkeletonProps {
 /**
  * A generic pulsing skeleton placeholder.
  * Accepts width, height, borderRadius, and arbitrary inline styles.
+ * Width/height/radius stay inline (dynamic numeric props); the surface color
+ * and pulse animation are utilities, overridable via `className` (cn merges).
  */
 export function Skeleton({
   width,
@@ -62,15 +64,8 @@ export function Skeleton({
 
   return (
     <div
-      className={className}
-      style={{
-        width,
-        height,
-        borderRadius,
-        backgroundColor: '#E5E7EB',
-        animation: 'skeletonPulse 1.5s ease-in-out infinite',
-        ...style,
-      }}
+      className={cn('bg-[#E5E7EB] animate-[skeletonPulse_1.5s_ease-in-out_infinite]', className)}
+      style={{ width, height, borderRadius, ...style }} // dynamic value from props
     />
   );
 }
@@ -83,31 +78,9 @@ export function AuthPageSkeleton() {
   useSkeletonKeyframe();
 
   return (
-    <div
-      style={{
-        minHeight: '100dvh',
-        background: '#F7F7F7',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontFamily: FONT_FAMILY,
-      }}
-    >
+    <div className="flex min-h-dvh items-center justify-center bg-background">
       {/* Card container */}
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 420,
-          background: '#FFFFFF',
-          borderRadius: 16,
-          padding: '40px 32px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 20,
-          boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-        }}
-      >
+      <div className="flex w-full max-w-[420px] flex-col items-center gap-5 rounded-2xl bg-card px-8 py-10 shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
         {/* Logo circle */}
         <Skeleton width={40} height={40} borderRadius="50%" />
 
@@ -132,7 +105,7 @@ export function AuthPageSkeleton() {
           width="100%"
           height={44}
           borderRadius={10}
-          style={{ backgroundColor: '#D4D4D4' }}
+          className="bg-[#D4D4D4]"
         />
       </div>
     </div>
@@ -146,19 +119,11 @@ export function AuthPageSkeleton() {
 interface ProductShellSkeletonProps {
   sidebarWidth?: number;
   topbarHeight?: number;
-  contentBg?: string;
-  sidebarBg?: string;
-  topbarBg?: string;
-  fontFamily?: string;
 }
 
 export function ProductShellSkeleton({
   sidebarWidth = 248,
   topbarHeight = 56,
-  contentBg = '#F7F7F7',
-  sidebarBg = '#2D2F33',
-  topbarBg = '#FFFFFF',
-  fontFamily = FONT_FAMILY,
 }: ProductShellSkeletonProps) {
   useSkeletonKeyframe();
 
@@ -167,51 +132,30 @@ export function ProductShellSkeleton({
       width={width}
       height={32}
       borderRadius={8}
-      style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
+      className="bg-white/8"
     />
   );
 
   return (
-    <div
-      style={{
-        height: '100dvh',
-        display: 'flex',
-        flexDirection: 'row',
-        fontFamily,
-        overflow: 'hidden',
-      }}
-    >
+    <div className="flex h-dvh flex-row overflow-hidden">
       {/* ---- Sidebar ---- */}
       <div
-        style={{
-          width: sidebarWidth,
-          minWidth: sidebarWidth,
-          background: sidebarBg,
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '20px 16px',
-          gap: 10,
-          boxSizing: 'border-box',
-        }}
+        className="flex flex-col gap-2.5 bg-sidebar px-4 py-5"
+        // dynamic value from props
+        style={{ width: sidebarWidth, minWidth: sidebarWidth }}
       >
         <Skeleton
           width={32}
           height={32}
           borderRadius={8}
-          style={{ backgroundColor: 'rgba(255,255,255,0.12)', marginBottom: 16 }}
+          className="mb-4 bg-white/12"
         />
 
         {[140, 120, 160, 110, 150].map((w, i) => (
           <SidebarItem key={`nav-${i}`} width={w} />
         ))}
 
-        <div
-          style={{
-            height: 1,
-            background: 'rgba(255,255,255,0.1)',
-            margin: '8px 0',
-          }}
-        />
+        <div className="my-2 h-px bg-white/10" />
 
         {[130, 100, 145].map((w, i) => (
           <SidebarItem key={`sec-${i}`} width={w} />
@@ -219,23 +163,15 @@ export function ProductShellSkeleton({
       </div>
 
       {/* ---- Main area (topbar + content) ---- */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <div className="flex flex-1 flex-col">
         <div
-          style={{
-            height: topbarHeight,
-            minHeight: topbarHeight,
-            background: topbarBg,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '0 24px',
-            borderBottom: '1px solid #EBEBEB',
-            boxSizing: 'border-box',
-          }}
+          className="flex items-center justify-between border-b border-border bg-card px-6"
+          // dynamic value from props
+          style={{ height: topbarHeight, minHeight: topbarHeight }}
         >
           <Skeleton width={200} height={32} borderRadius={8} />
 
-          <div style={{ display: 'flex', gap: 12 }}>
+          <div className="flex gap-3">
             {[1, 2, 3].map((i) => (
               <Skeleton key={i} width={32} height={32} borderRadius="50%" />
             ))}
@@ -243,17 +179,7 @@ export function ProductShellSkeleton({
         </div>
 
         {/* Content area placeholder */}
-        <div
-          style={{
-            flex: 1,
-            background: contentBg,
-            padding: '28px 32px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 20,
-            overflowY: 'auto',
-          }}
-        >
+        <div className="flex flex-1 flex-col gap-5 overflow-y-auto bg-background px-8 py-7">
           <ProjectOverviewSkeleton />
         </div>
       </div>
@@ -269,16 +195,7 @@ export function RootPageSkeleton() {
   useSkeletonKeyframe();
 
   return (
-    <div
-      style={{
-        height: '100dvh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#F7F7F7',
-        fontFamily: FONT_FAMILY,
-      }}
-    >
+    <div className="flex h-dvh items-center justify-center bg-background">
       <Skeleton width={48} height={48} borderRadius="50%" />
     </div>
   );
@@ -292,33 +209,25 @@ export function ProjectOverviewSkeleton() {
   useSkeletonKeyframe();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%' }}>
+    <div className="flex w-full flex-col gap-6">
       {/* Header row: Title + Actions */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <Skeleton width={28} height={28} borderRadius={8} />
           <Skeleton width={220} height={28} borderRadius={6} />
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div className="flex gap-2.5">
           <Skeleton width={90} height={36} borderRadius={8} />
           <Skeleton width={110} height={36} borderRadius={8} />
         </div>
       </div>
 
       {/* KPI / Metric Stat cards row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            style={{
-              background: '#FFFFFF',
-              borderRadius: 14,
-              padding: '18px 20px',
-              border: '1px solid #F0F0F0',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
+            className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card px-5 py-[18px]"
           >
             <Skeleton width="45%" height={14} borderRadius={4} />
             <Skeleton width="60%" height={26} borderRadius={6} />
@@ -327,18 +236,8 @@ export function ProjectOverviewSkeleton() {
       </div>
 
       {/* Main Section Content Card */}
-      <div
-        style={{
-          background: '#FFFFFF',
-          borderRadius: 16,
-          padding: '24px',
-          border: '1px solid #F0F0F0',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
+        <div className="mb-2 flex items-center justify-between">
           <Skeleton width={160} height={20} borderRadius={6} />
           <Skeleton width={80} height={28} borderRadius={6} />
         </div>
@@ -347,21 +246,14 @@ export function ProjectOverviewSkeleton() {
         {[1, 2, 3, 4, 5].map((i) => (
           <div
             key={i}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '12px 14px',
-              borderRadius: 10,
-              background: '#F9FAFB',
-              gap: 16,
-            }}
+            className="flex items-center justify-between gap-4 rounded-btn bg-gray-wash px-3.5 py-3"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
+            <div className="flex flex-1 items-center gap-3">
               <Skeleton width={18} height={18} borderRadius={4} />
+              {/* dynamic value from loop index — row-width variation */}
               <Skeleton width={`${40 + (i % 3) * 20}%`} height={14} borderRadius={4} />
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <div className="flex items-center gap-4">
               <Skeleton width={60} height={22} borderRadius={12} />
               <Skeleton width={26} height={26} borderRadius="50%" />
             </div>
@@ -380,37 +272,29 @@ export function ProjectListSkeleton() {
   useSkeletonKeyframe();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%' }}>
+    <div className="flex w-full flex-col gap-6">
       {/* Title & action */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="flex items-center justify-between">
         <Skeleton width={180} height={28} borderRadius={6} />
         <Skeleton width={120} height={36} borderRadius={8} />
       </div>
 
       {/* Grid of project cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 20 }}>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-5">
         {[1, 2, 3, 4, 5, 6].map((i) => (
           <div
             key={i}
-            style={{
-              background: '#FFFFFF',
-              borderRadius: 16,
-              padding: '20px 22px',
-              border: '1px solid #F0F0F0',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
+            className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card px-[22px] py-5"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className="flex items-center gap-3">
               <Skeleton width={12} height={12} borderRadius={3} />
               <Skeleton width="65%" height={18} borderRadius={4} />
             </div>
             <Skeleton width="90%" height={12} borderRadius={4} />
             <Skeleton width="70%" height={12} borderRadius={4} />
-            <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="mt-2 flex items-center justify-between">
               <Skeleton width="40%" height={8} borderRadius={4} />
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div className="flex gap-1.5">
                 <Skeleton width={24} height={24} borderRadius="50%" />
                 <Skeleton width={24} height={24} borderRadius="50%" />
               </div>
@@ -430,36 +314,20 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
   useSkeletonKeyframe();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, width: '100%' }}>
+    <div className="flex w-full flex-col gap-5">
       {/* Search and filter controls */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+      <div className="flex items-center justify-between gap-3">
         <Skeleton width={240} height={36} borderRadius={8} />
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div className="flex gap-2.5">
           <Skeleton width={80} height={36} borderRadius={8} />
           <Skeleton width={100} height={36} borderRadius={8} />
         </div>
       </div>
 
       {/* Table container */}
-      <div
-        style={{
-          background: '#FFFFFF',
-          borderRadius: 16,
-          border: '1px solid #F0F0F0',
-          overflow: 'hidden',
-        }}
-      >
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         {/* Table header */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '14px 20px',
-            borderBottom: '1px solid #F0F0F0',
-            background: '#FAFAFA',
-          }}
-        >
+        <div className="flex items-center justify-between border-b border-border bg-gray-wash px-5 py-3.5">
           <Skeleton width={120} height={14} borderRadius={4} />
           <Skeleton width={80} height={14} borderRadius={4} />
           <Skeleton width={80} height={14} borderRadius={4} />
@@ -470,25 +338,22 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
         {Array.from({ length: rows }).map((_, i) => (
           <div
             key={i}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '16px 20px',
-              borderBottom: i === rows - 1 ? 'none' : '1px solid #F7F7F7',
-            }}
+            className={cn(
+              'flex items-center justify-between px-5 py-4',
+              i === rows - 1 ? 'border-b-0' : 'border-b border-border',
+            )}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 2 }}>
+            <div className="flex flex-[2] items-center gap-3">
               <Skeleton width={16} height={16} borderRadius={4} />
               <Skeleton width="60%" height={14} borderRadius={4} />
             </div>
-            <div style={{ flex: 1 }}>
+            <div className="flex-1">
               <Skeleton width={70} height={22} borderRadius={12} />
             </div>
-            <div style={{ flex: 1 }}>
+            <div className="flex-1">
               <Skeleton width={60} height={14} borderRadius={4} />
             </div>
-            <div style={{ flex: 0.5, display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="flex flex-[0.5] justify-end">
               <Skeleton width={26} height={26} borderRadius="50%" />
             </div>
           </div>
@@ -506,22 +371,9 @@ export function TaskDetailSkeleton() {
   useSkeletonKeyframe();
 
   return (
-    <div
-      style={{
-        background: '#FFFFFF',
-        borderRadius: 16,
-        padding: '28px 32px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 24,
-        width: '100%',
-        maxWidth: 900,
-        margin: '0 auto',
-        boxSizing: 'border-box',
-      }}
-    >
+    <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6 rounded-2xl bg-card px-8 py-7">
       {/* Breadcrumb / Top row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="flex items-center justify-between">
         <Skeleton width={180} height={16} borderRadius={4} />
         <Skeleton width={80} height={30} borderRadius={6} />
       </div>
@@ -530,18 +382,9 @@ export function TaskDetailSkeleton() {
       <Skeleton width="75%" height={32} borderRadius={8} />
 
       {/* Properties grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
-          gap: 16,
-          padding: '16px 0',
-          borderTop: '1px solid #F0F0F0',
-          borderBottom: '1px solid #F0F0F0',
-        }}
-      >
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4 border-y border-border px-0 py-4">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div key={i} className="flex flex-col gap-2">
             <Skeleton width={50} height={12} borderRadius={3} />
             <Skeleton width={100} height={24} borderRadius={6} />
           </div>
@@ -549,15 +392,15 @@ export function TaskDetailSkeleton() {
       </div>
 
       {/* Description box */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className="flex flex-col gap-2.5">
         <Skeleton width={90} height={14} borderRadius={4} />
         <Skeleton width="100%" height={80} borderRadius={8} />
       </div>
 
       {/* Comments section */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 12 }}>
+      <div className="mt-3 flex flex-col gap-3">
         <Skeleton width={100} height={16} borderRadius={4} />
-        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <div className="flex items-start gap-3">
           <Skeleton width={32} height={32} borderRadius="50%" />
           <Skeleton width="100%" height={60} borderRadius={8} />
         </div>

@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Bell, X, Check, CheckCheck } from 'lucide-react';
-import { FONT_FAMILY as FF, COLORS } from '@/features/flowdeck/model';
+import { Bell, X, CheckCheck } from 'lucide-react';
 import { routes } from '@/shared/navigation/routes';
 import { formatDate } from '@/shared/utils/format';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 
 interface NotificationItem {
   id: string;
@@ -127,27 +128,18 @@ export function NotificationBell() {
   };
 
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="relative">
       <button
         ref={bellRef}
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        style={{
-          width: 36, height: 36, borderRadius: 10, border: 'none',
-          background: 'transparent', cursor: 'pointer', position: 'relative',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
         aria-label="Notifications"
+        className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-btn border-0 bg-transparent"
       >
-        <Bell size={18} color={COLORS.gray} />
+        <Bell size={18} className="text-muted-foreground" />
         {unreadCount > 0 && (
-          <span style={{
-            position: 'absolute', top: 4, right: 4, minWidth: 16, height: 16,
-            borderRadius: 8, background: '#DC2626', color: '#fff',
-            fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center',
-            justifyContent: 'center', padding: '0 4px', fontFamily: FF,
-          }}>
+          <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-lg bg-red px-1 text-[10px] font-bold text-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
@@ -158,62 +150,51 @@ export function NotificationBell() {
           role="dialog"
           aria-modal="false"
           aria-label="Notifications"
-          style={{
-          position: 'absolute', top: '100%', right: 0, marginTop: 8,
-          /* Never wider than the phone viewport minus 12px gutters on each
-             side — a fixed 360px was nearly full-bleed at 390px
-             (audit Table 6.1). */
-          width: 'min(360px, calc(100vw - 24px))', maxHeight: 480, overflowY: 'auto',
-          background: '#fff', borderRadius: 12,
-          border: `1px solid ${COLORS.line}`,
-          boxShadow: '0 8px 32px rgba(0,0,0,0.12)',
-          zIndex: 200, fontFamily: FF,
-        }}>
+          className="absolute top-full right-0 z-[200] mt-2 max-h-[480px] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-border bg-card shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+        >
           {/* Header */}
-          <div style={{
-            padding: '12px 16px', borderBottom: `1px solid ${COLORS.line}`,
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: COLORS.ink }}>
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <span className="text-sm font-bold text-foreground">
               Notifications {unreadCount > 0 && `(${unreadCount})`}
             </span>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="flex gap-2">
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllRead}
                   title="Mark all as read"
-                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4 }}
+                  aria-label="Mark all as read"
+                  className="cursor-pointer border-0 bg-transparent p-1"
                 >
-                  <CheckCheck size={16} color={COLORS.accent} />
+                  <CheckCheck size={16} className="text-primary" />
                 </button>
               )}
               <button
                 onClick={closePanel}
                 aria-label="Close notifications"
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4 }}
+                className="cursor-pointer border-0 bg-transparent p-1"
               >
-                <X size={16} color={COLORS.gray} />
+                <X size={16} className="text-muted-foreground" />
               </button>
             </div>
           </div>
 
           {/* List */}
           {loadingList ? (
-            <div style={{ padding: 24, textAlign: 'center', color: COLORS.gray, fontSize: 13 }}>
+            <div className="p-6 text-center text-[13px] text-muted-foreground">
               Loading…
             </div>
           ) : listError ? (
-            <div style={{ padding: 24, textAlign: 'center', color: COLORS.gray, fontSize: 13 }}>
-              <div style={{ marginBottom: 8 }}>Couldn't load notifications.</div>
+            <div className="p-6 text-center text-[13px] text-muted-foreground">
+              <div className="mb-2">Couldn't load notifications.</div>
               <button
                 onClick={() => void loadList()}
-                style={{ border: `1px solid ${COLORS.line}`, background: '#F3F4F6', borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontSize: 12.5, fontWeight: 600, fontFamily: FF, color: COLORS.ink }}
+                className="cursor-pointer rounded-lg border border-border bg-muted px-3.5 py-1.5 text-[12.5px] font-semibold text-foreground"
               >
                 Retry
               </button>
             </div>
           ) : notifications.length === 0 ? (
-            <div style={{ padding: 32, textAlign: 'center', color: COLORS.gray, fontSize: 13 }}>
+            <div className="p-8 text-center text-[13px] text-muted-foreground">
               No notifications
             </div>
           ) : (
@@ -234,34 +215,29 @@ export function NotificationBell() {
                   }
                   closePanel();
                 }}
-                style={{
-                  width: '100%', textAlign: 'left', border: 'none',
-                  font: 'inherit', cursor: 'pointer',
-                  padding: '10px 16px', borderBottom: `1px solid ${COLORS.lineLight || '#F3F4F6'}`,
-                  display: 'flex', gap: 10,
-                  background: n.readAt ? 'transparent' : 'rgba(254,128,41,0.04)',
-                }}
+                className={cn(
+                  'flex w-full cursor-pointer gap-2.5 border-0 border-b border-line-soft px-4 py-2.5 text-left font-[inherit]',
+                  n.readAt ? 'bg-transparent' : 'bg-accent-bright/4',
+                )}
               >
-                {/* Actor avatar */}
-                <div style={{
-                  width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
-                  background: n.actor?.avatarColor ?? COLORS.accent,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  color: '#fff', fontSize: 11, fontWeight: 600,
-                }}>
+                {/* Actor avatar — color is account data (CSS-var bridge). */}
+                <div
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-(--data-color) text-[11px] font-semibold text-white"
+                  style={dataColorStyle(n.actor?.avatarColor ?? '#C2410C')}
+                >
                   {n.actor?.name?.[0]?.toUpperCase() ?? '?'}
                 </div>
                 {/* Content */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13, color: COLORS.ink, fontWeight: n.readAt ? 400 : 600 }}>
+                <div className="min-w-0 flex-1">
+                  <div className={cn('text-[13px] text-foreground', n.readAt ? 'font-normal' : 'font-semibold')}>
                     {n.message}
                   </div>
-                  <div style={{ fontSize: 11, color: COLORS.gray, marginTop: 2 }}>
+                  <div className="mt-0.5 text-[11px] text-muted-foreground">
                     {fmtTime(n.createdAt)}
                   </div>
                 </div>
                 {!n.readAt && (
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: COLORS.accent, flexShrink: 0, marginTop: 6 }} />
+                  <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
                 )}
               </button>
             ))

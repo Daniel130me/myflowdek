@@ -1,38 +1,64 @@
 'use client';
 
 import React from 'react';
-import { FONT_FAMILY as FF } from '@/features/flowdeck/model';
-import { useTheme } from '../../hooks/useTheme';
-import { BOTTOM_NAV } from './navItems';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { BOTTOM_NAV, MORE_ICON, isNavItemActive } from './navItems';
+import type { Project } from '@/features/flowdeck/model';
+import { cn } from '@/lib/utils';
 
 const BOTTOM_NAV_HEIGHT = 64;
 
-export function BottomNav({ activeView, onNav }: { activeView: string; onNav: (id: string) => void }) {
-  const { colors, layout } = useTheme();
+/**
+ * Mobile bottom navigation bar.
+ *
+ * Renders four real `<Link>` entries plus a "More" button that toggles the
+ * overflow sheet (`onOpenMore`) — the former `'_more'` magic-string view id
+ * is gone. Active state derives from the pathname; project-scoped entries
+ * need an open project, so their links are disabled without one (audit H-12).
+ */
+export function BottomNav({ project, onOpenMore }: { project: Project | null; onOpenMore: () => void }) {
+  const pathname = usePathname();
+  const projectId = project?.id;
+
   return (
-    <nav style={{
-      position: 'fixed', bottom: 0, left: 0, right: 0,
-      height: BOTTOM_NAV_HEIGHT, background: layout.topbar.bg, borderTop: `1px solid ${layout.topbar.border}`,
-      display: 'flex', alignItems: 'center', justifyContent: 'space-around',
-      zIndex: 40, paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-      boxShadow: '0 -1px 3px rgba(0,0,0,0.04)',
-    }}>
+    <nav
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-border bg-card shadow-[0_-1px_3px_rgba(0,0,0,0.04)]"
+      aria-label="Primary"
+    >
       {BOTTOM_NAV.map(item => {
         const Icon = item.icon;
-        const isActive = item.id === '_more' ? false : activeView === item.id;
+        const active = isNavItemActive(item, pathname, projectId);
+        const disabled = item.requiresProject && !project;
         return (
-          <button key={item.id} onClick={e => { e.stopPropagation(); onNav(item.id); }} aria-current={isActive ? 'page' : undefined} style={{
-            display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            gap: 2, border: 'none', background: 'none', cursor: 'pointer',
-            padding: '6px 12px', borderRadius: 12, minWidth: 52, minHeight: 48,
-            transition: 'all 0.15s ease', position: 'relative',
-          }}>
-            {isActive && <span style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: 20, height: 3, borderRadius: '0 0 3px 3px', background: colors.accent }} />}
-            <Icon size={20} strokeWidth={isActive ? 2 : 1.5} color={isActive ? colors.accent : colors.gray} />
-            <span style={{ fontSize: 11.5, fontWeight: isActive ? 700 : 500, color: isActive ? colors.accent : colors.gray, fontFamily: FF, lineHeight: 1 }}>{item.label}</span>
-          </button>
+          <Link
+            key={item.id}
+            href={item.href(projectId)}
+            onClick={e => { if (disabled) e.preventDefault(); }}
+            aria-disabled={disabled}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+              'relative flex min-h-12 min-w-[52px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1.5',
+              disabled && 'opacity-40',
+            )}
+          >
+            {active && <span className="absolute top-0 left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-b-[3px] bg-primary" />}
+            <Icon size={20} strokeWidth={active ? 2 : 1.5} className={active ? 'text-primary' : 'text-muted-foreground'} />
+            <span className={cn('text-[11.5px] leading-none', active ? 'font-bold text-primary' : 'font-medium text-muted-foreground')}>
+              {item.label}
+            </span>
+          </Link>
         );
       })}
+
+      <button
+        onClick={e => { e.stopPropagation(); onOpenMore(); }}
+        className="relative flex min-h-12 min-w-[52px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-1.5"
+      >
+        <MORE_ICON size={20} strokeWidth={1.5} className="text-muted-foreground" />
+        <span className="text-[11.5px] leading-none font-medium text-muted-foreground">More</span>
+      </button>
     </nav>
   );
 }

@@ -2,26 +2,35 @@
 
 import React, { forwardRef, useImperativeHandle, useRef, useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Menu, Search, Plus, ChevronDown, SlidersHorizontal, LogOut, Settings } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 import { GlobalSearch } from '../ui/GlobalSearch';
-import { FONT_FAMILY as FF, COLORS, type SearchFilters } from '@/features/flowdeck/model';
+import { type SearchFilters } from '@/features/flowdeck/model';
 import { Avatar, SearchFilterPanel, useProjectMembers } from '../ui';
-import { useTheme } from '../../hooks/useTheme';
 import { useAuth } from '../auth';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { routes } from '@/shared/navigation/routes';
 import type { Project, Tag } from '@/features/flowdeck/model';
+import { cn } from '@/lib/utils';
 
 export interface TopBarHandle { focusSearch: () => void; }
 
+/**
+ * Product shell top bar.
+ *
+ * The former `activeView` prop was declared but never read — dropped. The
+ * user avatar color is account data, so it uses the CSS-variable bridge.
+ */
 export const TopBar = forwardRef<TopBarHandle, {
-  isMobile: boolean; project: Project | null; projects: Record<string, Project>; activeView: string;
+  isMobile: boolean; project: Project | null; projects: Record<string, Project>;
   searchQuery: string; projectMenuOpen: boolean; topbarHeight: number;
   searchFilters: SearchFilters; activeFilterCount: number; tags: Tag[];
   onToggleSidebar: () => void; onToggleProjectMenu: () => void; onOpenProject: (id: string) => void;
   onShowNewTask: () => void; onShowNewProject: () => void; onSearchChange: (q: string) => void;
   onSearchFiltersChange: (f: SearchFilters) => void; onClearFilters: () => void;
   onLogout?: () => void;
-}>(function TopBar({ isMobile, project, projects, activeView, searchQuery, projectMenuOpen, topbarHeight,
+}>(function TopBar({ isMobile, project, projects, searchQuery, projectMenuOpen, topbarHeight,
   searchFilters, activeFilterCount, tags,
   onToggleSidebar, onToggleProjectMenu, onOpenProject,
   onShowNewTask, onShowNewProject, onSearchChange, onSearchFiltersChange, onClearFilters,
@@ -34,9 +43,6 @@ export const TopBar = forwardRef<TopBarHandle, {
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => ({ focusSearch: () => searchRef.current?.focus() }), []);
-  const { colors, layout } = useTheme();
-  const S = layout;
-  const accentSoft = colors.accentSoft;
 
   // Real authenticated user identity — replaces the hard-coded
   // teamById[CURRENT_USER_ID] lookup.
@@ -44,7 +50,6 @@ export const TopBar = forwardRef<TopBarHandle, {
   const me = auth.user;
   const myName = me?.name ?? 'User';
   const myRole = me?.role ?? '';
-  const myAvatarColor = me?.avatarColor ?? COLORS.accent;
   const initials = myName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
 
   // Real project members for the avatar stack (TopBar shows up to 5 of the
@@ -78,82 +83,71 @@ export const TopBar = forwardRef<TopBarHandle, {
   }, [userMenuOpen]);
 
   return (
-    <header style={{
-      height: topbarHeight, borderBottom: `1px solid ${S.topbar.border}`, background: S.topbar.bg,
-      display: 'flex', alignItems: 'center',
-      padding: isMobile ? '0 12px' : '0 28px', gap: isMobile ? 8 : 16, flexShrink: 0,
-      position: 'relative', zIndex: 50,
-    }}>
+    <header
+      style={{ height: topbarHeight }}
+      className={cn(
+        'relative z-50 flex shrink-0 items-center border-b border-border bg-card',
+        isMobile ? 'gap-2 px-3' : 'gap-4 px-7',
+      )}
+    >
       {isMobile && (
-        <button onClick={onToggleSidebar} style={{ border: 'none', background: 'none', cursor: 'pointer', color: colors.ink, flexShrink: 0, padding: 6, borderRadius: 10, minHeight: 44, minWidth: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Menu size={20} strokeWidth={1.8} /></button>
+        <button onClick={onToggleSidebar} aria-label="Open navigation menu" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-btn p-1.5 text-foreground">
+          <Menu size={20} strokeWidth={1.8} />
+        </button>
       )}
 
       {project ? (
-        <div style={{ position: 'relative', minWidth: 0, flex: 1 }}>
-          <button onClick={onToggleProjectMenu} style={{
-            display: 'flex', alignItems: 'center', gap: 8, background: 'none', border: 'none', cursor: 'pointer',
-            fontSize: isMobile ? 14 : 16, fontWeight: 700, fontFamily: FF, letterSpacing: -0.3,
-            minWidth: 0, maxWidth: isMobile ? '100%' : 'none', padding: '4px 0',
-          }}>
-            <span style={{ width: 10, height: 10, borderRadius: 4, background: project.color, flexShrink: 0 }} />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: colors.ink }}>{project.name}</span>
-            <ChevronDown size={14} color={colors.gray} style={{ flexShrink: 0 }} />
+        <div className="relative min-w-0 flex-1">
+          <button onClick={onToggleProjectMenu} aria-expanded={projectMenuOpen} className={cn(
+            'flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-none p-0 py-1 font-bold tracking-[-0.3px]',
+            isMobile ? 'max-w-full text-sm' : 'text-base',
+          )}>
+            <span className="h-2.5 w-2.5 shrink-0 rounded-[4px] bg-(--data-color)" style={dataColorStyle(project.color)} />
+            <span className="truncate text-foreground">{project.name}</span>
+            <ChevronDown size={14} className="shrink-0 text-muted-foreground" />
           </button>
           {projectMenuOpen && (
-            <div style={{
-              position: 'absolute', top: isMobile ? 40 : 40, left: 0, background: S.card.bg,
-              border: `1px solid ${S.topbar.border}`, borderRadius: 14,
-              boxShadow: S.card.shadowLg, width: 'min(260px, 84vw)', zIndex: 20, padding: 6,
-            }}>
+            <div className="absolute top-10 left-0 z-20 w-[min(260px,84vw)] rounded-2xl border border-border bg-card p-1.5 shadow-card-lg">
               {Object.values(projects).map(p => (
-                <button key={p.id} onClick={() => onOpenProject(p.id)} style={{
-                  width: '100%', textAlign: 'left', padding: isMobile ? '12px 14px' : '10px 12px', borderRadius: 10, border: 'none',
-                  background: p.id === project.id ? accentSoft : 'transparent',
-                  display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 13.5,
-                  color: colors.ink, transition: 'background 0.1s', minHeight: 44, fontFamily: FF,
-                }}>
-                  <span style={{ width: 8, height: 8, borderRadius: 3, background: p.color, flexShrink: 0 }} /> {p.name}
+                <button key={p.id} onClick={() => onOpenProject(p.id)} className={cn(
+                  'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-btn border-0 text-left text-[13.5px] text-foreground',
+                  isMobile ? 'px-3.5 py-3' : 'px-3 py-2.5',
+                  p.id === project.id ? 'bg-accent' : 'hover:bg-secondary',
+                )}>
+                  <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color)" style={dataColorStyle(p.color)} /> {p.name}
                 </button>
               ))}
-              <div style={{ height: 1, background: S.topbar.border, margin: '6px 6px' }} />
-              <button onClick={() => { onToggleProjectMenu(); onShowNewProject(); }} style={{
-                width: '100%', textAlign: 'left', padding: isMobile ? '12px 14px' : '10px 12px', borderRadius: 10, border: 'none',
-                background: 'transparent', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer',
-                fontSize: 13.5, fontWeight: 600, color: '#FE8029', minHeight: 44, fontFamily: FF,
-              }}>
+              <div className="mx-1.5 my-1.5 h-px bg-border" />
+              <button onClick={() => { onToggleProjectMenu(); onShowNewProject(); }} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-btn border-0 bg-transparent text-left text-[13.5px] font-semibold text-accent-bright">
                 <Plus size={14} strokeWidth={2} /> New project
               </button>
-              <div style={{ height: 1, background: S.topbar.border, margin: '6px 6px' }} />
-              <button onClick={() => { onToggleProjectMenu(); router.push('/settings'); }} style={{
-                width: '100%', textAlign: 'left', padding: isMobile ? '12px 14px' : '10px 12px', borderRadius: 10, border: 'none',
-                background: 'transparent', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer',
-                fontSize: 13.5, fontWeight: 500, color: colors.ink, minHeight: 44, fontFamily: FF,
-              }}>
-                <Settings size={14} strokeWidth={1.8} color={COLORS.accent} /> Workspace Settings
-              </button>
+              <div className="mx-1.5 my-1.5 h-px bg-border" />
+              <Link onClick={onToggleProjectMenu} href={routes.settings()} className="flex min-h-11 w-full items-center gap-2 rounded-btn text-left text-[13.5px] font-medium text-foreground">
+                <Settings size={14} strokeWidth={1.8} className="text-primary" /> Workspace Settings
+              </Link>
             </div>
           )}
         </div>
       ) : (
-        <div style={{ fontSize: isMobile ? 14 : 16, fontWeight: 700, fontFamily: FF, letterSpacing: -0.3, color: colors.ink }}>All Projects</div>
+        <div className={cn('font-bold tracking-[-0.3px] text-foreground', isMobile ? 'text-sm' : 'text-base')}>All Projects</div>
       )}
 
       {!isMobile && (
-        <div style={{
-          flex: 1, maxWidth: 360, display: 'flex', alignItems: 'center', gap: 8,
-          background: S.topbar.searchBg, border: `1px solid ${S.topbar.searchBorder}`, borderRadius: 10, padding: '8px 14px',
-        }}>
-          <Search size={15} color={colors.grayLight} strokeWidth={1.8} />
+        <div className="flex max-w-[360px] flex-1 items-center gap-2 rounded-btn border border-border bg-muted px-3.5 py-2">
+          <Search size={15} className="text-ink-faint" strokeWidth={1.8} />
           <input ref={searchRef} placeholder={project ? 'Search tasks or people\u2026' : 'Search projects\u2026'} value={searchQuery}
             onChange={e => onSearchChange(e.target.value)}
-            style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: 13, width: '100%', fontFamily: FF, color: colors.ink }}
+            className="w-full border-0 bg-transparent text-[13px] text-foreground outline-none"
           />
           {project && (
-            <div style={{ position: 'relative', marginLeft: 'auto' }}>
-              <button onClick={() => setFilterOpen(o => !o)} style={{ position: 'relative', border: 'none', background: 'none', cursor: 'pointer', color: activeFilterCount > 0 ? COLORS.accent : colors.grayLight, padding: 4, borderRadius: 8, display: 'flex', alignItems: 'center', transition: 'color 0.15s' }}>
+            <div className="relative ml-auto">
+              <button onClick={() => setFilterOpen(o => !o)} aria-expanded={filterOpen} className={cn(
+                'relative flex cursor-pointer items-center rounded-lg p-1 transition-colors',
+                activeFilterCount > 0 ? 'text-primary' : 'text-ink-faint',
+              )}>
                 <SlidersHorizontal size={15} strokeWidth={1.8} />
                 {activeFilterCount > 0 && (
-                  <span style={{ position: 'absolute', top: -2, right: -4, width: 15, height: 15, borderRadius: '50%', background: COLORS.accent, color: '#FFFFFF', fontSize: 9, fontWeight: 700, fontFamily: FF, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{activeFilterCount}</span>
+                  <span className="absolute -top-0.5 -right-1 flex h-[15px] w-[15px] items-center justify-center rounded-full bg-primary text-[9px] font-bold text-white">{activeFilterCount}</span>
                 )}
               </button>
               <SearchFilterPanel open={filterOpen} onClose={() => setFilterOpen(false)} filters={searchFilters} onChange={onSearchFiltersChange} onClear={onClearFilters} activeFilterCount={activeFilterCount} tags={tags} members={projectMembers} />
@@ -162,20 +156,18 @@ export const TopBar = forwardRef<TopBarHandle, {
         </div>
       )}
 
-      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: isMobile ? 4 : 12 }}>
+      <div className={cn('ml-auto flex items-center', isMobile ? 'gap-1' : 'gap-3')}>
         {!isMobile && project && avatarStack.length > 0 && (
-          <div style={{ display: 'flex' }}>{avatarStack.map((t, i) => (
-            <div key={t.id} style={{ marginLeft: i === 0 ? 0 : -8, border: `2px solid ${S.topbar.bg}`, borderRadius: '50%', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+          <div className="flex">{avatarStack.map((t, i) => (
+            <div key={t.id} className={cn('rounded-full border-2 border-card shadow-sm', i > 0 && '-ml-2')}>
               <Avatar id={t.id} size={30} />
             </div>
           ))}</div>
         )}
-        <button onClick={() => project ? onShowNewTask() : onShowNewProject()} style={{
-          display: 'flex', alignItems: 'center', gap: 6,
-          background: COLORS.accent, color: '#FFFFFF', border: 'none', borderRadius: 10,
-          padding: isMobile ? '0 12px' : '9px 16px', height: isMobile ? 38 : 'auto', fontSize: 13, fontWeight: 600, cursor: 'pointer',
-          flexShrink: 0, fontFamily: FF, boxShadow: '0 1px 3px rgba(254,128,41,0.3)', transition: 'background 0.15s ease',
-        }}>
+        <button onClick={() => project ? onShowNewTask() : onShowNewProject()} className={cn(
+          'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary text-[13px] font-semibold text-white shadow-[0_1px_3px_rgba(254,128,41,0.3)] transition-colors hover:bg-accent-dark',
+          isMobile ? 'h-[38px] px-3' : 'px-4 py-2.5',
+        )}>
           <Plus size={15} strokeWidth={2} /> {!isMobile && (project ? 'New Task' : 'New Project')}
         </button>
 
@@ -183,59 +175,42 @@ export const TopBar = forwardRef<TopBarHandle, {
         <NotificationBell />
 
         {/* User avatar + settings/logout menu */}
-        <div ref={userMenuRef} style={{ position: 'relative' }}>
+        <div ref={userMenuRef} className="relative">
           <button
             onClick={() => setUserMenuOpen(o => !o)}
-            style={{
-              width: isMobile ? 34 : 36, height: isMobile ? 34 : 36, borderRadius: '50%',
-              background: myAvatarColor, border: `2px solid ${S.topbar.bg}`, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: isMobile ? 12 : 13, fontWeight: 800, color: '#FFFFFF',
-              fontFamily: FF, flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
-              padding: 0, outline: 'none',
-            }}
             title={myName}
+            className={cn(
+              'flex shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-card bg-(--data-color) font-extrabold text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)] outline-none p-0',
+              isMobile ? 'h-[34px] w-[34px] text-xs' : 'h-9 w-9 text-[13px]',
+            )}
+            style={dataColorStyle(me?.avatarColor ?? '#C2410C')}
           >
             {initials}
           </button>
           {userMenuOpen && (
-            <div style={{
-              position: 'absolute', top: isMobile ? 42 : 46, right: 0,
-              background: S.card.bg, border: `1px solid ${S.topbar.border}`,
-              borderRadius: 12, boxShadow: S.card.shadowLg,
-              width: isMobile ? 180 : 200, zIndex: 30, padding: 6, overflow: 'hidden',
-            }}>
+            <div className={cn(
+              'absolute right-0 z-30 overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-card-lg',
+              isMobile ? 'top-[42px] w-[180px]' : 'top-[46px] w-[200px]',
+            )}>
               {/* User info header */}
-              <div style={{ padding: '10px 12px', borderBottom: `1px solid ${S.topbar.border}`, marginBottom: 4 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: colors.ink, fontFamily: FF }}>{myName}</div>
-                <div style={{ fontSize: 11, color: colors.gray, marginTop: 2, fontFamily: FF }}>{myRole || 'Member'}</div>
+              <div className="mb-1 border-b border-border px-3 py-2.5">
+                <div className="text-[13px] font-bold text-foreground">{myName}</div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">{myRole || 'Member'}</div>
               </div>
-              <button
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  router.push('/settings');
-                }}
-                style={{
-                  width: '100%', textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: 'none',
-                  background: 'transparent', display: 'flex', alignItems: 'center', gap: 10,
-                  cursor: 'pointer', fontSize: 13, fontWeight: 500, color: colors.ink,
-                  minHeight: 40, fontFamily: FF, transition: 'background 0.1s',
-                }}
+              <Link
+                href={routes.settings()}
+                onClick={() => setUserMenuOpen(false)}
+                className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-foreground"
               >
-                <Settings size={15} strokeWidth={1.8} color={COLORS.accent} />
+                <Settings size={15} strokeWidth={1.8} className="text-primary" />
                 Workspace Settings
-              </button>
+              </Link>
               {onLogout && (
                 <>
-                  <div style={{ height: 1, background: S.topbar.border, margin: '4px 0' }} />
+                  <div className="my-1 h-px bg-border" />
                   <button
                     onClick={() => { setUserMenuOpen(false); onLogout(); }}
-                    style={{
-                      width: '100%', textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: 'none',
-                      background: 'transparent', display: 'flex', alignItems: 'center', gap: 10,
-                      cursor: 'pointer', fontSize: 13, fontWeight: 500, color: '#DC2626',
-                      minHeight: 40, fontFamily: FF, transition: 'background 0.1s',
-                    }}
+                    className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left text-[13px] font-medium text-red"
                   >
                     <LogOut size={15} strokeWidth={1.8} />
                     Sign out

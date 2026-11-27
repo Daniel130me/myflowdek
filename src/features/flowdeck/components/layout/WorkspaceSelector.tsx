@@ -1,17 +1,16 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ChevronDown, Building2, Check, Settings } from 'lucide-react';
-import { FONT_FAMILY as FF, COLORS } from '@/features/flowdeck/model';
+import { routes } from '@/shared/navigation/routes';
+import { cn } from '@/lib/utils';
 import type { WorkspaceSummary } from '../../hooks/useWorkspaces';
 
 interface WorkspaceSelectorProps {
   workspaces: WorkspaceSummary[];
   selectedWorkspace: WorkspaceSummary | null;
   onSelect: (id: string) => void;
-  /** Compact mode for mobile sidebars. */
-  compact?: boolean;
 }
 
 /**
@@ -19,14 +18,14 @@ interface WorkspaceSelectorProps {
  * and lets the user switch between workspaces they belong to.
  *
  * Used in the sidebar to establish the tenant context before showing projects.
+ * Styling uses the sidebar-chrome tokens (bg-sidebar-hover etc.) since the
+ * selector always sits on the dark rail.
  */
 export function WorkspaceSelector({
   workspaces,
   selectedWorkspace,
   onSelect,
-  compact = false,
 }: WorkspaceSelectorProps) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -46,57 +45,26 @@ export function WorkspaceSelector({
   const currentWorkspace = selectedWorkspace ?? (displayWorkspaces.length > 0 ? displayWorkspaces[0] : null);
 
   return (
-    <div ref={ref} style={{ position: 'relative', padding: compact ? '8px 12px' : '8px 12px' }}>
+    <div ref={ref} className="relative px-3 py-2">
       <button
         onClick={() => setOpen((o) => !o)}
-        style={{
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '8px 10px',
-          borderRadius: 10,
-          border: `1px solid rgba(255,255,255,0.08)`,
-          background: 'rgba(255,255,255,0.05)',
-          cursor: 'pointer',
-          color: '#E5E7EB',
-          fontFamily: FF,
-          fontSize: 13,
-          fontWeight: 600,
-          textAlign: 'left',
-        }}
+        aria-expanded={open}
+        className="flex w-full cursor-pointer items-center gap-2 rounded-btn border border-sidebar-divider bg-sidebar-hover px-2.5 py-2 text-left text-[13px] font-semibold text-sidebar-foreground"
       >
-        <Building2 size={15} style={{ opacity: 0.7, flexShrink: 0 }} />
-        <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <Building2 size={15} className="shrink-0 opacity-70" />
+        <span className="flex-1 truncate">
           {currentWorkspace?.name ?? 'Workspace'}
         </span>
         {currentWorkspace && (
-          <span style={{
-            fontSize: 10, fontWeight: 500, opacity: 0.5,
-            textTransform: 'uppercase', letterSpacing: 0.5, flexShrink: 0,
-          }}>
+          <span className="shrink-0 text-[10px] font-medium tracking-[0.5px] opacity-50 uppercase">
             {currentWorkspace.role}
           </span>
         )}
-        <ChevronDown size={14} style={{ opacity: 0.5, flexShrink: 0 }} />
+        <ChevronDown size={14} className="shrink-0 opacity-50" />
       </button>
 
       {open && (
-        <div style={{
-          position: 'absolute',
-          top: '100%',
-          left: 12,
-          right: 12,
-          marginTop: 4,
-          background: '#2D2F33',
-          borderRadius: 10,
-          border: '1px solid rgba(255,255,255,0.1)',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-          zIndex: 100,
-          overflow: 'hidden',
-          maxHeight: 280,
-          overflowY: 'auto',
-        }}>
+        <div className="absolute top-full right-3 left-3 z-[100] mt-1 max-h-[280px] overflow-y-auto overflow-x-hidden rounded-btn border border-sidebar-divider bg-sidebar shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
           {displayWorkspaces.map((ws) => (
             <button
               key={ws.id}
@@ -104,69 +72,36 @@ export function WorkspaceSelector({
                 onSelect(ws.id);
                 setOpen(false);
               }}
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '10px 12px',
-                border: 'none',
-                background: ws.id === currentWorkspace?.id ? 'rgba(254,128,41,0.12)' : 'transparent',
-                cursor: 'pointer',
-                textAlign: 'left',
-                fontFamily: FF,
-                fontSize: 13,
-                color: '#E5E7EB',
-                borderBottom: '1px solid rgba(255,255,255,0.04)',
-              }}
+              className={cn(
+                'flex w-full cursor-pointer items-center gap-2 border-b border-white/4 px-3 py-2.5 text-left text-[13px] text-sidebar-foreground',
+                ws.id === currentWorkspace?.id ? 'bg-sidebar-active-bg' : 'bg-transparent hover:bg-sidebar-hover',
+              )}
             >
-              <Building2 size={14} style={{ opacity: 0.6, flexShrink: 0 }} />
-              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <Building2 size={14} className="shrink-0 opacity-60" />
+              <span className="flex-1 truncate">
                 {ws.name}
               </span>
-              <span style={{ fontSize: 10, opacity: 0.4, textTransform: 'uppercase' }}>
+              <span className="text-[10px] uppercase opacity-40">
                 {ws.role}
               </span>
               {ws.id === currentWorkspace?.id && (
-                <Check size={14} color="#FE8029" style={{ flexShrink: 0 }} />
+                <Check size={14} className="shrink-0 text-accent-bright" />
               )}
             </button>
           ))}
           {displayWorkspaces.length > 0 && (
-            <div style={{ height: 1, background: 'rgba(255,255,255,0.08)', margin: '4px 0' }} />
+            <div className="my-1 h-px bg-sidebar-divider" />
           )}
-          <button
-            onClick={() => {
-              setOpen(false);
-              router.push('/settings');
-            }}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '10px 12px',
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-              textAlign: 'left',
-              fontFamily: FF,
-              fontSize: 12.5,
-              fontWeight: 600,
-              color: '#FE8029',
-            }}
+          <Link
+            href={routes.settings()}
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold text-accent-bright"
           >
-            <Settings size={14} style={{ flexShrink: 0 }} />
-            Workspace Settings & Storage
-          </button>
+            <Settings size={14} className="shrink-0" />
+            Workspace Settings &amp; Storage
+          </Link>
         </div>
       )}
     </div>
   );
 }
-
-const labelStyle: React.CSSProperties = {
-  fontSize: 13,
-  color: '#9CA3AF',
-  fontFamily: FF,
-};
