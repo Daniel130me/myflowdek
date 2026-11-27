@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { useAuth, OnboardingFlow } from '@/features/flowdeck/components/auth';
-import { ThemeProvider } from '@/features/flowdeck/hooks/useTheme';
 import { routes } from '@/shared/navigation/routes';
 import { AuthPageSkeleton } from '@/components/ui/skeleton';
 
@@ -62,9 +61,12 @@ export default function AuthOnboardingPage() {
     });
 
   return (
-    <ThemeProvider>
+    <>
       {submitError && (
-        <div role="alert" style={{ position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)', zIndex: 10000, background: '#FEF2F2', color: '#B91C1C', border: '1px solid #FECACA', borderRadius: 10, padding: '10px 16px', fontSize: 13.5, fontFamily: 'inherit', boxShadow: '0 4px 12px rgba(0,0,0,0.08)', maxWidth: 420, textAlign: 'center' }}>
+        <div
+          role="alert"
+          className="fixed top-4 left-1/2 z-[10000] max-w-[420px] -translate-x-1/2 rounded-btn border border-[#FECACA] bg-[#FEF2F2] px-4 py-2.5 text-center text-[13.5px] text-[#B91C1C] shadow-[0_4px_12px_rgba(0,0,0,0.08)] dark:border-[#7F1D1D] dark:bg-[#2A0D0D] dark:text-[#FCA5A5]"
+        >
           {submitError}
         </div>
       )}
@@ -74,6 +76,6 @@ export default function AuthOnboardingPage() {
         onUpdateUser={auth.updateUser}
         onSkip={handleSkip}
       />
-    </ThemeProvider>
+    </>
   );
 }

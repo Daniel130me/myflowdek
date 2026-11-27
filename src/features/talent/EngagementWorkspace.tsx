@@ -26,6 +26,8 @@ import {
 
 import { routes } from '@/shared/navigation/routes';
 import { useConfirmDialog } from '@/features/flowdeck/components/ui';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 import styles from './talent.module.css';
 import type {
   EngagementDetailDto,
@@ -526,19 +528,19 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
 
         {/* Notification alerts */}
         {actionSuccess && (
-          <div className={styles.success} style={{ marginBottom: 20 }}>
+          <div className={cn(styles.success, 'mb-5!')}>
             {actionSuccess}
           </div>
         )}
         {actionError && (
-          <div className={styles.error} style={{ marginBottom: 20 }}>
+          <div className={cn(styles.error, 'mb-5!')}>
             {actionError}
           </div>
         )}
 
         {/* Dynamic Action Banner based on status and viewer role */}
         {data.canAcceptTerms && (
-          <div className={styles.actionBanner} style={{ borderColor: 'var(--primary)' }}>
+          <div className={cn(styles.actionBanner, 'border-primary!')}>
             <div>
               <strong className="block text-sm">Contract Offer Awaiting Your Acceptance</strong>
               <span className="text-xs text-muted-foreground">
@@ -598,7 +600,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
         )}
 
         {data.status === 'WORK_SUBMITTED' && data.viewerRole === 'client' && (
-          <div className={styles.actionBanner} style={{ borderColor: '#10B981', background: '#ECFDF5' }}>
+          <div className={cn(styles.actionBanner, 'border-[#10B981]! bg-[#ECFDF5]!')}>
             <div>
               <strong className="block text-sm text-emerald-900">Work Submitted for Approval</strong>
               <span className="text-xs text-emerald-700">
@@ -609,8 +611,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
               type="button"
               disabled={actionLoading}
               onClick={handleCompleteEngagement}
-              className={styles.primaryButton}
-              style={{ background: '#059669' }}
+              className={cn(styles.primaryButton, 'bg-[#059669]!')}
             >
               <CheckCircle2 className="w-4 h-4 mr-1.5 inline" />
               Approve & Complete Contract
@@ -626,8 +627,8 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
             </span>
             <div className="flex items-center gap-3">
               <div
-                className={styles.avatar}
-                style={{ backgroundColor: data.client.avatarColor ?? 'var(--primary)' }}
+                className={cn(styles.avatar, 'bg-(--data-color)')}
+                style={dataColorStyle(data.client.avatarColor ?? 'var(--primary)')}
               >
                 {data.client.name.charAt(0)}
               </div>
@@ -644,8 +645,8 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
             </span>
             <div className="flex items-center gap-3">
               <div
-                className={styles.avatar}
-                style={{ backgroundColor: data.professional.avatarColor ?? 'var(--primary)' }}
+                className={cn(styles.avatar, 'bg-(--data-color)')}
+                style={dataColorStyle(data.professional.avatarColor ?? 'var(--primary)')}
               >
                 {data.professional.name.charAt(0)}
               </div>
@@ -834,7 +835,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
 
             {/* Contractor Payout Account Banner */}
             {data.viewerRole === 'professional' && (
-              <div className={styles.panel} style={{ borderColor: payoutAccount ? '#10B981' : 'var(--border)' }}>
+              <div className={cn(styles.panel, payoutAccount ? 'border-[#10B981]!' : '')}>
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold m-0 flex items-center gap-1.5">

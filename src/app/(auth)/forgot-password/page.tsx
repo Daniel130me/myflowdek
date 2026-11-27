@@ -2,8 +2,12 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { COLORS, FF } from '@/features/flowdeck/model';
 import { routes } from '@/shared/navigation/routes';
+import { cn } from '@/lib/utils';
+
+/* Shared screen + card chrome for the two states below. */
+const SCREEN_CLASSES = 'flex min-h-dvh items-center justify-center bg-background';
+const CARD_CLASSES = 'w-full max-w-[420px] rounded-2xl bg-card px-8 py-10 shadow-[0_4px_24px_rgba(0,0,0,0.08)]';
 
 /**
  * Forgot password page — entry point of the recovery flow.
@@ -44,31 +48,31 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', background: '#F7F7F7', fontFamily: FF }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: '40px 32px', maxWidth: 420, width: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
+    <div className={SCREEN_CLASSES}>
+      <div className={CARD_CLASSES}>
         {status === 'success' ? (
-          <div style={{ textAlign: 'center' }}>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: COLORS.ink, marginBottom: 8, fontFamily: FF }}>Check your inbox</h2>
-            <p style={{ fontSize: 14, color: COLORS.gray, marginBottom: 24, fontFamily: FF }}>
+          <div className="text-center">
+            <h2 className="mb-2 text-xl font-bold text-foreground">Check your inbox</h2>
+            <p className="mb-6 text-sm text-muted-foreground">
               If an account exists for <strong>{email}</strong>, we&apos;ve sent a link to reset your password.
               It may take a minute to arrive.
             </p>
             <button
               type="button"
               onClick={() => router.push(routes.login())}
-              style={{ padding: '12px 20px', borderRadius: 10, border: 'none', background: COLORS.accent, color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: FF }}
+              className="cursor-pointer rounded-btn border-0 bg-primary px-5 py-3 text-sm font-semibold text-white"
             >
               Back to login
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: COLORS.ink, marginBottom: 8, fontFamily: FF }}>Forgot your password?</h2>
-            <p style={{ fontSize: 13, color: COLORS.gray, marginBottom: 24, fontFamily: FF }}>
+            <h2 className="mb-2 text-xl font-bold text-foreground">Forgot your password?</h2>
+            <p className="mb-6 text-[13px] text-muted-foreground">
               Enter the email you signed up with and we&apos;ll send you a reset link.
             </p>
 
-            <label htmlFor="forgot-password-email" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 6, fontFamily: FF }}>Email</label>
+            <label htmlFor="forgot-password-email" className="mb-1.5 block text-[13px] font-semibold text-foreground">Email</label>
             <input
               id="forgot-password-email"
               type="email"
@@ -78,13 +82,16 @@ export default function ForgotPasswordPage() {
               autoComplete="email"
               required
               autoFocus
-              style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: `1px solid ${COLORS.line}`, fontSize: 14, fontFamily: FF, outline: 'none', boxSizing: 'border-box', marginBottom: 24 }}
+              className="mb-6 w-full rounded-btn border border-border px-3.5 py-3 text-sm outline-none"
             />
 
             <button
               type="submit"
               disabled={status === 'submitting'}
-              style={{ width: '100%', padding: '12px', borderRadius: 10, border: 'none', background: status === 'submitting' ? COLORS.line : COLORS.accent, color: '#fff', fontSize: 14, fontWeight: 600, cursor: status === 'submitting' ? 'not-allowed' : 'pointer', fontFamily: FF }}
+              className={cn(
+                'w-full rounded-btn border-0 py-3 text-sm font-semibold text-white',
+                status === 'submitting' ? 'cursor-not-allowed bg-border' : 'cursor-pointer bg-primary',
+              )}
             >
               {status === 'submitting' ? 'Sending…' : 'Send reset link'}
             </button>
@@ -92,7 +99,7 @@ export default function ForgotPasswordPage() {
             <button
               type="button"
               onClick={() => router.push(routes.login())}
-              style={{ display: 'block', margin: '16px auto 0', fontSize: 13, color: COLORS.gray, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FF, padding: 0 }}
+              className="mx-auto mt-4 block cursor-pointer border-0 bg-transparent p-0 text-[13px] text-muted-foreground"
             >
               Back to login
             </button>

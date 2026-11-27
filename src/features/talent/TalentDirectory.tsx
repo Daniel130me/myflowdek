@@ -14,6 +14,8 @@ import type {
   SkillOption,
 } from './types';
 import { readApiMessage } from './types';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 import styles from './talent.module.css';
 
 const EMPTY_RESULT: ProfessionalDirectoryResponse = {
@@ -134,7 +136,7 @@ export function TalentDirectory() {
           <section className={styles.professionalGrid} aria-label="Professional search results">
             {result.profiles.map((profile) => (
               <article className={styles.professionalCard} key={profile.id}>
-                <div className={styles.cardIdentity}><span className={styles.avatar} style={{ background: profile.avatarColor ?? '#FDE5D4' }}>{profile.displayName.charAt(0).toUpperCase()}</span><div><h2>{profile.displayName}</h2><p>{profile.professionalTitle ?? 'Flowdek professional'}</p></div></div>
+                <div className={styles.cardIdentity}><span className={cn(styles.avatar, 'bg-(--data-color)')} style={dataColorStyle(profile.avatarColor ?? '#FDE5D4')}>{profile.displayName.charAt(0).toUpperCase()}</span><div><h2>{profile.displayName}</h2><p>{profile.professionalTitle ?? 'Flowdek professional'}</p></div></div>
                 <p className={styles.cardBio}>{profile.bio ?? 'Profile details available on the full professional profile.'}</p>
                 <div className={styles.chips}>{profile.roles.slice(0, 2).map((role) => <span className={styles.chip} key={role.id}>{role.name}</span>)}</div>
                 <div className={styles.chips}>{profile.skills.slice(0, 4).map((skill) => <span className={styles.skillChip} key={skill.id}>{skill.name}</span>)}</div>

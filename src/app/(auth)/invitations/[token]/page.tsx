@@ -1,10 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { COLORS, FF } from '@/features/flowdeck/model';
 import { useAuth } from '@/features/flowdeck/components/auth';
 import { AuthPageSkeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+
+/* Shared screen + card chrome for the three states below. */
+const SCREEN_CLASSES = 'flex min-h-dvh items-center justify-center bg-background';
+const CARD_CLASSES = 'w-full max-w-[420px] rounded-2xl bg-card px-8 py-10 text-center shadow-[0_4px_24px_rgba(0,0,0,0.08)]';
+const EMOJI_CLASSES = 'mb-4 text-[32px]';
+const HEADING_CLASSES = 'mb-2 text-xl font-bold';
+const BODY_CLASSES = 'text-sm text-muted-foreground';
 
 /**
  * Invitation accept/decline page — the recipient arrives here after
@@ -101,12 +108,12 @@ export default function InvitationPage({ params }: { params: Promise<{ token: st
 
   if (error && !invitation) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', background: '#F7F7F7', fontFamily: FF }}>
-        <div style={{ textAlign: 'center', maxWidth: 400 }}>
-          <div style={{ fontSize: 32, marginBottom: 16 }}>❌</div>
-          <h2 style={{ fontSize: 20, fontWeight: 700, color: COLORS.ink, marginBottom: 8 }}>Invitation unavailable</h2>
-          <p style={{ fontSize: 14, color: COLORS.gray, marginBottom: 20 }}>{error}</p>
-          <button onClick={() => router.push('/login')} style={{ padding: '10px 20px', borderRadius: 10, border: 'none', background: COLORS.accent, color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: FF }}>
+      <div className={SCREEN_CLASSES}>
+        <div className="max-w-[400px] text-center">
+          <div className={EMOJI_CLASSES}>❌</div>
+          <h2 className={cn(HEADING_CLASSES, 'text-foreground')}>Invitation unavailable</h2>
+          <p className={cn(BODY_CLASSES, 'mb-5')}>{error}</p>
+          <button onClick={() => router.push('/login')} className="cursor-pointer rounded-btn border-0 bg-primary px-5 py-2.5 text-sm font-semibold text-white">
             Go to login
           </button>
         </div>
@@ -116,44 +123,44 @@ export default function InvitationPage({ params }: { params: Promise<{ token: st
 
   if (action === 'done') {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', background: '#F7F7F7', fontFamily: FF }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: 32, marginBottom: 16 }}>✅</div>
-          <h2 style={{ fontSize: 20, fontWeight: 700, color: '#16A34A', marginBottom: 8 }}>Done!</h2>
-          <p style={{ fontSize: 14, color: COLORS.gray }}>Redirecting…</p>
+      <div className={SCREEN_CLASSES}>
+        <div className="text-center">
+          <div className={EMOJI_CLASSES}>✅</div>
+          <h2 className={cn(HEADING_CLASSES, 'text-green')}>Done!</h2>
+          <p className={BODY_CLASSES}>Redirecting…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', background: '#F7F7F7', fontFamily: FF }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: '40px 32px', maxWidth: 420, width: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.08)', textAlign: 'center' }}>
-        <div style={{ width: 48, height: 48, borderRadius: 12, background: 'linear-gradient(135deg, #FE8029 0%, #FF9F5A 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-          <div style={{ width: 18, height: 18, borderRadius: 6, background: '#fff' }} />
+    <div className={SCREEN_CLASSES}>
+      <div className={CARD_CLASSES}>
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-br from-[#FE8029] to-[#FF9F5A]">
+          <div className="h-[18px] w-[18px] rounded-md bg-white" />
         </div>
-        <h2 style={{ fontSize: 20, fontWeight: 700, color: COLORS.ink, marginBottom: 8, fontFamily: FF }}>
+        <h2 className={cn(HEADING_CLASSES, 'text-foreground')}>
           You're invited to FlowDeck
         </h2>
-        <p style={{ fontSize: 14, color: COLORS.gray, marginBottom: 4, fontFamily: FF }}>
+        <p className={cn(BODY_CLASSES, 'mb-1')}>
           You've been invited to join
         </p>
-        <p style={{ fontSize: 18, fontWeight: 600, color: COLORS.ink, marginBottom: 4, fontFamily: FF }}>
+        <p className="mb-1 text-lg font-semibold text-foreground">
           {invitation?.workspace?.name}
         </p>
-        <p style={{ fontSize: 13, color: COLORS.gray, marginBottom: 24, fontFamily: FF, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+        <p className="mb-6 text-[13px] uppercase tracking-[0.5px] text-muted-foreground">
           as {invitation?.role}
         </p>
 
         {error && (
-          <div style={{ padding: '10px 12px', borderRadius: 8, background: '#FEF2F2', color: '#DC2626', fontSize: 13, marginBottom: 16, fontFamily: FF }}>
+          <div className="mb-4 rounded-lg bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-red">
             {error}
             {error.includes('different email address') && invitation?.email && (
-              <div style={{ marginTop: 6, color: COLORS.gray }}>
-                This invitation is for <strong style={{ color: COLORS.ink }}>{invitation.email}</strong>.
+              <div className="mt-1.5 text-muted-foreground">
+                This invitation is for <strong className="text-foreground">{invitation.email}</strong>.
                 {auth.user?.email && (
                   <>
-                    <br />You are signed in as <strong style={{ color: COLORS.ink }}>{auth.user.email}</strong>.
+                    <br />You are signed in as <strong className="text-foreground">{auth.user.email}</strong>.
                   </>
                 )}
               </div>
@@ -162,22 +169,22 @@ export default function InvitationPage({ params }: { params: Promise<{ token: st
         )}
 
         {invitation?.status !== 'PENDING' ? (
-          <p style={{ fontSize: 14, color: COLORS.gray, fontFamily: FF }}>
+          <p className={BODY_CLASSES}>
             This invitation has already been {invitation?.status?.toLowerCase()}.
           </p>
         ) : (
-          <div style={{ display: 'flex', gap: 12 }}>
+          <div className="flex gap-3">
             <button
               onClick={handleAccept}
               disabled={action !== 'idle'}
-              style={{ flex: 1, padding: '12px', borderRadius: 10, border: 'none', background: COLORS.accent, color: '#fff', fontSize: 14, fontWeight: 600, cursor: action !== 'idle' ? 'not-allowed' : 'pointer', fontFamily: FF }}
+              className={cn('flex-1 rounded-btn border-0 bg-primary p-3 text-sm font-semibold text-white', action !== 'idle' ? 'cursor-not-allowed' : 'cursor-pointer')}
             >
               {action === 'accepting' ? 'Accepting…' : 'Accept'}
             </button>
             <button
               onClick={handleDecline}
               disabled={action !== 'idle'}
-              style={{ flex: 1, padding: '12px', borderRadius: 10, border: `1px solid ${COLORS.line}`, background: 'transparent', color: COLORS.gray, fontSize: 14, fontWeight: 600, cursor: action !== 'idle' ? 'not-allowed' : 'pointer', fontFamily: FF }}
+              className={cn('flex-1 rounded-btn border border-border bg-transparent p-3 text-sm font-semibold text-muted-foreground', action !== 'idle' ? 'cursor-not-allowed' : 'cursor-pointer')}
             >
               {action === 'declining' ? 'Declining…' : 'Decline'}
             </button>

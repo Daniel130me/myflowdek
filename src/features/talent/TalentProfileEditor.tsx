@@ -6,6 +6,7 @@ import { ArrowLeft, Check, ExternalLink, Plus, Save, Trash2 } from 'lucide-react
 
 import { routes } from '@/shared/navigation/routes';
 import { getProfileReadiness, humanizeEnum } from './profile-readiness';
+import { cn } from '@/lib/utils';
 import styles from './talent.module.css';
 import type {
   AvailabilityStatus,
@@ -435,12 +436,12 @@ export function TalentProfileEditor() {
                   {editingPortfolioId ? 'Update' : 'Add'}
                 </button>
               </div>
-              <div className={styles.fieldFull} style={{ marginBottom: 14 }}>
+              <div className={cn(styles.fieldFull, 'mb-3.5')}>
                 <label htmlFor="portfolio-description">Portfolio description (optional)</label>
                 <input id="portfolio-description" value={portfolioDescription} onChange={(event) => setPortfolioDescription(event.target.value)} maxLength={1000} />
               </div>
               {editingPortfolioId && <button type="button" className={styles.textButton} onClick={resetPortfolioForm}>Cancel portfolio edit</button>}
-              <div className={styles.skillRows} style={{ marginTop: 12 }}>
+              <div className={cn(styles.skillRows, 'mt-3')}>
                 {profile.portfolioItems.map((item) => (
                   <div className={styles.portfolioEditorRow} key={item.id}>
                     <div><strong>{item.title}</strong><span>{item.url}</span></div>

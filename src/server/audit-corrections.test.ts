@@ -15,7 +15,6 @@ import fs from 'fs';
 import path from 'path';
 import { hashToken } from './invitations/service';
 import { routes } from '../shared/navigation/routes';
-import { COLORS, STATUS_META, DUE_STATUS } from '../features/flowdeck/model';
 
 describe('Audit Remediation: Onboarding invitations and hashing (Item 1)', () => {
   test('hashToken produces consistent SHA-256 hex digest', () => {
@@ -174,8 +173,8 @@ describe('Audit Remediation: Keyboard accessibility (Tab hijack removal)', () =>
     const source = fs.readFileSync(hookPath, 'utf-8');
 
     assert.ok(
-      source.includes("o.activeView === 'sheet'"),
-      'indent/outdent shortcuts must only fire on the Sheet grid view',
+      source.includes('o.isSheetRoute && o.selectedIds.size > 0'),
+      'indent/outdent shortcuts must only fire on the Sheet grid route with a selection',
     );
     assert.ok(
       source.includes('o.selectedIds.size > 0'),
@@ -185,6 +184,24 @@ describe('Audit Remediation: Keyboard accessibility (Tab hijack removal)', () =>
 });
 
 describe('Audit Remediation: WCAG AA brand accent contrast (design-token gate)', () => {
+  /* The design tokens moved from JS constants to src/app/globals.css, so the
+     gate reads the CSS custom properties directly — this keeps guarding the
+     REAL source of truth for both light (:root) and dark (.dark) themes. */
+  const NL = String.fromCharCode(10);
+  const globalsPath = path.join(process.cwd(), 'src/app/globals.css');
+  const parseVars = (block: string): Record<string, string> => {
+    const map: Record<string, string> = {};
+    for (const m of block.matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)) {
+      map[m[1]] = m[2];
+    }
+    return map;
+  };
+  const css = fs.readFileSync(globalsPath, 'utf-8');
+  const rootBlock = css.slice(css.indexOf(NL + ':root {'), css.indexOf(NL + '.dark {'));
+  const darkBlock = css.slice(css.indexOf(NL + '.dark {'));
+  const lightVars = parseVars(rootBlock);
+  const darkVars = parseVars(darkBlock);
+
   const luminance = (hex: string): number => {
     const c = hex.replace('#', '');
     const channels = [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map(
@@ -198,18 +215,18 @@ describe('Audit Remediation: WCAG AA brand accent contrast (design-token gate)',
   };
 
   test('accent token passes AA both as fill (white text) and as text on white/paper', () => {
-    assert.ok(contrast('#FFFFFF', COLORS.accent) >= 4.5, `white on accent must be >= 4.5, got ${contrast('#FFFFFF', COLORS.accent).toFixed(2)}`);
-    assert.ok(contrast(COLORS.accent, '#FFFFFF') >= 4.5, `accent on white must be >= 4.5, got ${contrast(COLORS.accent, '#FFFFFF').toFixed(2)}`);
-    assert.ok(contrast(COLORS.accent, COLORS.paper) >= 4.5, `accent on paper must be >= 4.5, got ${contrast(COLORS.accent, COLORS.paper).toFixed(2)}`);
+    assert.ok(contrast('#FFFFFF', lightVars['--primary']) >= 4.5, `white on primary must be >= 4.5, got ${contrast('#FFFFFF', lightVars['--primary']).toFixed(2)}`);
+    assert.ok(contrast(lightVars['--primary'], '#FFFFFF') >= 4.5, `primary on white must be >= 4.5, got ${contrast(lightVars['--primary'], '#FFFFFF').toFixed(2)}`);
+    assert.ok(contrast(lightVars['--primary'], lightVars['--background']) >= 4.5, `primary on background must be >= 4.5, got ${contrast(lightVars['--primary'], lightVars['--background']).toFixed(2)}`);
   });
 
   test('accentDark hover token passes AA with white text', () => {
-    assert.ok(contrast('#FFFFFF', COLORS.accentDark) >= 4.5, `white on accentDark must be >= 4.5, got ${contrast('#FFFFFF', COLORS.accentDark).toFixed(2)}`);
+    assert.ok(contrast('#FFFFFF', lightVars['--accent-dark']) >= 4.5, `white on accent-dark must be >= 4.5, got ${contrast('#FFFFFF', lightVars['--accent-dark']).toFixed(2)}`);
   });
 
-  test('vivid orange is quarantined as decorative-only (accentBright)', () => {
-    assert.strictEqual(COLORS.accentBright, '#FE8029', 'the original brand orange must stay available for decorative use only');
-    assert.notStrictEqual(COLORS.accent, COLORS.accentBright, 'accent must not be the AA-failing vivid orange');
+  test('vivid orange is quarantined as decorative-only (accent-bright)', () => {
+    assert.strictEqual(lightVars['--accent-bright'], '#FE8029', 'the original brand orange must stay available for decorative use only');
+    assert.notStrictEqual(lightVars['--primary'], lightVars['--accent-bright'], 'primary must not be the AA-failing vivid orange in light mode');
   });
 });
 
@@ -438,6 +455,23 @@ describe('Audit Remediation: Security cluster (H-17/H-18/H-19/H-22)', () => {
 });
 
 describe('Audit Remediation: A11y quick wins (H-26/H-27/H-28/H-29)', () => {
+  /* Pill colors moved to globals.css tokens — the gate reads both theme
+     blocks and verifies every fg/bg pair the pill maps consume. */
+  const NL = String.fromCharCode(10);
+  const globalsPath = path.join(process.cwd(), 'src/app/globals.css');
+  const parseVars = (block: string): Record<string, string> => {
+    const map: Record<string, string> = {};
+    for (const m of block.matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)) {
+      map[m[1]] = m[2];
+    }
+    return map;
+  };
+  const css = fs.readFileSync(globalsPath, 'utf-8');
+  const themes: Array<[string, Record<string, string>]> = [
+    ['light', parseVars(css.slice(css.indexOf(NL + ':root {'), css.indexOf(NL + '.dark {')))],
+    ['dark', parseVars(css.slice(css.indexOf(NL + '.dark {')))],
+  ];
+
   const luminance = (hex: string): number => {
     const c = hex.replace('#', '');
     const ch = [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map(
@@ -450,13 +484,28 @@ describe('Audit Remediation: A11y quick wins (H-26/H-27/H-28/H-29)', () => {
     return (l1 + 0.05) / (l2 + 0.05);
   };
 
-  test('status and due-date pill text passes AA on every chip background', () => {
-    for (const [key, meta] of Object.entries(STATUS_META)) {
-      assert.ok(contrast(meta.color, meta.bg) >= 4.5, `STATUS_META.${key} ${meta.color} on ${meta.bg} must be >= 4.5`);
-    }
-    for (const [key, meta] of Object.entries(DUE_STATUS)) {
-      if (!meta.label) continue; // empty labels render nothing
-      assert.ok(contrast(meta.color, meta.bg) >= 4.5, `DUE_STATUS.${key} ${meta.color} on ${meta.bg} must be >= 4.5`);
+  test('status and due-date pill tokens pass AA on every chip background, in both themes', () => {
+    const statusPairs: Array<[string, string, string]> = [
+      ['backlog', '--status-backlog-fg', '--status-backlog-bg'],
+      ['in_progress', '--status-progress-fg', '--status-progress-bg'],
+      ['review', '--status-review-fg', '--status-review-bg'],
+      ['done', '--status-done-fg', '--status-done-bg'],
+    ];
+    const duePairs: Array<[string, string, string]> = [
+      ['overdue', '--red-deep', '--red-soft'],
+      ['today', '--amber-deep', '--amber-soft'],
+      ['tomorrow', '--amber-deep', '--amber-wash'],
+      ['soon', '--teal-deep', '--teal-soft'],
+      ['normal', '--status-backlog-fg', '--muted'],
+      ['none', '--muted-foreground', '--gray-wash'],
+    ];
+    for (const [theme, vars] of themes) {
+      for (const [key, fgVar, bgVar] of [...statusPairs, ...duePairs]) {
+        const fg = vars[fgVar];
+        const bg = vars[bgVar];
+        assert.ok(fg && bg, `${theme} theme must define ${fgVar} and ${bgVar}`);
+        assert.ok(contrast(fg, bg) >= 4.5, `${theme}: ${fgVar} on ${bgVar} (${fg} on ${bg}) must be >= 4.5`);
+      }
     }
   });
 
@@ -508,11 +557,11 @@ describe('Audit Remediation: Data-integrity trio (H-05 tags, H-09 time logs, H-2
 describe('Audit Remediation: Workspace IA (H-11 select-project notice, H-12 sidebar gating)', () => {
   test('only project-scoped nav items disable without an open project', () => {
     const nav = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/layout/navItems.ts'), 'utf-8');
-    assert.ok(nav.includes('PROJECT_SCOPED_VIEWS'), 'the project-scoped set must exist');
-    assert.ok(nav.includes('isNavItemDisabled'), 'the shared predicate must exist');
+    assert.ok(nav.includes('requiresProject'), 'project-scoped items must be flagged via the typed requiresProject field');
+    assert.ok(nav.includes('isNavItemActive'), 'active state must derive from the pathname');
     for (const f of ['Sidebar', 'MobileSidebar', 'MoreMenu']) {
       const src = fs.readFileSync(path.join(process.cwd(), `src/features/flowdeck/components/layout/${f}.tsx`), 'utf-8');
-      assert.ok(src.includes('isNavItemDisabled('), `${f} must use the shared predicate`);
+      assert.ok(src.includes('requiresProject'), `${f} must gate disabled state on the item's requiresProject flag`);
       assert.ok(!src.includes("!== 'talent'"), `${f} must not keep the blanket talent-only rule`);
     }
   });
@@ -539,7 +588,7 @@ describe('Audit Remediation: Currency single source (H-20) + bulk bar mobile (H-
 
   test('bulk action bar scrolls horizontally and its buttons are labelled', () => {
     const bar = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/ui/BulkActionBar.tsx'), 'utf-8');
-    assert.ok(bar.includes("overflowX: 'auto'"), 'the bar must scroll instead of clipping actions offscreen');
+    assert.ok(bar.includes('overflow-x-auto'), 'the bar must scroll instead of clipping actions offscreen');
     assert.ok((bar.match(/aria-label=/g) || []).length >= 5, 'icon-only buttons must carry aria-labels');
   });
 });

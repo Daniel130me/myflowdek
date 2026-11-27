@@ -1,8 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { COLORS, FF } from '@/features/flowdeck/model';
+import { cn } from '@/lib/utils';
+
+/* Shared screen + card chrome for the three states below. */
+const SCREEN_CLASSES = 'flex min-h-dvh items-center justify-center bg-background';
+const CARD_CLASSES = 'w-full max-w-[420px] rounded-2xl bg-card px-8 py-10 text-center shadow-[0_4px_24px_rgba(0,0,0,0.08)]';
+const EMOJI_CLASSES = 'mb-4 text-[32px]';
+const HEADING_CLASSES = 'mb-2 text-xl font-bold';
+const BODY_CLASSES = 'text-sm text-muted-foreground';
+const CTA_CLASSES = 'cursor-pointer rounded-btn border-0 bg-primary px-5 py-2.5 text-sm font-semibold text-white';
 
 /**
  * Email verification page — the user arrives here after clicking the
@@ -72,45 +80,48 @@ export default function VerifyEmailPage() {
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', background: '#F7F7F7', fontFamily: FF }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: '40px 32px', maxWidth: 420, width: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.08)', textAlign: 'center' }}>
+    <div className={SCREEN_CLASSES}>
+      <div className={CARD_CLASSES}>
         {status === 'verifying' && (
           <>
-            <div style={{ fontSize: 32, marginBottom: 16 }}>⏳</div>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: COLORS.ink, marginBottom: 8 }}>Verifying your email…</h2>
-            <p style={{ fontSize: 14, color: COLORS.gray }}>Please wait a moment.</p>
+            <div className={EMOJI_CLASSES}>⏳</div>
+            <h2 className={cn(HEADING_CLASSES, 'text-foreground')}>Verifying your email…</h2>
+            <p className={BODY_CLASSES}>Please wait a moment.</p>
           </>
         )}
         {status === 'success' && (
           <>
-            <div style={{ fontSize: 32, marginBottom: 16 }}>✅</div>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: '#16A34A', marginBottom: 8 }}>Email verified!</h2>
-            <p style={{ fontSize: 14, color: COLORS.gray }}>Redirecting you to login…</p>
+            <div className={EMOJI_CLASSES}>✅</div>
+            <h2 className={cn(HEADING_CLASSES, 'text-green')}>Email verified!</h2>
+            <p className={BODY_CLASSES}>Redirecting you to login…</p>
           </>
         )}
         {status === 'error' && (
           <>
-            <div style={{ fontSize: 32, marginBottom: 16 }}>❌</div>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: '#DC2626', marginBottom: 8 }}>Verification failed</h2>
-            <p style={{ fontSize: 14, color: COLORS.gray, marginBottom: 20 }}>{errorMessage}</p>
+            <div className={EMOJI_CLASSES}>❌</div>
+            <h2 className={cn(HEADING_CLASSES, 'text-red')}>Verification failed</h2>
+            <p className={cn(BODY_CLASSES, 'mb-5')}>{errorMessage}</p>
             {resendState === 'sent' ? (
-              <p style={{ fontSize: 13.5, color: COLORS.gray, background: '#F9FAFB', border: `1px solid ${COLORS.line}`, borderRadius: 10, padding: '12px 14px', marginBottom: 16 }}>
+              <p className="mb-4 rounded-btn border border-border bg-gray-wash px-3.5 py-3 text-[13.5px] text-muted-foreground">
                 If that address needs verification, a new link is on its way. Check your inbox.
               </p>
             ) : (
-              <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+              <div className="mb-4 flex gap-2">
                 <input
                   type="email"
                   placeholder="you@company.com"
                   aria-label="Email address"
                   value={resendEmail}
                   onChange={e => setResendEmail(e.target.value)}
-                  style={{ flex: 1, padding: '10px 12px', borderRadius: 10, border: `1px solid ${COLORS.line}`, fontSize: 14, fontFamily: FF, minHeight: 44 }}
+                  className="min-h-11 min-w-0 flex-1 rounded-btn border border-border px-3 py-2.5 text-sm outline-none"
                 />
                 <button
                   onClick={handleResend}
                   disabled={resendState === 'sending' || !resendEmail.trim()}
-                  style={{ padding: '10px 14px', borderRadius: 10, border: 'none', background: resendEmail.trim() ? COLORS.accent : COLORS.line, color: '#fff', fontSize: 13.5, fontWeight: 600, cursor: resendEmail.trim() ? 'pointer' : 'not-allowed', fontFamily: FF, minHeight: 44 }}
+                  className={cn(
+                    'min-h-11 shrink-0 rounded-btn border-0 px-3.5 py-2.5 text-[13.5px] font-semibold text-white',
+                    resendEmail.trim() ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border',
+                  )}
                 >
                   {resendState === 'sending' ? 'Sending…' : 'Resend'}
                 </button>
@@ -118,7 +129,7 @@ export default function VerifyEmailPage() {
             )}
             <button
               onClick={() => router.push('/login')}
-              style={{ padding: '10px 20px', borderRadius: 10, border: 'none', background: COLORS.accent, color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: FF }}
+              className={CTA_CLASSES}
             >
               Go to login
             </button>

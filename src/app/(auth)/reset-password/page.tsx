@@ -2,9 +2,15 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { COLORS, FF } from '@/features/flowdeck/model';
 import { routes } from '@/shared/navigation/routes';
 import { passwordSchema, PASSWORD_POLICY_HINT } from '@/lib/password-policy';
+import { cn } from '@/lib/utils';
+
+/* Shared screen + card chrome for the two states below. */
+const SCREEN_CLASSES = 'flex min-h-dvh items-center justify-center bg-background';
+const CARD_CLASSES = 'w-full max-w-[420px] rounded-2xl bg-card px-8 py-10 shadow-[0_4px_24px_rgba(0,0,0,0.08)]';
+const LABEL_CLASSES = 'mb-1.5 block text-[13px] font-semibold text-foreground';
+const INPUT_CLASSES = 'w-full rounded-btn border border-border px-3.5 py-3 text-sm outline-none';
 
 /**
  * Password reset page — the user arrives here after clicking the reset
@@ -78,26 +84,26 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', background: '#F7F7F7', fontFamily: FF }}>
-      <div style={{ background: '#fff', borderRadius: 16, padding: '40px 32px', maxWidth: 420, width: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.08)' }}>
+    <div className={SCREEN_CLASSES}>
+      <div className={CARD_CLASSES}>
         {status === 'success' ? (
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 32, marginBottom: 16 }}>✅</div>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: '#16A34A', marginBottom: 8 }}>Password reset!</h2>
-            <p style={{ fontSize: 14, color: COLORS.gray }}>Your password has been updated. Redirecting to login…</p>
+          <div className="text-center">
+            <div className="mb-4 text-[32px]">✅</div>
+            <h2 className="mb-2 text-xl font-bold text-green">Password reset!</h2>
+            <p className="text-sm text-muted-foreground">Your password has been updated. Redirecting to login…</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
-            <h2 style={{ fontSize: 20, fontWeight: 700, color: COLORS.ink, marginBottom: 8, fontFamily: FF }}>Reset your password</h2>
-            <p style={{ fontSize: 13, color: COLORS.gray, marginBottom: 24, fontFamily: FF }}>{PASSWORD_POLICY_HINT}</p>
+            <h2 className="mb-2 text-xl font-bold text-foreground">Reset your password</h2>
+            <p className="mb-6 text-[13px] text-muted-foreground">{PASSWORD_POLICY_HINT}</p>
 
             {errorMessage && (
-              <div style={{ padding: '10px 12px', borderRadius: 8, background: '#FEF2F2', color: '#DC2626', fontSize: 13, marginBottom: 16, fontFamily: FF }}>
+              <div className="mb-4 rounded-lg bg-[#FEF2F2] px-3 py-2.5 text-[13px] text-red">
                 {errorMessage}
               </div>
             )}
 
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 6, fontFamily: FF }}>New password</label>
+            <label className={LABEL_CLASSES}>New password</label>
             <input
               type="password"
               value={password}
@@ -105,23 +111,26 @@ export default function ResetPasswordPage() {
               placeholder="••••••••"
               required
               autoFocus
-              style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: `1px solid ${COLORS.line}`, fontSize: 14, fontFamily: FF, outline: 'none', boxSizing: 'border-box', marginBottom: 16 }}
+              className={cn(INPUT_CLASSES, 'mb-4')}
             />
 
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 6, fontFamily: FF }}>Confirm password</label>
+            <label className={LABEL_CLASSES}>Confirm password</label>
             <input
               type="password"
               value={confirmPassword}
               onChange={e => setConfirmPassword(e.target.value)}
               placeholder="••••••••"
               required
-              style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: `1px solid ${COLORS.line}`, fontSize: 14, fontFamily: FF, outline: 'none', boxSizing: 'border-box', marginBottom: 24 }}
+              className={cn(INPUT_CLASSES, 'mb-6')}
             />
 
             <button
               type="submit"
               disabled={status === 'submitting'}
-              style={{ width: '100%', padding: '12px', borderRadius: 10, border: 'none', background: status === 'submitting' ? COLORS.line : COLORS.accent, color: '#fff', fontSize: 14, fontWeight: 600, cursor: status === 'submitting' ? 'not-allowed' : 'pointer', fontFamily: FF }}
+              className={cn(
+                'w-full rounded-btn border-0 py-3 text-sm font-semibold text-white',
+                status === 'submitting' ? 'cursor-not-allowed bg-border' : 'cursor-pointer bg-primary',
+              )}
             >
               {status === 'submitting' ? 'Resetting…' : 'Reset password'}
             </button>

@@ -3,21 +3,15 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100dvh', fontFamily: 'sans-serif', textAlign: 'center', backgroundColor: '#F7F7F7', color: '#1F2124' }}>
-      <h1 style={{ fontSize: '48px', margin: '0 0 16px 0' }}>404</h1>
-      <h2 style={{ fontSize: '24px', margin: '0 0 24px 0', fontWeight: 500 }}>Page Not Found</h2>
-      <p style={{ fontSize: '16px', margin: '0 0 32px 0', color: '#6B7280' }}>The page you are looking for doesn't exist or has been moved.</p>
-      <Link 
-        href="/" 
-        style={{ 
-          padding: '12px 24px', 
-          backgroundColor: '#C2410C', // WCAG AA on white (see COLORS.accent) 
-          color: 'white', 
-          textDecoration: 'none', 
-          borderRadius: '8px', 
-          fontWeight: 600,
-          boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
-        }}
+    <div className="flex h-dvh flex-col items-center justify-center bg-background text-center text-foreground">
+      <h1 className="mb-4 text-5xl">404</h1>
+      <h2 className="mb-6 text-2xl font-medium">Page Not Found</h2>
+      <p className="mb-8 text-base text-muted-foreground">The page you are looking for doesn't exist or has been moved.</p>
+      {/* WCAG AA on white (see COLORS.accent) — fixed #C2410C on purpose:
+          bg-primary would flip to #FE8029 in dark mode and fail AA. */}
+      <Link
+        href="/"
+        className="rounded-lg bg-[#C2410C] px-6 py-3 font-semibold text-white no-underline shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1)]"
       >
         Go back home
       </Link>

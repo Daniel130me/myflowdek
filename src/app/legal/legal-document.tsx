@@ -1,7 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { Layers } from 'lucide-react';
-import { COLORS, FONT_FAMILY as FF } from '@/features/flowdeck/model/constants';
 import { routes } from '@/shared/navigation/routes';
 import { LEGAL_LAST_UPDATED, type LegalDocumentData } from './legal-content';
 
@@ -28,64 +27,37 @@ function formatDate(iso: string): string {
 
 export function LegalDocument({ doc }: { doc: LegalDocumentData }) {
   return (
-    <div style={{ minHeight: '100dvh', fontFamily: FF, color: COLORS.ink, background: COLORS.card }}>
+    <div className="min-h-dvh bg-card text-foreground">
       {/* Branding header — same dark chrome as the auth layouts */}
-      <header
-        style={{
-          background: 'linear-gradient(135deg, #1F2124 0%, #2D2F33 100%)',
-          padding: '20px 24px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              background: COLORS.accentBright,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
+      <header className="flex flex-wrap items-center justify-between gap-3 bg-linear-to-br from-[#1F2124] to-[#2D2F33] px-6 py-5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-[30px] w-[30px] items-center justify-center rounded-lg bg-accent-bright">
             <Layers size={16} color="#FFFFFF" />
           </div>
-          <span style={{ fontSize: 17, fontWeight: 700, color: '#FFFFFF' }}>Flowdek</span>
+          <span className="text-[17px] font-bold text-white">Flowdek</span>
         </div>
         <Link
           href={routes.login()}
-          style={{
-            fontSize: 13,
-            color: '#FFFFFF',
-            background: 'rgba(255,255,255,0.1)',
-            border: '1px solid rgba(255,255,255,0.15)',
-            borderRadius: 8,
-            padding: '6px 14px',
-            textDecoration: 'none',
-          }}
+          className="rounded-lg border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] text-white no-underline"
         >
           Back to sign in
         </Link>
       </header>
 
       {/* Document body */}
-      <main style={{ maxWidth: 760, margin: '0 auto', padding: '40px 24px 56px' }}>
-        <h1 style={{ fontSize: 30, fontWeight: 800, margin: '0 0 8px', color: COLORS.ink }}>{doc.title}</h1>
-        <p style={{ fontSize: 13, color: COLORS.gray, margin: '0 0 28px' }}>
+      <main className="mx-auto max-w-[760px] px-6 pt-10 pb-14">
+        <h1 className="mb-2 text-[30px] font-extrabold text-foreground">{doc.title}</h1>
+        <p className="mb-7 text-[13px] text-muted-foreground">
           Last updated: {formatDate(LEGAL_LAST_UPDATED)}
         </p>
-        <p style={{ fontSize: 15, lineHeight: 1.7, color: COLORS.navySoft, marginTop: 0 }}>{doc.intro}</p>
+        {/* COLORS.navySoft (#3A3C41) has no text token — kept as arbitrary value. */}
+        <p className="mt-0 text-[15px] leading-[1.7] text-[#3A3C41]">{doc.intro}</p>
 
         {doc.sections.map((section) => (
-          <section key={section.heading} style={{ marginTop: 32 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 10px', color: COLORS.ink }}>{section.heading}</h2>
+          <section key={section.heading} className="mt-8">
+            <h2 className="mb-2.5 text-lg font-bold text-foreground">{section.heading}</h2>
             {section.paragraphs.map((paragraph, i) => (
-              <p key={i} style={{ fontSize: 15, lineHeight: 1.7, color: COLORS.gray, margin: '0 0 12px' }}>
+              <p key={i} className="mb-3 text-[15px] leading-[1.7] text-muted-foreground">
                 {paragraph}
               </p>
             ))}
@@ -93,24 +65,14 @@ export function LegalDocument({ doc }: { doc: LegalDocumentData }) {
         ))}
 
         {/* Cross-links so readers can move between the two documents */}
-        <footer
-          style={{
-            marginTop: 48,
-            paddingTop: 20,
-            borderTop: `1px solid ${COLORS.line}`,
-            display: 'flex',
-            gap: 20,
-            flexWrap: 'wrap',
-            fontSize: 13,
-          }}
-        >
-          <Link href={routes.terms()} style={{ color: COLORS.accent, fontWeight: 600, textDecoration: 'none' }}>
+        <footer className="mt-12 flex flex-wrap gap-5 border-t border-border pt-5 text-[13px]">
+          <Link href={routes.terms()} className="font-semibold text-primary no-underline">
             Terms of Service
           </Link>
-          <Link href={routes.privacy()} style={{ color: COLORS.accent, fontWeight: 600, textDecoration: 'none' }}>
+          <Link href={routes.privacy()} className="font-semibold text-primary no-underline">
             Privacy Policy
           </Link>
-          <Link href={routes.login()} style={{ color: COLORS.gray, textDecoration: 'none' }}>
+          <Link href={routes.login()} className="text-muted-foreground no-underline">
             Back to Flowdek
           </Link>
         </footer>

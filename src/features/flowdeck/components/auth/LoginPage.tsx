@@ -3,11 +3,10 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight, Layers, BarChart3, Users, Zap, ChevronRight, Sparkles, LogOut } from 'lucide-react';
-import { COLORS, FF } from '@/features/flowdeck/model';
 import { routes } from '@/shared/navigation/routes';
 import { AuthPageSkeleton } from '@/components/ui/skeleton';
 import { IS_DEMO_ENV } from '@/lib/auth.constants';
-import type { UserProfile } from './useAuth';
+import { cn } from '@/lib/utils';
 
 interface LoginPageProps {
   onLogin: (email: string, password: string, name?: string) => Promise<{ ok: boolean; error?: string }>;
@@ -23,6 +22,26 @@ const FEATURES = [
   { icon: Zap, title: '13 Powerful Views', desc: 'Timeline, Board, Sheet, Calendar, Gantt, RAID log, and more.' },
 ];
 
+/* Decorative social-proof avatar chips — fixed brand colors on the dark
+   branding panel (not theme tokens; the panel never changes with the theme). */
+const SOCIAL_AVATAR_BG = ['bg-[#C2410C]', 'bg-[#0891B2]', 'bg-[#D97706]', 'bg-[#16A34A]'];
+
+/** Shared text-input classes; the focus ring is React-state driven (`focused`),
+ *  not CSS :focus, so callers merge `INPUT_FOCUS` conditionally via cn(). */
+const INPUT_BASE = 'w-full rounded-btn border border-border bg-card px-3.5 py-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-200';
+const INPUT_FOCUS = 'border-primary shadow-[0_0_0_3px_rgba(254,128,41,0.12)]';
+
+/** Shared button class fragments (mobile / tablet / desktop variants below). */
+const DEMO_BUTTON_BASE = 'flex w-full items-center justify-center gap-2 rounded-btn bg-primary py-3 text-sm font-bold text-white transition duration-200';
+const SUBMIT_BUTTON_BASE = 'flex w-full items-center justify-center gap-2 rounded-btn bg-sidebar py-3 text-sm font-bold text-white transition-opacity duration-200';
+const ERROR_BOX = 'rounded-lg bg-red-soft px-3 py-2 text-[13px] text-red';
+const RESEND_BUTTON = 'mt-1.5 block border-0 bg-transparent p-0 text-xs font-bold text-primary';
+const MODE_TOGGLE_BUTTON = 'cursor-pointer border-0 bg-transparent p-0 text-[13px] font-bold text-primary';
+const FORGOT_BUTTON = 'cursor-pointer border-0 bg-transparent p-0 text-xs text-primary';
+const EYE_TOGGLE = 'absolute right-3 top-1/2 flex -translate-y-1/2 cursor-pointer border-0 bg-transparent p-0 text-ink-faint';
+const LABEL_BLOCK = 'block text-[13px] font-semibold text-foreground';
+const LABEL_ROW = 'flex items-center justify-between';
+
 /**
  * Legal footer shared by all three auth layouts (mobile / tablet / desktop).
  *
@@ -32,44 +51,24 @@ const FEATURES = [
  * in-progress sign-in / sign-up form is not lost.
  */
 function AuthLegalLinks({ marginTop }: { marginTop: number }) {
-  const linkStyle: React.CSSProperties = {
-    color: COLORS.accent,
-    fontWeight: 600,
-    textDecoration: 'underline',
-    textUnderlineOffset: 2,
-  };
+  const linkClasses = 'font-semibold text-primary underline underline-offset-2';
   return (
-    <p style={{ textAlign: 'center', fontSize: 11, color: COLORS.grayLight, marginTop, lineHeight: 1.5 }}>
+    <p
+      // dynamic value from props
+      style={{ marginTop }}
+      className="text-center text-[11px] leading-snug text-ink-faint"
+    >
       By continuing, you agree to our{' '}
-      <a href={routes.terms()} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+      <a href={routes.terms()} target="_blank" rel="noopener noreferrer" className={linkClasses}>
         Terms of Service
       </a>
       {' '}and{' '}
-      <a href={routes.privacy()} target="_blank" rel="noopener noreferrer" style={linkStyle}>
+      <a href={routes.privacy()} target="_blank" rel="noopener noreferrer" className={linkClasses}>
         Privacy Policy
       </a>
     </p>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  border: `1px solid ${COLORS.line}`,
-  borderRadius: 10,
-  padding: '12px 14px',
-  fontSize: 14,
-  fontFamily: FF,
-  outline: 'none',
-  background: '#FFFFFF',
-  color: COLORS.ink,
-  boxSizing: 'border-box',
-  transition: 'border-color 0.2s, box-shadow 0.2s',
-};
-
-const inputFocus: React.CSSProperties = {
-  border: `1px solid ${COLORS.accent}`,
-  boxShadow: '0 0 0 3px rgba(254,128,41,0.12)',
-};
 
 function useWindowSize() {
   const [w, setW] = useState(0);
@@ -169,29 +168,29 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
   // ---- MOBILE LAYOUT (< 768px) ----
   if (isMobile) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', width: '100%', fontFamily: FF, color: COLORS.ink, background: '#FFFFFF' }}>
+      <div className="flex min-h-dvh w-full flex-col bg-card text-foreground">
         {hasExistingSession && onLogout && (
           <button
             onClick={onLogout}
-            style={{ alignSelf: 'flex-end', margin: '12px 16px 0', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: COLORS.gray, background: 'none', border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontFamily: FF }}
+            className="mx-4 mt-3 flex cursor-pointer items-center gap-1.5 self-end rounded-lg border border-border bg-transparent px-3.5 py-1.5 text-[13px] text-muted-foreground"
           >
             <LogOut size={14} /> Sign out
           </button>
         )}
 
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '0 20px 32px' }}>
+        <div className="flex flex-1 flex-col justify-center px-5 pb-8">
           {/* Logo */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 28 }}>
-            <div style={{ width: 30, height: 30, borderRadius: 8, background: COLORS.accent, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="mb-7 flex items-center gap-2">
+            <div className="flex h-[30px] w-[30px] items-center justify-center rounded-lg bg-primary">
               <Layers size={15} color="#FFFFFF" />
             </div>
-            <span style={{ fontSize: 17, fontWeight: 800, color: COLORS.ink, letterSpacing: -0.3 }}>FlowDeck</span>
+            <span className="text-[17px] font-extrabold tracking-[-0.3px] text-foreground">FlowDeck</span>
           </div>
 
-          <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 6, letterSpacing: -0.3 }}>
+          <h2 className="mb-1.5 text-[22px] font-extrabold tracking-[-0.3px]">
             {mode === 'signin' ? 'Welcome back' : 'Create your account'}
           </h2>
-          <p style={{ fontSize: 13, color: COLORS.gray, marginBottom: 20, lineHeight: 1.5 }}>
+          <p className="mb-5 text-[13px] leading-snug text-muted-foreground">
             {mode === 'signin'
               ? 'Sign in to your workspace to continue'
               : 'Get started with FlowDeck in seconds'}
@@ -203,13 +202,7 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
           <button
             onClick={handleDemo}
             disabled={loading}
-            style={{
-              width: '100%', padding: '12px 16px', borderRadius: 10, border: 'none',
-              background: COLORS.accent, color: '#FFFFFF', fontSize: 14, fontWeight: 700,
-              fontFamily: FF, cursor: loading ? 'wait' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              marginBottom: 14, opacity: loading ? 0.7 : 1, transition: 'opacity 0.2s, background 0.2s',
-            }}
+            className={cn(DEMO_BUTTON_BASE, 'mb-3.5 px-4', loading ? 'cursor-wait opacity-70' : 'cursor-pointer')}
           >
             <Sparkles size={16} />
             {loading ? 'Signing in…' : 'Try demo workspace'}
@@ -217,17 +210,17 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
           )}
 
           {/* Divider */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-            <div style={{ flex: 1, height: 1, background: COLORS.line }} />
-            <span style={{ fontSize: 11, color: COLORS.grayLight, textTransform: 'uppercase', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>or continue with email</span>
-            <div style={{ flex: 1, height: 1, background: COLORS.line }} />
+          <div className="mb-4.5 flex items-center gap-2.5">
+            <div className="h-px flex-1 bg-border" />
+            <span className="whitespace-nowrap text-[11px] uppercase tracking-[0.5px] text-ink-faint">or continue with email</span>
+            <div className="h-px flex-1 bg-border" />
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
             {mode === 'signup' && (
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 5 }}>Full name</label>
+                <label className={cn(LABEL_BLOCK, 'mb-[5px]')}>Full name</label>
                 <input
                   type="text"
                   placeholder="Wale Johnson"
@@ -235,14 +228,14 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
                   onChange={e => setName(e.target.value)}
                   onFocus={() => setFocused('name')}
                   onBlur={() => setFocused(null)}
-                  style={{ ...inputStyle, ...(focused === 'name' ? inputFocus : {}) }}
+                  className={cn(INPUT_BASE, focused === 'name' && INPUT_FOCUS)}
                   autoComplete="name"
                 />
               </div>
             )}
 
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 5 }}>Email address</label>
+              <label className={cn(LABEL_BLOCK, 'mb-[5px]')}>Email address</label>
               <input
                 type="email"
                 placeholder="you@company.com"
@@ -250,19 +243,19 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
                 onChange={e => setEmail(e.target.value)}
                 onFocus={() => setFocused('email')}
                 onBlur={() => setFocused(null)}
-                style={{ ...inputStyle, ...(focused === 'email' ? inputFocus : {}) }}
+                className={cn(INPUT_BASE, focused === 'email' && INPUT_FOCUS)}
                 autoComplete="email"
               />
             </div>
 
             <div>
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 5 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.ink }}>Password</span>
+              <label className={cn(LABEL_ROW, 'mb-[5px]')}>
+                <span className="text-[13px] font-semibold text-foreground">Password</span>
                 {mode === 'signin' && (
-                  <button type="button" onClick={() => router.push(routes.forgotPassword())} style={{ fontSize: 12, color: COLORS.accent, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FF, padding: 0 }}>Forgot password?</button>
+                  <button type="button" onClick={() => router.push(routes.forgotPassword())} className={FORGOT_BUTTON}>Forgot password?</button>
                 )}
               </label>
-              <div style={{ position: 'relative' }}>
+              <div className="relative">
                 <input
                   type={showPw ? 'text' : 'password'}
                   placeholder="••••••••"
@@ -270,13 +263,13 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
                   onChange={e => setPassword(e.target.value)}
                   onFocus={() => setFocused('password')}
                   onBlur={() => setFocused(null)}
-                  style={{ ...inputStyle, ...(focused === 'password' ? inputFocus : {}), paddingRight: 44 }}
+                  className={cn(INPUT_BASE, 'pr-11', focused === 'password' && INPUT_FOCUS)}
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPw(v => !v)}
-                  style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: COLORS.grayLight, padding: 0, display: 'flex' }}
+                  className={EYE_TOGGLE}
                 >
                   {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -284,13 +277,13 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
             </div>
 
             {error && (
-              <div style={{ fontSize: 13, color: COLORS.red, background: COLORS.redSoft, padding: '8px 12px', borderRadius: 8 }}>
+              <div className={ERROR_BOX}>
                 {error}
                 {unverifiedEmail && (
                   <button
                     type="button"
                     onClick={handleResendVerification}
-                    style={{ display: 'block', marginTop: 6, fontSize: 12.5, fontWeight: 700, color: COLORS.accent, background: 'none', border: 'none', cursor: resendSent ? 'default' : 'pointer', padding: 0, fontFamily: FF }}
+                    className={cn(RESEND_BUTTON, resendSent ? 'cursor-default' : 'cursor-pointer')}
                   >
                     {resendSent ? 'Verification email sent — check your inbox.' : 'Resend verification email'}
                   </button>
@@ -301,13 +294,7 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
             <button
               type="submit"
               disabled={loading}
-              style={{
-                width: '100%', padding: '12px 16px', borderRadius: 10, border: 'none',
-                background: COLORS.navy, color: '#FFFFFF', fontSize: 14, fontWeight: 700,
-                fontFamily: FF, cursor: loading ? 'wait' : 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                opacity: loading ? 0.7 : 1, marginTop: 2, transition: 'opacity 0.2s',
-              }}
+              className={cn(SUBMIT_BUTTON_BASE, 'mt-0.5 px-4', loading ? 'cursor-wait opacity-70' : 'cursor-pointer')}
             >
               {loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
               {!loading && <ArrowRight size={16} />}
@@ -315,15 +302,15 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
           </form>
 
           {/* Toggle mode */}
-          <p style={{ textAlign: 'center', fontSize: 13, color: COLORS.gray, marginTop: 20 }}>
+          <p className="mt-5 text-center text-[13px] text-muted-foreground">
             {mode === 'signin' ? "Don't have an account?" : 'Already have an account?'}
             {' '}
             <button
               onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(''); }}
-              style={{ fontSize: 13, fontWeight: 700, color: COLORS.accent, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FF, padding: 0 }}
+              className={MODE_TOGGLE_BUTTON}
             >
               {mode === 'signin' ? 'Sign up' : 'Sign in'}
-              <ChevronRight size={13} style={{ verticalAlign: 'middle', marginLeft: 2 }} />
+              <ChevronRight size={13} className="ml-0.5 align-middle" />
             </button>
           </p>
 
@@ -338,52 +325,47 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
   // Single column: dark branding header + white form below, scrollable
   if (isTablet) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', width: '100%', fontFamily: FF, color: COLORS.ink, overflow: 'auto' }}>
+      <div className="flex min-h-dvh w-full flex-col overflow-auto text-foreground">
         {hasExistingSession && onLogout && (
           <button
             onClick={onLogout}
-            style={{ position: 'absolute', top: 16, right: 16, zIndex: 10, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#FFFFFF', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontFamily: FF }}
+            className="absolute top-4 right-4 z-10 flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3.5 py-1.5 text-[13px] text-white"
           >
             <LogOut size={14} /> Sign out
           </button>
         )}
 
         {/* Dark branding header */}
-        <div style={{
-          background: 'linear-gradient(135deg, #1F2124 0%, #2D2F33 100%)',
-          padding: '36px 32px',
-          position: 'relative',
-          overflow: 'hidden',
-        }}>
+        <div className="relative overflow-hidden bg-linear-to-br from-[#1F2124] to-[#2D2F33] px-8 py-9">
           {/* Decorative orb */}
-          <div style={{ position: 'absolute', top: -40, right: -40, width: 180, height: 180, borderRadius: '50%', background: 'radial-gradient(circle, rgba(254,128,41,0.15) 0%, transparent 70%)', pointerEvents: 'none' }} />
+          <div className="pointer-events-none absolute -top-10 -right-10 h-[180px] w-[180px] rounded-full bg-[radial-gradient(circle,rgba(254,128,41,0.15)_0%,transparent_70%)]" />
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 24, position: 'relative' }}>
-            <div style={{ width: 32, height: 32, borderRadius: 8, background: COLORS.accent, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="relative mb-6 flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
               <Layers size={17} color="#FFFFFF" />
             </div>
-            <span style={{ fontSize: 18, fontWeight: 800, color: '#FFFFFF', letterSpacing: -0.3 }}>FlowDeck</span>
+            <span className="text-lg font-extrabold tracking-[-0.3px] text-white">FlowDeck</span>
           </div>
 
-          <h1 style={{ fontSize: 26, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.2, marginBottom: 10, letterSpacing: -0.4, maxWidth: 460, position: 'relative' }}>
-            Manage projects with <span style={{ color: COLORS.accent }}>clarity and speed</span>
+          <h1 className="relative mb-2.5 max-w-[460px] text-[26px] font-extrabold leading-tight tracking-[-0.4px] text-white">
+            Manage projects with <span className="text-primary">clarity and speed</span>
           </h1>
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5, marginBottom: 24, maxWidth: 420, position: 'relative' }}>
+          <p className="relative mb-6 max-w-[420px] text-sm leading-snug text-white/55">
             The all-in-one workspace for teams who ship. Plan timelines, track progress, and collaborate — all in one place.
           </p>
 
           {/* Feature grid: 2x2 */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, position: 'relative' }}>
+          <div className="relative grid grid-cols-2 gap-3.5">
             {FEATURES.map((f, i) => {
               const Icon = f.icon;
               return (
-                <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                  <div style={{ width: 34, height: 34, borderRadius: 8, background: 'rgba(254,128,41,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <Icon size={16} color={COLORS.accent} />
+                <div key={i} className="flex items-start gap-2.5">
+                  <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-lg bg-[rgba(254,128,41,0.12)]">
+                    <Icon size={16} className="text-primary" />
                   </div>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#FFFFFF', marginBottom: 2 }}>{f.title}</div>
-                    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)', lineHeight: 1.4 }}>{f.desc}</div>
+                  <div className="min-w-0">
+                    <div className="mb-0.5 text-[13px] font-bold text-white">{f.title}</div>
+                    <div className="text-xs leading-tight text-white/45">{f.desc}</div>
                   </div>
                 </div>
               );
@@ -391,25 +373,25 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
           </div>
 
           {/* Social proof */}
-          <div style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 10, position: 'relative' }}>
-            <div style={{ display: 'flex' }}>
-              {['#C2410C', '#0891B2', '#D97706', '#16A34A'].map((c, i) => (
-                <div key={i} style={{ width: 26, height: 26, borderRadius: '50%', background: c, border: '2px solid #2D2F33', marginLeft: i > 0 ? -7 : 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 800, color: '#FFF' }}>
+          <div className="relative mt-6 flex items-center gap-2.5">
+            <div className="flex">
+              {SOCIAL_AVATAR_BG.map((bg, i) => (
+                <div key={i} className={cn('flex h-[26px] w-[26px] items-center justify-center rounded-full border-2 border-[#2D2F33] text-[9px] font-extrabold text-white', bg, i > 0 && '-ml-[7px]')}>
                   {['AC', 'TB', 'NE', 'SA'][i]}
                 </div>
               ))}
             </div>
-            <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>Trusted by 2,000+ teams</span>
+            <span className="text-xs text-white/45">Trusted by 2,000+ teams</span>
           </div>
         </div>
 
         {/* White form section */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '32px', background: '#FFFFFF' }}>
-          <div style={{ width: '100%', maxWidth: 400, margin: '0 auto' }}>
-            <h2 style={{ fontSize: 24, fontWeight: 800, marginBottom: 6, letterSpacing: -0.3 }}>
+        <div className="flex flex-1 flex-col justify-center bg-card p-8">
+          <div className="mx-auto w-full max-w-[400px]">
+            <h2 className="mb-1.5 text-2xl font-extrabold tracking-[-0.3px]">
               {mode === 'signin' ? 'Welcome back' : 'Create your account'}
             </h2>
-            <p style={{ fontSize: 14, color: COLORS.gray, marginBottom: 24 }}>
+            <p className="mb-6 text-sm text-muted-foreground">
               {mode === 'signin'
                 ? 'Sign in to your workspace to continue'
                 : 'Get started with FlowDeck in seconds'}
@@ -419,79 +401,73 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
             <button
               onClick={handleDemo}
               disabled={loading}
-              style={{
-                width: '100%', padding: '12px 20px', borderRadius: 10, border: 'none',
-                background: COLORS.accent, color: '#FFFFFF', fontSize: 14, fontWeight: 700,
-                fontFamily: FF, cursor: loading ? 'wait' : 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                marginBottom: 16, opacity: loading ? 0.7 : 1, transition: 'opacity 0.2s, background 0.2s',
-              }}
+              className={cn(DEMO_BUTTON_BASE, 'mb-4 px-5', loading ? 'cursor-wait opacity-70' : 'cursor-pointer')}
             >
               <Sparkles size={16} />
               {loading ? 'Signing in…' : 'Try demo workspace'}
             </button>
             )}
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-              <div style={{ flex: 1, height: 1, background: COLORS.line }} />
-              <span style={{ fontSize: 11, color: COLORS.grayLight, textTransform: 'uppercase', letterSpacing: 0.5 }}>or continue with email</span>
-              <div style={{ flex: 1, height: 1, background: COLORS.line }} />
+            <div className="mb-5.5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-border" />
+              <span className="text-[11px] uppercase tracking-[0.5px] text-ink-faint">or continue with email</span>
+              <div className="h-px flex-1 bg-border" />
             </div>
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
               {mode === 'signup' && (
                 <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 6 }}>Full name</label>
+                  <label className={cn(LABEL_BLOCK, 'mb-[6px]')}>Full name</label>
                   <input
                     type="text" placeholder="Wale Johnson" value={name}
                     onChange={e => setName(e.target.value)}
                     onFocus={() => setFocused('name')} onBlur={() => setFocused(null)}
-                    style={{ ...inputStyle, ...(focused === 'name' ? inputFocus : {}) }}
+                    className={cn(INPUT_BASE, focused === 'name' && INPUT_FOCUS)}
                     autoComplete="name"
                   />
                 </div>
               )}
 
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 6 }}>Email address</label>
+                <label className={cn(LABEL_BLOCK, 'mb-[6px]')}>Email address</label>
                 <input
                   type="email" placeholder="you@company.com" value={email}
                   onChange={e => setEmail(e.target.value)}
                   onFocus={() => setFocused('email')} onBlur={() => setFocused(null)}
-                  style={{ ...inputStyle, ...(focused === 'email' ? inputFocus : {}) }}
+                  className={cn(INPUT_BASE, focused === 'email' && INPUT_FOCUS)}
                   autoComplete="email"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.ink }}>Password</span>
+                <label className={cn(LABEL_ROW, 'mb-[6px]')}>
+                  <span className="text-[13px] font-semibold text-foreground">Password</span>
                   {mode === 'signin' && (
-                    <button type="button" onClick={() => router.push(routes.forgotPassword())} style={{ fontSize: 12, color: COLORS.accent, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FF, padding: 0 }}>Forgot password?</button>
+                    <button type="button" onClick={() => router.push(routes.forgotPassword())} className={FORGOT_BUTTON}>Forgot password?</button>
                   )}
                 </label>
-                <div style={{ position: 'relative' }}>
+                <div className="relative">
                   <input
                     type={showPw ? 'text' : 'password'} placeholder="••••••••" value={password}
                     onChange={e => setPassword(e.target.value)}
                     onFocus={() => setFocused('password')} onBlur={() => setFocused(null)}
-                    style={{ ...inputStyle, ...(focused === 'password' ? inputFocus : {}), paddingRight: 44 }}
+                    className={cn(INPUT_BASE, 'pr-11', focused === 'password' && INPUT_FOCUS)}
                     autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   />
-                  <button type="button" onClick={() => setShowPw(v => !v)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: COLORS.grayLight, padding: 0, display: 'flex' }}>
+                  <button type="button" onClick={() => setShowPw(v => !v)} className={EYE_TOGGLE}>
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
               </div>
 
               {error && (
-                <div style={{ fontSize: 13, color: COLORS.red, background: COLORS.redSoft, padding: '8px 12px', borderRadius: 8 }}>
+                <div className={ERROR_BOX}>
                   {error}
                   {unverifiedEmail && (
                     <button
                       type="button"
                       onClick={handleResendVerification}
-                      style={{ display: 'block', marginTop: 6, fontSize: 12.5, fontWeight: 700, color: COLORS.accent, background: 'none', border: 'none', cursor: resendSent ? 'default' : 'pointer', padding: 0, fontFamily: FF }}
+                      className={cn(RESEND_BUTTON, resendSent ? 'cursor-default' : 'cursor-pointer')}
                     >
                       {resendSent ? 'Verification email sent — check your inbox.' : 'Resend verification email'}
                     </button>
@@ -499,24 +475,18 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
                 </div>
               )}
 
-              <button type="submit" disabled={loading} style={{
-                width: '100%', padding: '12px 20px', borderRadius: 10, border: 'none',
-                background: COLORS.navy, color: '#FFFFFF', fontSize: 14, fontWeight: 700,
-                fontFamily: FF, cursor: loading ? 'wait' : 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                opacity: loading ? 0.7 : 1, marginTop: 2, transition: 'opacity 0.2s',
-              }}>
+              <button type="submit" disabled={loading} className={cn(SUBMIT_BUTTON_BASE, 'mt-0.5 px-5', loading ? 'cursor-wait opacity-70' : 'cursor-pointer')}>
                 {loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
                 {!loading && <ArrowRight size={16} />}
               </button>
             </form>
 
-            <p style={{ textAlign: 'center', fontSize: 13, color: COLORS.gray, marginTop: 22 }}>
+            <p className="mt-5.5 text-center text-[13px] text-muted-foreground">
               {mode === 'signin' ? "Don't have an account?" : 'Already have an account?'}
               {' '}
-              <button onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(''); }} style={{ fontSize: 13, fontWeight: 700, color: COLORS.accent, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FF, padding: 0 }}>
+              <button onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(''); }} className={MODE_TOGGLE_BUTTON}>
                 {mode === 'signin' ? 'Sign up' : 'Sign in'}
-                <ChevronRight size={13} style={{ verticalAlign: 'middle', marginLeft: 2 }} />
+                <ChevronRight size={13} className="ml-0.5 align-middle" />
               </button>
             </p>
 
@@ -529,83 +499,77 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
 
   // ---- DESKTOP LAYOUT (≥ 1024px) ----
   return (
-    <div style={{ display: 'flex', minHeight: '100dvh', width: '100%', fontFamily: FF, color: COLORS.ink }}>
+    <div className="flex min-h-dvh w-full text-foreground">
       {/* Left Panel: Branding */}
-      <div style={{
-        flex: '1 1 50%',
-        background: 'linear-gradient(135deg, #1F2124 0%, #2D2F33 50%, #3A3C41 100%)',
-        display: 'flex', flexDirection: 'column', justifyContent: 'center',
-        padding: '48px 56px',
-        position: 'relative', overflow: 'hidden',
-      }}>
-        <div style={{ position: 'absolute', top: -80, right: -80, width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle, rgba(254,128,41,0.15) 0%, transparent 70%)', pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', bottom: -60, left: -60, width: 240, height: 240, borderRadius: '50%', background: 'radial-gradient(circle, rgba(8,145,178,0.12) 0%, transparent 70%)', pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', top: '40%', right: '10%', width: 180, height: 180, borderRadius: '50%', background: 'radial-gradient(circle, rgba(124,58,237,0.08) 0%, transparent 70%)', pointerEvents: 'none' }} />
+      <div className="relative flex flex-1 flex-col justify-center overflow-hidden bg-linear-to-br from-[#1F2124] via-[#2D2F33] to-[#3A3C41] px-14 py-12">
+        <div className="pointer-events-none absolute -top-20 -right-20 h-[320px] w-[320px] rounded-full bg-[radial-gradient(circle,rgba(254,128,41,0.15)_0%,transparent_70%)]" />
+        <div className="pointer-events-none absolute -bottom-[60px] -left-[60px] h-[240px] w-[240px] rounded-full bg-[radial-gradient(circle,rgba(8,145,178,0.12)_0%,transparent_70%)]" />
+        <div className="pointer-events-none absolute top-[40%] right-[10%] h-[180px] w-[180px] rounded-full bg-[radial-gradient(circle,rgba(124,58,237,0.08)_0%,transparent_70%)]" />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 48 }}>
-          <div style={{ width: 36, height: 36, borderRadius: 10, background: COLORS.accent, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="mb-12 flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-btn bg-primary">
             <Layers size={20} color="#FFFFFF" />
           </div>
-          <span style={{ fontSize: 22, fontWeight: 800, color: '#FFFFFF', letterSpacing: -0.5 }}>FlowDeck</span>
+          <span className="text-[22px] font-extrabold tracking-[-0.5px] text-white">FlowDeck</span>
         </div>
 
-        <h1 style={{ fontSize: 36, fontWeight: 800, color: '#FFFFFF', lineHeight: 1.15, marginBottom: 16, letterSpacing: -0.5, maxWidth: 440 }}>
+        <h1 className="mb-4 max-w-[440px] text-4xl font-extrabold leading-[1.15] tracking-[-0.5px] text-white">
           Manage projects with
-          <span style={{ color: COLORS.accent }}> clarity and speed</span>
+          <span className="text-primary"> clarity and speed</span>
         </h1>
-        <p style={{ fontSize: 15, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6, marginBottom: 40, maxWidth: 400 }}>
+        <p className="mb-10 max-w-[400px] text-[15px] leading-[1.6] text-white/60">
           The all-in-one workspace for teams who ship. Plan timelines, track progress, and collaborate — all in one place.
         </p>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div className="flex flex-col gap-5">
           {FEATURES.map((f, i) => (
-            <div key={i} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-              <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(254,128,41,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <f.icon size={18} color={COLORS.accent} />
+            <div key={i} className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-btn bg-[rgba(254,128,41,0.12)]">
+                <f.icon size={18} className="text-primary" />
               </div>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#FFFFFF', marginBottom: 2 }}>{f.title}</div>
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', lineHeight: 1.5 }}>{f.desc}</div>
+                <div className="mb-0.5 text-sm font-bold text-white">{f.title}</div>
+                <div className="text-[13px] leading-snug text-white/50">{f.desc}</div>
               </div>
             </div>
           ))}
         </div>
 
-        <div style={{ marginTop: 48, display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ display: 'flex' }}>
-            {['#C2410C', '#0891B2', '#D97706', '#16A34A'].map((c, i) => (
-              <div key={i} style={{ width: 28, height: 28, borderRadius: '50%', background: c, border: '2px solid #2D2F33', marginLeft: i > 0 ? -8 : 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 800, color: '#FFF' }}>
+        <div className="mt-12 flex items-center gap-3">
+          <div className="flex">
+            {SOCIAL_AVATAR_BG.map((bg, i) => (
+              <div key={i} className={cn('flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#2D2F33] text-[10px] font-extrabold text-white', bg, i > 0 && '-ml-2')}>
                 {['AC', 'TB', 'NE', 'SA'][i]}
               </div>
             ))}
           </div>
-          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>Trusted by 2,000+ teams worldwide</span>
+          <span className="text-[13px] text-white/50">Trusted by 2,000+ teams worldwide</span>
         </div>
       </div>
 
       {/* Right Panel: Form */}
-      <div style={{ flex: '1 1 50%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: 48, background: '#FFFFFF', position: 'relative' }}>
+      <div className="relative flex flex-1 flex-col items-center justify-center bg-card p-12">
         {hasExistingSession && onLogout && (
           <button
             onClick={onLogout}
-            style={{ position: 'absolute', top: 24, right: 24, display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: COLORS.gray, background: 'none', border: `1px solid ${COLORS.line}`, borderRadius: 8, padding: '6px 14px', cursor: 'pointer', fontFamily: FF }}
+            className="absolute top-6 right-6 flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-transparent px-3.5 py-1.5 text-[13px] text-muted-foreground"
           >
             <LogOut size={14} /> Sign out
           </button>
         )}
 
-        <div style={{ width: '100%', maxWidth: 380 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 32 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 8, background: COLORS.accent, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="w-full max-w-[380px]">
+          <div className="mb-8 flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
               <Layers size={16} color="#FFFFFF" />
             </div>
-            <span style={{ fontSize: 18, fontWeight: 800, color: COLORS.ink, letterSpacing: -0.3 }}>FlowDeck</span>
+            <span className="text-lg font-extrabold tracking-[-0.3px] text-foreground">FlowDeck</span>
           </div>
 
-          <h2 style={{ fontSize: 26, fontWeight: 800, marginBottom: 6, letterSpacing: -0.3 }}>
+          <h2 className="mb-1.5 text-[26px] font-extrabold tracking-[-0.3px]">
             {mode === 'signin' ? 'Welcome back' : 'Create your account'}
           </h2>
-          <p style={{ fontSize: 14, color: COLORS.gray, marginBottom: 32 }}>
+          <p className="mb-8 text-sm text-muted-foreground">
             {mode === 'signin'
               ? 'Sign in to your workspace to continue'
               : 'Get started with FlowDeck in seconds'}
@@ -615,79 +579,73 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
           <button
             onClick={handleDemo}
             disabled={loading}
-            style={{
-              width: '100%', padding: '12px 20px', borderRadius: 10, border: 'none',
-              background: COLORS.accent, color: '#FFFFFF', fontSize: 14, fontWeight: 700,
-              fontFamily: FF, cursor: loading ? 'wait' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              marginBottom: 16, opacity: loading ? 0.7 : 1, transition: 'opacity 0.2s, background 0.2s',
-            }}
+            className={cn(DEMO_BUTTON_BASE, 'mb-4 px-5', loading ? 'cursor-wait opacity-70' : 'cursor-pointer')}
           >
             <Sparkles size={16} />
             {loading ? 'Signing in…' : 'Try demo workspace'}
           </button>
           )}
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-            <div style={{ flex: 1, height: 1, background: COLORS.line }} />
-            <span style={{ fontSize: 12, color: COLORS.grayLight, textTransform: 'uppercase', letterSpacing: 0.5 }}>or continue with email</span>
-            <div style={{ flex: 1, height: 1, background: COLORS.line }} />
+          <div className="mb-6 flex items-center gap-3">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs uppercase tracking-[0.5px] text-ink-faint">or continue with email</span>
+            <div className="h-px flex-1 bg-border" />
           </div>
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             {mode === 'signup' && (
               <div>
-                <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 6 }}>Full name</label>
+                <label className={cn(LABEL_BLOCK, 'mb-[6px]')}>Full name</label>
                 <input
                   type="text" placeholder="Wale Johnson" value={name}
                   onChange={e => setName(e.target.value)}
                   onFocus={() => setFocused('name')} onBlur={() => setFocused(null)}
-                  style={{ ...inputStyle, ...(focused === 'name' ? inputFocus : {}) }}
+                  className={cn(INPUT_BASE, focused === 'name' && INPUT_FOCUS)}
                   autoComplete="name"
                 />
               </div>
             )}
 
             <div>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: COLORS.ink, marginBottom: 6 }}>Email address</label>
+              <label className={cn(LABEL_BLOCK, 'mb-[6px]')}>Email address</label>
               <input
                 type="email" placeholder="you@company.com" value={email}
                 onChange={e => setEmail(e.target.value)}
                 onFocus={() => setFocused('email')} onBlur={() => setFocused(null)}
-                style={{ ...inputStyle, ...(focused === 'email' ? inputFocus : {}) }}
+                className={cn(INPUT_BASE, focused === 'email' && INPUT_FOCUS)}
                 autoComplete="email"
               />
             </div>
 
             <div>
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.ink }}>Password</span>
+              <label className={cn(LABEL_ROW, 'mb-[6px]')}>
+                <span className="text-[13px] font-semibold text-foreground">Password</span>
                 {mode === 'signin' && (
-                  <button type="button" onClick={() => router.push(routes.forgotPassword())} style={{ fontSize: 12, color: COLORS.accent, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FF, padding: 0 }}>Forgot password?</button>
+                  <button type="button" onClick={() => router.push(routes.forgotPassword())} className={FORGOT_BUTTON}>Forgot password?</button>
                 )}
               </label>
-              <div style={{ position: 'relative' }}>
+              <div className="relative">
                 <input
                   type={showPw ? 'text' : 'password'} placeholder="••••••••" value={password}
                   onChange={e => setPassword(e.target.value)}
                   onFocus={() => setFocused('password')} onBlur={() => setFocused(null)}
-                  style={{ ...inputStyle, ...(focused === 'password' ? inputFocus : {}), paddingRight: 44 }}
+                  className={cn(INPUT_BASE, 'pr-11', focused === 'password' && INPUT_FOCUS)}
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                 />
-                <button type="button" onClick={() => setShowPw(v => !v)} style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: COLORS.grayLight, padding: 0, display: 'flex' }}>
+                <button type="button" onClick={() => setShowPw(v => !v)} className={EYE_TOGGLE}>
                   {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div style={{ fontSize: 13, color: COLORS.red, background: COLORS.redSoft, padding: '8px 12px', borderRadius: 8 }}>
+              <div className={ERROR_BOX}>
                 {error}
                 {unverifiedEmail && (
                   <button
                     type="button"
                     onClick={handleResendVerification}
-                    style={{ display: 'block', marginTop: 6, fontSize: 12.5, fontWeight: 700, color: COLORS.accent, background: 'none', border: 'none', cursor: resendSent ? 'default' : 'pointer', padding: 0, fontFamily: FF }}
+                    className={cn(RESEND_BUTTON, resendSent ? 'cursor-default' : 'cursor-pointer')}
                   >
                     {resendSent ? 'Verification email sent — check your inbox.' : 'Resend verification email'}
                   </button>
@@ -695,24 +653,18 @@ export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession }
               </div>
             )}
 
-            <button type="submit" disabled={loading} style={{
-              width: '100%', padding: '12px 20px', borderRadius: 10, border: 'none',
-              background: COLORS.navy, color: '#FFFFFF', fontSize: 14, fontWeight: 700,
-              fontFamily: FF, cursor: loading ? 'wait' : 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              opacity: loading ? 0.7 : 1, marginTop: 4, transition: 'opacity 0.2s',
-            }}>
+            <button type="submit" disabled={loading} className={cn(SUBMIT_BUTTON_BASE, 'mt-1 px-5', loading ? 'cursor-wait opacity-70' : 'cursor-pointer')}>
               {loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
               {!loading && <ArrowRight size={16} />}
             </button>
           </form>
 
-          <p style={{ textAlign: 'center', fontSize: 13, color: COLORS.gray, marginTop: 24 }}>
+          <p className="mt-6 text-center text-[13px] text-muted-foreground">
             {mode === 'signin' ? "Don't have an account?" : 'Already have an account?'}
             {' '}
-            <button onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(''); }} style={{ fontSize: 13, fontWeight: 700, color: COLORS.accent, background: 'none', border: 'none', cursor: 'pointer', fontFamily: FF, padding: 0 }}>
+            <button onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(''); }} className={MODE_TOGGLE_BUTTON}>
               {mode === 'signin' ? 'Sign up' : 'Sign in'}
-              <ChevronRight size={13} style={{ verticalAlign: 'middle', marginLeft: 2 }} />
+              <ChevronRight size={13} className="ml-0.5 align-middle" />
             </button>
           </p>
 

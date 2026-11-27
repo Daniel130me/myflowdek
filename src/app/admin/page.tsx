@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Users, Building2, Activity, Heart, AlertTriangle, HardDrive, TrendingUp, Shield } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { FONT_FAMILY as FF, COLORS } from '@/features/flowdeck/model';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/shared/utils/format';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 
 /**
  * Internal Flowdeck Admin Dashboard.
@@ -53,6 +54,16 @@ interface SystemHealth {
   status: string; database: string; dbLatencyMs: number; migrations: number; timestamp: string;
 }
 
+/* Health values are healthy/unhealthy flags — the two colors map to the
+   green/red category tokens. */
+const OK_TEXT = 'text-green';
+const BAD_TEXT = 'text-red';
+
+/** Shared card + row chrome for the three tables below. */
+const CARD_CLASSES = 'rounded-xl border border-border bg-card p-5';
+const ROW_CLASSES = 'flex items-center gap-2.5 border-b border-line-soft';
+const PILL_CLASSES = 'rounded-md px-2 py-0.5 text-[11px] font-semibold';
+
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -93,7 +104,7 @@ export default function AdminDashboardPage() {
 
   if (loading) {
     return (
-      <div style={{ padding: 40 }}>
+      <div className="p-10">
         <TableSkeleton />
       </div>
     );
@@ -101,12 +112,12 @@ export default function AdminDashboardPage() {
 
   if (error) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100dvh', fontFamily: FF }}>
-        <div style={{ textAlign: 'center' }}>
-          <Shield size={48} color="#DC2626" style={{ marginBottom: 16 }} />
-          <h2 style={{ fontSize: 20, fontWeight: 700, color: '#1F2124', marginBottom: 8 }}>Access Denied</h2>
-          <p style={{ fontSize: 14, color: '#9CA3AF', marginBottom: 20 }}>{error}</p>
-          <button onClick={() => router.push('/projects')} style={{ padding: '10px 20px', borderRadius: 10, border: 'none', background: COLORS.accent, color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: FF }}>
+      <div className="flex h-dvh items-center justify-center">
+        <div className="text-center">
+          <Shield size={48} className="mb-4 text-red" />
+          <h2 className="mb-2 text-xl font-bold text-foreground">Access Denied</h2>
+          <p className="mb-5 text-sm text-ink-faint">{error}</p>
+          <button onClick={() => router.push('/projects')} className="cursor-pointer rounded-btn border-0 bg-primary px-5 py-2.5 text-sm font-semibold text-white">
             Go to app
           </button>
         </div>
@@ -115,21 +126,21 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div style={{ minHeight: '100dvh', background: '#F7F7F7', fontFamily: FF, color: '#1F2124', padding: '32px' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+    <div className="min-h-dvh bg-background p-8 text-foreground">
+      <div className="mx-auto max-w-[1200px]">
         {/* Header */}
-        <div style={{ marginBottom: 32 }}>
-          <h1 style={{ fontSize: 28, fontWeight: 800, marginBottom: 4 }}>Flowdeck Admin</h1>
-          <p style={{ fontSize: 14, color: '#9CA3AF' }}>Internal platform dashboard — SUPER_ADMIN only</p>
+        <div className="mb-8">
+          <h1 className="mb-1 text-[28px] font-extrabold">Flowdeck Admin</h1>
+          <p className="text-sm text-ink-faint">Internal platform dashboard — SUPER_ADMIN only</p>
         </div>
 
         {/* Overview cards */}
         {overview && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16, marginBottom: 32 }}>
+          <div className="mb-8 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
             <StatCard icon={Users} label="Total Users" value={overview.users.total} subtext={`${overview.users.active} active, ${overview.users.disabled} disabled`} color="#0891B2" />
             <StatCard icon={TrendingUp} label="New (7 days)" value={overview.users.newRegistrations7d} subtext={`${overview.users.onboarded} onboarded, ${overview.users.verified} verified`} color="#16A34A" />
             <StatCard icon={Building2} label="Workspaces" value={overview.workspaces} subtext={`${overview.projects} projects`} color="#7C3AED" />
-            <StatCard icon={Activity} label="Tasks" value={overview.tasks} subtext={`${overview.comments} comments, ${overview.files} files`} color={COLORS.accent} />
+            <StatCard icon={Activity} label="Tasks" value={overview.tasks} subtext={`${overview.comments} comments, ${overview.files} files`} color="#C2410C" />
             <StatCard icon={HardDrive} label="Storage" value={`${overview.storage.mbUsed} MB`} subtext={`${overview.files} files`} color="#D97706" />
             <StatCard icon={AlertTriangle} label="Failed Logins (24h)" value={overview.security.failedLogins24h} subtext="Security monitor" color="#DC2626" />
           </div>
@@ -137,12 +148,12 @@ export default function AdminDashboardPage() {
 
         {/* System health */}
         {health && (
-          <div style={{ background: '#fff', borderRadius: 12, padding: 20, marginBottom: 32, border: '1px solid #E5E7EB' }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Heart size={18} color={health.status === 'healthy' ? '#16A34A' : '#DC2626'} />
+          <div className={cn(CARD_CLASSES, 'mb-8')}>
+            <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+              <Heart size={18} className={health.status === 'healthy' ? OK_TEXT : BAD_TEXT} />
               System Health
             </h2>
-            <div style={{ display: 'flex', gap: 32, flexWrap: 'wrap' }}>
+            <div className="flex flex-wrap gap-8">
               <HealthItem label="Status" value={health.status} color={health.status === 'healthy' ? '#16A34A' : '#DC2626'} />
               <HealthItem label="Database" value={health.database} color={health.database === 'connected' ? '#16A34A' : '#DC2626'} />
               <HealthItem label="DB Latency" value={`${health.dbLatencyMs}ms`} />
@@ -152,25 +163,25 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Tables */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24, marginBottom: 32 }}>
+        <div className="mb-8 grid grid-cols-2 gap-6">
           {/* Users */}
-          <div style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #E5E7EB' }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Recent Users</h2>
-            <div style={{ maxHeight: 360, overflowY: 'auto' }}>
+          <div className={CARD_CLASSES}>
+            <h2 className="mb-4 text-base font-bold">Recent Users</h2>
+            <div className="max-h-[360px] overflow-y-auto">
               {users.map(u => (
-                <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
-                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: COLORS.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 11, fontWeight: 600, flexShrink: 0 }}>
+                <div key={u.id} className={cn(ROW_CLASSES, 'py-2')}>
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-white">
                     {u.email[0]?.toUpperCase()}
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.name ?? u.email}</div>
-                    <div style={{ fontSize: 11, color: '#9CA3AF' }}>{u.email}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-semibold">{u.name ?? u.email}</div>
+                    <div className="text-[11px] text-ink-faint">{u.email}</div>
                   </div>
-                  <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 6, background: u.status === 'ACTIVE' ? '#DCFCE7' : '#FEE2E2', color: u.status === 'ACTIVE' ? '#16A34A' : '#DC2626' }}>
+                  <span className={cn(PILL_CLASSES, u.status === 'ACTIVE' ? 'bg-green-soft text-green' : 'bg-red-soft text-red')}>
                     {u.status}
                   </span>
                   {u.platformRole === 'SUPER_ADMIN' && (
-                    <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 6px', borderRadius: 4, background: '#FEF3C7', color: '#D97706' }}>ADMIN</span>
+                    <span className="rounded bg-amber-soft px-1.5 py-0.5 text-[10px] font-semibold text-amber">ADMIN</span>
                   )}
                 </div>
               ))}
@@ -178,15 +189,15 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Workspaces */}
-          <div style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #E5E7EB' }}>
-            <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Workspaces</h2>
-            <div style={{ maxHeight: 360, overflowY: 'auto' }}>
+          <div className={CARD_CLASSES}>
+            <h2 className="mb-4 text-base font-bold">Workspaces</h2>
+            <div className="max-h-[360px] overflow-y-auto">
               {workspaces.map(w => (
-                <div key={w.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid #F3F4F6' }}>
-                  <Building2 size={16} color="#9CA3AF" />
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{w.name}</div>
-                    <div style={{ fontSize: 11, color: '#9CA3AF' }}>{w._count.members} members · {w._count.projects} projects</div>
+                <div key={w.id} className={cn(ROW_CLASSES, 'py-2')}>
+                  <Building2 size={16} className="text-ink-faint" />
+                  <div className="flex-1">
+                    <div className="text-[13px] font-semibold">{w.name}</div>
+                    <div className="text-[11px] text-ink-faint">{w._count.members} members · {w._count.projects} projects</div>
                   </div>
                 </div>
               ))}
@@ -195,17 +206,17 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Audit log */}
-        <div style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #E5E7EB' }}>
-          <h2 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>Recent Audit Events</h2>
-          <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+        <div className={CARD_CLASSES}>
+          <h2 className="mb-4 text-base font-bold">Recent Audit Events</h2>
+          <div className="max-h-[320px] overflow-y-auto">
             {audit.map(e => (
-              <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderBottom: '1px solid #F3F4F6' }}>
-                <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 6, background: '#F3F4F6', color: '#6B7280', minWidth: 100, textAlign: 'center' }}>
+              <div key={e.id} className={cn(ROW_CLASSES, 'gap-2.5 py-1.5')}>
+                <span className="min-w-[100px] rounded-md bg-muted px-2 py-0.5 text-center text-[11px] font-semibold text-muted-foreground">
                   {e.action}
                 </span>
-                <span style={{ fontSize: 13, color: '#6B7280' }}>{e.user?.email ?? 'system'}</span>
-                {e.ip && <span style={{ fontSize: 11, color: '#9CA3AF' }}>{e.ip}</span>}
-                <span style={{ fontSize: 11, color: '#9CA3AF', marginLeft: 'auto' }}>{formatDateTime(new Date(e.createdAt))}</span>
+                <span className="text-[13px] text-muted-foreground">{e.user?.email ?? 'system'}</span>
+                {e.ip && <span className="text-[11px] text-ink-faint">{e.ip}</span>}
+                <span className="ml-auto text-[11px] text-ink-faint">{formatDateTime(new Date(e.createdAt))}</span>
               </div>
             ))}
           </div>
@@ -217,15 +228,19 @@ export default function AdminDashboardPage() {
 
 function StatCard({ icon: Icon, label, value, subtext, color }: { icon: any; label: string; value: string | number; subtext: string; color: string }) {
   return (
-    <div style={{ background: '#fff', borderRadius: 12, padding: 20, border: '1px solid #E5E7EB' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-        <div style={{ width: 36, height: 36, borderRadius: 10, background: `${color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon size={18} color={color} />
+    <div className="rounded-xl border border-border bg-card p-5">
+      <div className="mb-3 flex items-center gap-2.5">
+        {/* data-driven accent color from the card config (bridge + tint) */}
+        <div
+          style={dataColorStyle(color)}
+          className="flex h-9 w-9 items-center justify-center rounded-btn bg-(--data-color)/10 text-(--data-color)"
+        >
+          <Icon size={18} />
         </div>
-        <span style={{ fontSize: 13, color: '#9CA3AF', fontWeight: 600 }}>{label}</span>
+        <span className="text-[13px] font-semibold text-ink-faint">{label}</span>
       </div>
-      <div style={{ fontSize: 24, fontWeight: 800 }}>{value}</div>
-      <div style={{ fontSize: 11, color: '#9CA3AF', marginTop: 4 }}>{subtext}</div>
+      <div className="text-2xl font-extrabold">{value}</div>
+      <div className="mt-1 text-[11px] text-ink-faint">{subtext}</div>
     </div>
   );
 }
@@ -233,8 +248,13 @@ function StatCard({ icon: Icon, label, value, subtext, color }: { icon: any; lab
 function HealthItem({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <div>
-      <div style={{ fontSize: 11, color: '#9CA3AF', fontWeight: 600, marginBottom: 4 }}>{label}</div>
-      <div style={{ fontSize: 14, fontWeight: 700, color: color ?? '#1F2124' }}>{value}</div>
+      <div className="mb-1 text-[11px] font-semibold text-ink-faint">{label}</div>
+      <div
+        style={color ? dataColorStyle(color) : undefined}
+        className={cn('text-sm font-bold', color ? 'text-(--data-color)' : 'text-foreground')}
+      >
+        {value}
+      </div>
     </div>
   );
 }

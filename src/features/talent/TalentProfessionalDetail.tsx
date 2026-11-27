@@ -8,6 +8,8 @@ import { routes } from '@/shared/navigation/routes';
 import { formatRate, humanizeTalentEnum } from './format';
 import type { PublicProfessionalProfile } from './types';
 import { readApiMessage } from './types';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { cn } from '@/lib/utils';
 import styles from './talent.module.css';
 
 export function TalentProfessionalDetail({ slug }: { slug: string }) {
@@ -31,7 +33,7 @@ export function TalentProfessionalDetail({ slug }: { slug: string }) {
     <main className={styles.surface}>
       <Link className={styles.backLink} href={routes.talentDirectory()}><ArrowLeft size={16} />Back to Talent Network</Link>
       <section className={styles.profileDetailHero}>
-        <div className={styles.detailIdentity}><span className={styles.avatarLarge} style={{ background: profile.avatarColor ?? '#FDE5D4' }}>{profile.displayName.charAt(0).toUpperCase()}</span><div><h1>{profile.displayName}</h1><p>{profile.professionalTitle ?? 'Flowdek professional'}</p><span><MapPin size={14} />{profile.location ?? 'Location not listed'} · {profile.timezone ?? 'Timezone not listed'}</span></div></div>
+        <div className={styles.detailIdentity}><span className={cn(styles.avatarLarge, 'bg-(--data-color)')} style={dataColorStyle(profile.avatarColor ?? '#FDE5D4')}>{profile.displayName.charAt(0).toUpperCase()}</span><div><h1>{profile.displayName}</h1><p>{profile.professionalTitle ?? 'Flowdek professional'}</p><span><MapPin size={14} />{profile.location ?? 'Location not listed'} · {profile.timezone ?? 'Timezone not listed'}</span></div></div>
         <dl className={styles.detailStats}><div><dt>Availability</dt><dd>{humanizeTalentEnum(profile.availability?.status)}</dd></div><div><dt>Rate</dt><dd>{formatRate(profile)}</dd></div><div><dt>Work style</dt><dd>{humanizeTalentEnum(profile.remotePreference)}</dd></div></dl>
       </section>
       <div className={styles.detailLayout}>

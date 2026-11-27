@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { routes } from '@/shared/navigation/routes';
+import { cn } from '@/lib/utils';
 import styles from './talent.module.css';
 import type {
   EngagementListItemDto,
@@ -166,7 +167,7 @@ export function EngagementsDirectory() {
                 placeholder="Search engagements..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                style={{ width: '100%' }}
+                className="w-full"
               />
             </div>
           </form>
@@ -233,8 +234,7 @@ export function EngagementsDirectory() {
                   <Link
                     key={engagement.id}
                     href={routes.talentEngagement(engagement.id)}
-                    className={styles.engagementCard}
-                    style={{ textDecoration: 'none', color: 'inherit' }}
+                    className={cn(styles.engagementCard, 'no-underline text-inherit')}
                   >
                     <div className={styles.engagementCardHeader}>
                       <div>
