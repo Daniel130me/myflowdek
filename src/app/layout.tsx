@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import React from "react";
+import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 
@@ -27,10 +28,22 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="antialiased bg-background text-foreground" style={{ margin: 0, padding: 0 }} suppressHydrationWarning>
-        <SessionProvider>
-          {children}
-        </SessionProvider>
+      <body className="antialiased bg-background text-foreground" suppressHydrationWarning>
+        {/* Theme lives on <html> as a `dark` class (see globals.css tokens).
+            storageKey matches the legacy localStorage key so existing users'
+            saved preference survives the migration. `suppressHydrationWarning`
+            on <html> is required by next-themes' no-flash script. */}
+        <ThemeProvider
+          attribute="class"
+          storageKey="flowdeck-theme"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <SessionProvider>
+            {children}
+          </SessionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

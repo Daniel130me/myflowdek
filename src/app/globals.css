@@ -4,44 +4,120 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Design tokens — single source of truth for Flowdek styling.
+ *
+ * Every color, radius, and shadow used by app components is declared here as
+ * a CSS custom property and exposed to Tailwind through `@theme inline`, so
+ * components write semantic utilities (bg-card, text-ink-faint,
+ * shadow-card-lg) instead of inline style objects or hard-coded hex values.
+ *
+ * Light values live in `:root`; dark values in `.dark`. The dark palette is
+ * toggled by the `class` attribute on <html> (next-themes), so switching
+ * themes is a class swap + browser repaint — no React re-render, no JS token
+ * objects.
+ *
+ * The values reproduce the palettes that previously lived in
+ * `src/features/flowdeck/model/constants.ts` (COLORS) and
+ * `src/features/flowdeck/hooks/useTheme.tsx` (DARK_COLORS/DARK_LAYOUT) so the
+ * migration is visually faithful.
+ */
 @theme inline {
+  /* --- shadcn-style semantic surfaces -------------------------------- */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* --- Flowdek surface vocabulary ------------------------------------ */
+  --color-paper-warm: var(--paper-warm);
+  --color-line-soft: var(--line-soft);
+  /* Tertiary text tone — between muted-foreground (#6B7280) and placeholder gray. */
+  --color-ink-faint: var(--ink-faint);
+  --color-accent-dark: var(--accent-dark);
+  --color-accent-bright: var(--accent-bright);
+
+  /* --- category palette (status/priority/RAID chips) ------------------ */
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-teal-deep: var(--teal-deep);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-deep: var(--amber-deep);
+  --color-amber-wash: var(--amber-wash);
+  --color-red: var(--red);
+  --color-red-soft: var(--red-soft);
+  --color-red-deep: var(--red-deep);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
+  --color-purple: var(--purple);
+  --color-purple-soft: var(--purple-soft);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+  --color-gray-wash: var(--gray-wash);
+
+  /* --- task status pills (light/dark pairs verified for contrast) ----- */
+  --color-status-backlog-fg: var(--status-backlog-fg);
+  --color-status-backlog-bg: var(--status-backlog-bg);
+  --color-status-progress-fg: var(--status-progress-fg);
+  --color-status-progress-bg: var(--status-progress-bg);
+  --color-status-review-fg: var(--status-review-fg);
+  --color-status-review-bg: var(--status-review-bg);
+  --color-status-done-fg: var(--status-done-fg);
+  --color-status-done-bg: var(--status-done-bg);
+
+  /* --- sidebar chrome -------------------------------------------------- */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-dim: var(--sidebar-dim);
+  --color-sidebar-divider: var(--sidebar-divider);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active-bg: var(--sidebar-active-bg);
+  --color-sidebar-active-dot: var(--sidebar-active-dot);
+
+  /* --- charts ---------------------------------------------------------- */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* --- typography ------------------------------------------------------- */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
+
+  /* --- radii ------------------------------------------------------------ */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* Buttons/icon buttons across the app use a 10px radius. */
+  --radius-btn: 10px;
+
+  /* --- elevations (elevated cards, popovers, overlays) ------------------ */
+  --shadow-card: var(--elevation-card);
+  --shadow-card-lg: var(--elevation-card-lg);
 }
 
 :root {
@@ -69,6 +145,44 @@
   --chart-3: #7C3AED;
   --chart-4: #D97706;
   --chart-5: #16A34A;
+
+  /* Flowdek surface vocabulary */
+  --paper-warm: #F5F5F7;
+  --line-soft: #F3F4F6;
+  --ink-faint: #9CA3AF;
+  --accent-dark: #9A3412;
+  --accent-bright: #FE8029;
+
+  /* Category palette */
+  --teal: #0891B2;
+  --teal-soft: #CFFAFE;
+  --teal-deep: #155E75;
+  --amber: #D97706;
+  --amber-soft: #FEF3C7;
+  --amber-deep: #92400E;
+  --amber-wash: #FEF9EE;
+  --red: #DC2626;
+  --red-soft: #FEE2E2;
+  --red-deep: #B91C1C;
+  --green: #16A34A;
+  --green-soft: #DCFCE7;
+  --purple: #7C3AED;
+  --purple-soft: #EDE9FE;
+  --pink: #DB2777;
+  --pink-soft: #FCE7F3;
+  --gray-wash: #F9FAFB;
+
+  /* Task status pills — text/background pairs are AA-verified at pill size. */
+  --status-backlog-fg: #4B5563;
+  --status-backlog-bg: #F3F4F6;
+  --status-progress-fg: #9A3412;
+  --status-progress-bg: #FFF4EB;
+  --status-review-fg: #6D28D9;
+  --status-review-bg: #EDE9FE;
+  --status-done-fg: #15803D;
+  --status-done-bg: #DCFCE7;
+
+  /* Sidebar chrome */
   --sidebar: #2D2F33;
   --sidebar-foreground: #E5E7EB;
   --sidebar-primary: #C2410C;
@@ -77,40 +191,102 @@
   --sidebar-accent-foreground: #E5E7EB;
   --sidebar-border: rgba(255,255,255,0.08);
   --sidebar-ring: #C2410C;
+  --sidebar-muted: #9CA3AF;
+  --sidebar-dim: #6B7280;
+  --sidebar-divider: rgba(255,255,255,0.08);
+  --sidebar-hover: rgba(255,255,255,0.06);
+  --sidebar-active-bg: rgba(254,128,41,0.15);
+  --sidebar-active-dot: #FE8029;
+
+  /* Elevations */
+  --elevation-card: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02);
+  --elevation-card-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
 }
 
 .dark {
-  --background: #1a1b1e;
-  --foreground: #E5E7EB;
-  --card: #2D2F33;
-  --card-foreground: #E5E7EB;
-  --popover: #2D2F33;
-  --popover-foreground: #E5E7EB;
-  --primary: #C2410C;
+  /* Dark values reproduce the DARK_COLORS / DARK_LAYOUT palettes the app
+     rendered before the token migration. */
+  --background: #111318;
+  --foreground: #F3F4F6;
+  --card: #1C1E24;
+  --card-foreground: #F3F4F6;
+  --popover: #1C1E24;
+  --popover-foreground: #F3F4F6;
+  --primary: #FE8029;
   --primary-foreground: #FFFFFF;
   --secondary: #3A3C41;
-  --secondary-foreground: #E5E7EB;
-  --muted: #3A3C41;
+  --secondary-foreground: #F3F4F6;
+  --muted: #1C1E24;
   --muted-foreground: #9CA3AF;
-  --accent: #3A3C41;
-  --accent-foreground: #E5E7EB;
+  --accent: #2A1A0A;
+  --accent-foreground: #F3F4F6;
   --destructive: #EF4444;
-  --border: rgba(255,255,255,0.1);
-  --input: rgba(255,255,255,0.1);
-  --ring: #C2410C;
+  --border: #2D2F33;
+  --input: #2D2F33;
+  --ring: #FE8029;
   --chart-1: #C2410C;
   --chart-2: #0891B2;
   --chart-3: #7C3AED;
   --chart-4: #D97706;
   --chart-5: #16A34A;
-  --sidebar: #1a1b1e;
-  --sidebar-foreground: #E5E7EB;
-  --sidebar-primary: #C2410C;
+
+  --paper-warm: #15171D;
+  --line-soft: #232529;
+  --ink-faint: #6B7280;
+  --accent-dark: #E67422;
+  --accent-bright: #FE8029;
+
+  --teal: #0891B2;
+  --teal-soft: #0C2D33;
+  /* "Deep" accent text flips to a light tone in dark mode: the light-mode
+     dark browns/blues are near-invisible on dark chips and failed AA (caught
+     by the both-themes contrast gate — the old JS gate only checked light). */
+  --teal-deep: #67E8F9;
+  --amber: #D97706;
+  --amber-soft: #2A1A06;
+  --amber-deep: #FCD34D;
+  --amber-wash: #1F1408;
+  --red: #DC2626;
+  --red-soft: #2A0D0D;
+  --red-deep: #F87171;
+  --green: #16A34A;
+  --green-soft: #0D2818;
+  --purple: #7C3AED;
+  --purple-soft: #1A0D24;
+  --pink: #DB2777;
+  --pink-soft: #2A0D1A;
+  --gray-wash: #16181D;
+
+  /* Dark status pill pairs from DARK_STATUS_META. backlog-fg was lifted from
+     #6B7280 to #9CA3AF: the original dark pair measured ~3.1:1 on its chip
+     background — below AA, and never caught because the old contrast gate
+     only checked light values (audit H-26). */
+  --status-backlog-fg: #9CA3AF;
+  --status-backlog-bg: #1A1C20;
+  --status-progress-fg: #FE8029;
+  --status-progress-bg: #1C1008;
+  --status-review-fg: #A78BFA;
+  --status-review-bg: #1A0D24;
+  --status-done-fg: #16A34A;
+  --status-done-bg: #0D2818;
+
+  --sidebar: #111318;
+  --sidebar-foreground: #F3F4F6;
+  --sidebar-primary: #FE8029;
   --sidebar-primary-foreground: #FFFFFF;
   --sidebar-accent: #3A3C41;
-  --sidebar-accent-foreground: #E5E7EB;
-  --sidebar-border: rgba(255,255,255,0.08);
-  --sidebar-ring: #C2410C;
+  --sidebar-accent-foreground: #F3F4F6;
+  --sidebar-border: rgba(255,255,255,0.06);
+  --sidebar-ring: #FE8029;
+  --sidebar-muted: #9CA3AF;
+  --sidebar-dim: #6B7280;
+  --sidebar-divider: rgba(255,255,255,0.06);
+  --sidebar-hover: rgba(255,255,255,0.04);
+  --sidebar-active-bg: rgba(254,128,41,0.15);
+  --sidebar-active-dot: #FE8029;
+
+  --elevation-card: 0 1px 3px rgba(0,0,0,0.2), 0 1px 2px rgba(0,0,0,0.12);
+  --elevation-card-lg: 0 10px 15px -3px rgba(0,0,0,0.35), 0 4px 6px -4px rgba(0,0,0,0.2);
 }
 
 * {
@@ -123,8 +299,6 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: #F7F7F7;
-  color: #1F2124;
   /* Standalone routes scroll at the document level. The authenticated
      product shell keeps its intentional internal scroll container.
      Horizontal overflow is intentionally NOT clipped here: a body-level
@@ -156,145 +330,6 @@ body {
   scrollbar-color: #D1D5DB transparent;
 }
 
-.platformDropdown {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-
-.platformDropdownCompact {
-  width: auto;
-  min-width: 125px;
-}
-
-.platformDropdownTrigger {
-  display: flex;
-  width: 100%;
-  min-height: 42px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 11px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--background);
-  color: var(--foreground);
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.platformDropdownTrigger:hover,
-.platformDropdownTrigger[aria-expanded='true'] {
-  border-color: var(--primary);
-  background: var(--card);
-}
-
-.platformDropdownTrigger:focus-visible,
-.platformDropdownOption:focus-visible,
-.platformDropdownSearch:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.platformDropdownPlaceholder,
-.platformDropdownSearch::placeholder {
-  color: var(--muted-foreground);
-}
-
-.platformDropdownChevron {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: var(--muted-foreground);
-  transition: transform 160ms ease;
-}
-
-.platformDropdownTrigger[aria-expanded='true'] .platformDropdownChevron {
-  transform: rotate(180deg);
-}
-
-.platformDropdownMenu {
-  position: absolute;
-  z-index: 100;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  min-width: 100%;
-  max-height: 280px;
-  overflow-y: auto;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: 0 12px 28px rgba(31, 33, 36, 0.16);
-}
-
-.platformDropdownSearch {
-  display: block;
-  width: 100%;
-  margin-bottom: 5px;
-  padding: 8px 9px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--background);
-  color: var(--foreground);
-  font: inherit;
-  font-size: 12px;
-}
-
-.platformDropdownOptions {
-  display: grid;
-  gap: 2px;
-}
-
-.platformDropdownOption {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.platformDropdownOption:hover,
-.platformDropdownOptionActive {
-  background: var(--secondary);
-}
-
-.platformDropdownOption:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.platformDropdownOptionLabel,
-.platformDropdownOptionDescription {
-  display: block;
-}
-
-.platformDropdownOptionDescription {
-  margin-top: 2px;
-  color: var(--muted-foreground);
-  font-size: 11px;
-}
-
-.platformDropdownEmpty {
-  display: block;
-  padding: 10px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -305,17 +340,165 @@ body {
 }
 
 /*
- * iOS Safari auto-zooms the viewport whenever a focused form control has a
- * font-size below 16px, which breaks the fixed app shell on phones. The app
- * styles many inputs inline (fontSize: 12.5-14px), so this rule needs
- * !important to win over inline styles. Scoped to phone-width screens only —
- * desktop keeps its compact typography. The 767px cutoff matches the unified
- * mobile breakpoint (Tailwind md = 768px) used across the app.
+ * Complex, stateful shared widgets keep semantic component classes here (the
+ * `@layer components` pattern). Utilities stay the default for one-off
+ * layout; this block is only for multi-state pieces where a class API is
+ * clearer than a long utility list (WorkspaceSelector's dropdown).
+ */
+@layer components {
+  .platformDropdown {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .platformDropdownCompact {
+    width: auto;
+    min-width: 125px;
+  }
+
+  .platformDropdownTrigger {
+    display: flex;
+    width: 100%;
+    min-height: 42px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .platformDropdownTrigger:hover,
+  .platformDropdownTrigger[aria-expanded='true'] {
+    border-color: var(--primary);
+    background: var(--card);
+  }
+
+  .platformDropdownTrigger:focus-visible,
+  .platformDropdownOption:focus-visible,
+  .platformDropdownSearch:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .platformDropdownPlaceholder,
+  .platformDropdownSearch::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  .platformDropdownChevron {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    transition: transform 160ms ease;
+  }
+
+  .platformDropdownTrigger[aria-expanded='true'] .platformDropdownChevron {
+    transform: rotate(180deg);
+  }
+
+  .platformDropdownMenu {
+    position: absolute;
+    z-index: 100;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    min-width: 100%;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 12px 28px rgba(31, 33, 36, 0.16);
+  }
+
+  .platformDropdownSearch {
+    display: block;
+    width: 100%;
+    margin-bottom: 5px;
+    padding: 8px 9px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 12px;
+  }
+
+  .platformDropdownOptions {
+    display: grid;
+    gap: 2px;
+  }
+
+  .platformDropdownOption {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .platformDropdownOption:hover,
+  .platformDropdownOptionActive {
+    background: var(--secondary);
+  }
+
+  .platformDropdownOption:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .platformDropdownOptionLabel,
+  .platformDropdownOptionDescription {
+    display: block;
+  }
+
+  .platformDropdownOptionDescription {
+    margin-top: 2px;
+    color: var(--muted-foreground);
+    font-size: 11px;
+  }
+
+  .platformDropdownEmpty {
+    display: block;
+    padding: 10px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+  }
+}
+
+/*
+ * iOS Safari auto-zooms the viewport when a focused form control has a
+ * font-size below 16px, which breaks the fixed app shell on phones. This
+ * unlayered rule intentionally sits outside @layer utilities so it wins over
+ * utility classes (cascade layers lose to unlayered styles) without
+ * !important. Scoped to phone-width screens only — desktop keeps its compact
+ * typography. The 767px cutoff matches the unified mobile breakpoint
+ * (Tailwind md = 768px) used across the app.
  */
 @media (max-width: 767px) {
   input,
   textarea,
   select {
-    font-size: 16px !important;
+    font-size: 16px;
   }
 }
