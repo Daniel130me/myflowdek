@@ -7,7 +7,7 @@
  * div: no role=dialog, no focus trap, no focus restore, no scroll lock, and
  * Escape did nothing while the cheat sheet advertised it. This component
  * wraps Radix Dialog so all of those behaviours arrive in one move, and
- * normalises the four layouts the product actually uses.
+ * normalises the six layouts the product actually uses.
  *
  * Variants:
  *   center        — classic centered dialog (desktop New Task / Share / cheatsheet)
@@ -17,80 +17,36 @@
  *   full          — full-screen takeover (mobile task details)
  *   search        — top-centered palette (global search)
  *
- * The component intentionally accepts raw style objects so existing inner
- * layouts migrate without redesign.
+ * Surfaces use `bg-card` (theme-aware). `className` lets callers extend the
+ * variant classes via `cn`; `style` remains only for genuinely dynamic values
+ * that classes cannot express (e.g. a caller-computed width).
  */
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 export type ModalVariant = 'center' | 'bottom-sheet' | 'left-panel' | 'right-panel' | 'full' | 'search';
 
-const OVERLAY_STYLE: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  background: 'rgba(31,33,36,0.5)',
-  backdropFilter: 'blur(4px)',
-};
+const OVERLAY_CLASSES = 'fixed inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]';
 
-function contentStyle(variant: ModalVariant, zIndex: number, style?: CSSProperties): CSSProperties {
-  const base: CSSProperties = { position: 'fixed', zIndex, outline: 'none' };
-  switch (variant) {
-    case 'center':
-      return {
-        ...base,
-        top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
-        background: '#FFFFFF', borderRadius: 16,
-        width: 'min(440px, 92vw)', maxHeight: '90vh', overflowY: 'auto',
-        boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04)',
-        ...style,
-      };
-    case 'bottom-sheet':
-      return {
-        ...base,
-        left: 0, right: 0, bottom: 0,
-        background: '#FFFFFF', borderRadius: '20px 20px 0 0',
-        maxHeight: '90vh', overflowY: 'auto',
-        padding: '8px 20px 90px',
-        boxShadow: '0 -4px 20px rgba(0,0,0,0.1)',
-        ...style,
-      };
-    case 'left-panel':
-      return {
-        ...base,
-        top: 0, bottom: 0, left: 0,
-        background: '#FFFFFF',
-        boxShadow: '4px 0 40px rgba(0,0,0,0.12)',
-        ...style,
-      };
-    case 'right-panel':
-      return {
-        ...base,
-        top: 0, bottom: 0, right: 0,
-        background: '#FFFFFF', width: 'min(440px, 100vw)',
-        padding: 22, overflowY: 'auto',
-        boxShadow: '0 20px 40px rgba(0,0,0,0.12)',
-        borderTopLeftRadius: 16, borderBottomLeftRadius: 16,
-        ...style,
-      };
-    case 'full':
-      return {
-        ...base,
-        inset: 0,
-        background: '#FFFFFF',
-        overflowY: 'auto',
-        ...style,
-      };
-    case 'search':
-      return {
-        ...base,
-        top: '10vh', left: '50%', transform: 'translateX(-50%)',
-        width: '90%', maxWidth: 560,
-        background: '#FFFFFF', borderRadius: 16,
-        boxShadow: '0 16px 48px rgba(0,0,0,0.2)', overflow: 'hidden',
-        ...style,
-      };
-  }
-}
+const VARIANT_CLASSES: Record<ModalVariant, string> = {
+  center:
+    'fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-card ' +
+    'w-[min(440px,92vw)] max-h-[90vh] overflow-y-auto shadow-card-lg',
+  'bottom-sheet':
+    'fixed bottom-0 left-0 right-0 rounded-t-[20px] bg-card max-h-[90vh] overflow-y-auto ' +
+    'pt-2 px-5 pb-[90px] shadow-[0_-4px_20px_rgba(0,0,0,0.1)]',
+  'left-panel':
+    'fixed top-0 bottom-0 left-0 bg-card shadow-[4px_0_40px_rgba(0,0,0,0.12)]',
+  'right-panel':
+    'fixed top-0 bottom-0 right-0 w-[min(440px,100vw)] rounded-l-2xl bg-card overflow-y-auto ' +
+    'p-[22px] shadow-[0_20px_40px_rgba(0,0,0,0.12)]',
+  full:
+    'fixed inset-0 bg-card overflow-y-auto',
+  search:
+    'fixed top-[10vh] left-1/2 -translate-x-1/2 w-[90%] max-w-[560px] rounded-2xl bg-card ' +
+    'shadow-[0_16px_48px_rgba(0,0,0,0.2)] overflow-hidden',
+};
 
 export interface ModalProps {
   open: boolean;
@@ -105,11 +61,14 @@ export interface ModalProps {
   labelId?: string;
   variant?: ModalVariant;
   zIndex?: number;
+  /** Extra classes for the dialog surface (merged after the variant classes). */
+  className?: string;
+  /** Genuinely dynamic values only (e.g. computed width). Prefer className. */
   style?: CSSProperties;
   children: ReactNode;
 }
 
-export function Modal({ open, onClose, label, labelId, variant = 'center', zIndex = 50, style, children }: ModalProps) {
+export function Modal({ open, onClose, label, labelId, variant = 'center', zIndex = 50, className, style, children }: ModalProps) {
   /* ---------- Focus restore ----------
    * Radix puts focus back on the trigger when `open` flips false while the
    * dialog stays mounted. Most callers here unmount the whole modal on close
@@ -161,7 +120,8 @@ export function Modal({ open, onClose, label, labelId, variant = 'center', zInde
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay style={{ ...OVERLAY_STYLE, zIndex }} />
+        {/* zIndex is a runtime prop; it stays a style value. */}
+        <Dialog.Overlay className={OVERLAY_CLASSES} style={{ zIndex }} />
         <Dialog.Content
           ref={contentRef}
           aria-labelledby={labelId}
@@ -169,10 +129,11 @@ export function Modal({ open, onClose, label, labelId, variant = 'center', zInde
           // Radix dev-warns when a dialog has neither Description nor an
           // explicit none — every caller here labels via title/label.
           aria-describedby={undefined}
-          style={contentStyle(variant, zIndex, style)}
+          className={cn('outline-none', VARIANT_CLASSES[variant], className)}
+          style={{ zIndex, ...style }}
         >
           {/* Screen-reader-only title fallback when the caller has no visible heading. */}
-          {!labelId && <Dialog.Title style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{label}</Dialog.Title>}
+          {!labelId && <Dialog.Title className="sr-only">{label}</Dialog.Title>}
           {children}
         </Dialog.Content>
       </Dialog.Portal>

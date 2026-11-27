@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { teamById, initials, FONT_FAMILY as FF } from '@/features/flowdeck/model';
+import { teamById, initials } from '@/features/flowdeck/model';
+import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { useMemberDirectory } from './MemberDirectory';
 
 /**
@@ -37,6 +38,12 @@ function hashInitials(id: string): string {
  *      before the members API responds)
  *   3. Hash-coloured last resort (deterministic colour + id-derived
  *      initials) so the UI never shows a blank gap.
+ *
+ * The avatar color is user/data-derived (member record or deterministic
+ * hash), so it goes through the CSS-variable bridge: `dataColorStyle` sets
+ * `--data-color` and `bg-(--data-color)` consumes it. The numeric `size` prop
+ * is genuinely dynamic, so those three declarations stay inline; everything
+ * static is utility classes.
  */
 export function Avatar({ id, size = 26 }: { id: string; size?: number }) {
   const { lookup } = useMemberDirectory();
@@ -47,12 +54,8 @@ export function Avatar({ id, size = 26 }: { id: string; size?: number }) {
   return (
     <div
       title={name || id}
-      style={{
-        width: size, height: size, borderRadius: '50%', background: color,
-        color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: size * 0.4, fontWeight: 700, flexShrink: 0, fontFamily: FF,
-        boxShadow: '0 1px 2px rgba(0,0,0,0.08)'
-      }}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ...dataColorStyle(color) }}
+      className="flex shrink-0 items-center justify-center rounded-full bg-(--data-color) font-bold text-white shadow-sm"
     >
       {label}
     </div>

@@ -1,33 +1,20 @@
 'use client';
 
-import { COLORS, FONT_FAMILY as FF } from '@/features/flowdeck/model';
+/**
+ * Shared class strings for recurring form/popover idioms.
+ *
+ * These were previously shared inline-style objects (`React.CSSProperties`);
+ * they are now static Tailwind class strings so Tailwind's scanner can see
+ * and purge them, and so they compose with component-local utilities via
+ * `cn()`.
+ *
+ * `selectClasses` targets native <select>/<input> elements: focus-visible
+ * styling that used to be impossible with inline styles now works.
+ */
 
-export { FF };
+export const selectClasses =
+  'w-full min-h-11 rounded-btn border border-border bg-muted px-3 py-2.5 text-sm ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-export const selectStyle: React.CSSProperties = {
-  width: '100%',
-  border: `1px solid ${COLORS.line}`,
-  borderRadius: 10,
-  padding: '10px 12px',
-  fontSize: 14,
-  background: '#F3F4F6',
-  fontFamily: FF,
-  minHeight: 44,
-  boxSizing: 'border-box',
-};
-
-export const popoverRowStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  width: '100%',
-  textAlign: 'left',
-  padding: '9px 10px',
-  border: 'none',
-  background: 'none',
-  cursor: 'pointer',
-  fontSize: 13,
-  borderRadius: 10,
-  fontFamily: FF,
-  minHeight: 40,
-};
+export const popoverRowClasses =
+  'flex w-full min-h-10 cursor-pointer items-center gap-2 rounded-btn px-2.5 py-[9px] text-left text-[13px]';

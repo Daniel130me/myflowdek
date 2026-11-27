@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { COLORS, FONT_FAMILY as FF } from '@/features/flowdeck/model';
 
 /**
  * Form field wrapper (audit H-28).
@@ -14,8 +13,8 @@ import { COLORS, FONT_FAMILY as FF } from '@/features/flowdeck/model';
  */
 export function Field({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
-    <label style={{ display: 'block', marginBottom: 16 }}>
-      <span style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: COLORS.gray, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.8, fontFamily: FF }}>{label}</span>
+    <label className="mb-4 block">
+      <span className="mb-1.5 block text-xs font-bold tracking-[0.8px] text-muted-foreground uppercase">{label}</span>
       {children}
     </label>
   );

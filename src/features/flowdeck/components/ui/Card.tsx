@@ -1,12 +1,20 @@
 'use client';
 
 import React from 'react';
-import { COLORS } from '@/features/flowdeck/model';
+import { cn } from '@/lib/utils';
 
-export function Card({ title, children, style }: { title?: string; children: React.ReactNode; style?: React.CSSProperties }) {
+/**
+ * Base surface card. Static styling lives entirely in Tailwind utilities
+ * backed by the globals.css tokens (bg-card, border-border, shadow-card).
+ *
+ * `className` lets callers extend or adjust the surface without inline
+ * styles; `cn` resolves conflicts (e.g. a caller passing `bg-card` override)
+ * deterministically.
+ */
+export function Card({ title, children, className }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
-    <div style={{ background: COLORS.card, border: `1px solid ${COLORS.line}`, borderRadius: 14, padding: 18, boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)', ...style }}>
-      {title && <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 14, fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>{title}</div>}
+    <div className={cn('rounded-2xl border border-border bg-card p-[18px] shadow-card', className)}>
+      {title && <div className="mb-3.5 text-sm font-bold">{title}</div>}
       {children}
     </div>
   );

@@ -1,21 +1,26 @@
 'use client';
 
 import React from 'react';
-import { COLORS, FONT_FAMILY as FF } from '@/features/flowdeck/model';
 import { useViewport } from '../../hooks/useViewport';
+import { cn } from '@/lib/utils';
 
-export function SectionHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
+/**
+ * Page-level heading row. `right` slot renders on its own line on mobile.
+ * `className` is merged onto the root row via `cn` (caller classes last).
+ */
+export function SectionHeader({ title, subtitle, right, className }: { title: string; subtitle?: string; right?: React.ReactNode; className?: string }) {
   const { isMobile } = useViewport();
   return (
-    <div style={{
-      display: 'flex', alignItems: isMobile ? 'flex-start' : 'flex-end', justifyContent: 'space-between',
-      marginBottom: isMobile ? 14 : 18, flexWrap: 'wrap', gap: 12,
-    }}>
-      <div style={{ minWidth: 0, flex: isMobile ? '0 0 100%' : '1 1 0%' }}>
-        <h1 style={{ fontFamily: FF, fontSize: isMobile ? 18 : 21, margin: 0, letterSpacing: -0.3 }}>{title}</h1>
-        {subtitle && <div style={{ color: COLORS.gray, fontSize: isMobile ? 12 : 13, marginTop: 2, fontFamily: FF, lineHeight: 1.4 }}>{subtitle}</div>}
+    <div className={cn('flex flex-wrap gap-3', isMobile ? 'mb-3.5 items-start' : 'mb-4.5 items-end', className)}>
+      <div className={cn('min-w-0', isMobile ? 'flex-none basis-full' : 'flex-[1_1_0%]')}>
+        <h1 className={cn('m-0 tracking-[-0.3px]', isMobile ? 'text-lg' : 'text-[21px]')}>{title}</h1>
+        {subtitle && <div className={cn('mt-0.5 leading-snug text-muted-foreground', isMobile ? 'text-xs' : 'text-[13px]')}>{subtitle}</div>}
       </div>
-      {right && <div style={{ flex: isMobile ? '0 0 100%' : '1 1 auto', minWidth: 0, display: 'flex', justifyContent: isMobile ? 'flex-start' : 'flex-end' }}>{right}</div>}
+      {right && (
+        <div className={cn('flex min-w-0', isMobile ? 'flex-none basis-full justify-start' : 'flex-1 justify-end')}>
+          {right}
+        </div>
+      )}
     </div>
   );
 }

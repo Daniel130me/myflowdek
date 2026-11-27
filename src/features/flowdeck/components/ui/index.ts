@@ -7,7 +7,7 @@ export { SectionHeader } from './SectionHeader';
 export { StatCard } from './StatCard';
 export { ToolbarBtn } from './ToolbarBtn';
 export { FileThumbnail, FileThumbnailGrid } from './FileThumbnail';
-export { selectStyle, popoverRowStyle, FF } from './styles';
+export { selectClasses, popoverRowClasses } from './styles';
 export { SubtasksSection } from './SubtasksSection';
 export { TaskCheckbox } from './TaskCheckbox';
 export { TagPill, TagPills } from './TagPill';
