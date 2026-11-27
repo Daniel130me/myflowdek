@@ -33,9 +33,10 @@ test('migrateState recovers safely from invalid non-object input', () => {
   assert.ok(migratedString.projects);
 });
 
-test('migrateState preserves all project-level collections and activeView', () => {
+test('migrateState preserves all project-level collections and drops legacy activeView', () => {
   const sample = {
     version: 2,
+    // Legacy key written by older versions — must be stripped, not surfaced.
     activeView: 'board',
     customColsByProject: { p1: [{ key: 'c1', label: 'Col 1', type: 'text' }] },
     tagsByProject: { p1: [{ id: 'tg1', name: 'Tag 1', color: '#FE8029' }] },
@@ -48,7 +49,7 @@ test('migrateState preserves all project-level collections and activeView', () =
   };
 
   const migrated = migrateState(sample);
-  assert.strictEqual(migrated.activeView, 'board');
+  assert.strictEqual('activeView' in migrated, false, 'legacy activeView must be stripped — the URL is the source of truth');
   assert.strictEqual(migrated.customColsByProject?.p1[0].label, 'Col 1');
   assert.strictEqual(migrated.tagsByProject?.p1[0].name, 'Tag 1');
   assert.strictEqual(migrated.commentsByProject?.p1[0].text, 'Hello');

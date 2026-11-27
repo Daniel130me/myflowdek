@@ -1,17 +1,14 @@
 'use client';
 
 import React from 'react';
-import { useParams } from 'next/navigation';
 import { CommandPalette } from '@/features/flowdeck/components/ui';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
-import { routes, getRouteForView } from '@/shared/navigation/routes';
+import { routes } from '@/shared/navigation/routes';
 import { useRouter } from 'next/navigation';
 
 export default function InterceptedCommandPalettePage() {
   const router = useRouter();
-  const params = useParams();
-  const projectId = typeof params.projectId === 'string' ? params.projectId : '';
   const state = useFlowDeck();
   const close = useCloseOverlay();
 
@@ -21,9 +18,8 @@ export default function InterceptedCommandPalettePage() {
       onOpenChange={open => {
         if (!open) close();
       }}
-      activeView={state.activeView}
-      onNavigate={view => {
-        router.replace(getRouteForView(view, projectId || undefined));
+      onNavigate={href => {
+        router.replace(href);
       }}
       projects={state.projects}
       onOpenProject={id => {

@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { migrateState } from '../../data/local-storage/storageAdapter';
-import { routes, getRouteForView, replaceProjectInPath } from '../../shared/navigation/routes';
+import { routes, replaceProjectInPath } from '../../shared/navigation/routes';
+import { NAV, isNavItemActive } from './components/layout/navItems';
 
 // 1. Legacy task migration enforces collection projectId
 test('Legacy task migration enforces collection projectId', () => {
@@ -16,9 +17,10 @@ test('Legacy task migration enforces collection projectId', () => {
   assert.strictEqual(migrated.tasksByProject?.p2[0].projectId, 'p2');
 });
 
-// 2. Command navigation logic
-test('getRouteForView for dashboard without project does not guess p1', () => {
-  assert.strictEqual(getRouteForView('dashboard'), '/projects');
+// 2. Navigation logic — view-id mapping is gone; nav items carry typed hrefs
+test('dashboard nav item without a project falls back to /projects', () => {
+  const dashboard = NAV.find(n => n.id === 'dashboard')!;
+  assert.strictEqual(dashboard.href(undefined), '/projects');
 });
 
 test('routes.task generates correct path with pId and taskId', () => {
@@ -124,10 +126,14 @@ test('New task navigation without project ID defaults to projects page', () => {
 });
 
 // 4. Verification of routes for views with project IDs
-test('getRouteForView with project ID generates project-scoped routes', () => {
-  assert.strictEqual(getRouteForView('board', 'p1'), '/projects/p1/board');
-  assert.strictEqual(getRouteForView('tasks', 'p1'), '/projects/p1/tasks');
-  assert.strictEqual(getRouteForView('sheet', 'p1'), '/projects/p1/sheet');
+test('project-scoped nav items generate project routes from the typed hrefs', () => {
+  const byId = (id: string) => NAV.find(n => n.id === id)!;
+  assert.strictEqual(byId('board').href('p1'), '/projects/p1/board');
+  assert.strictEqual(byId('tasks').href('p1'), '/projects/p1/tasks');
+  assert.strictEqual(byId('sheet').href('p1'), '/projects/p1/sheet');
+  // Active-state derivation from the pathname (replaces view-id equality).
+  assert.strictEqual(isNavItemActive(byId('board'), '/projects/p1/board/t9', 'p1'), true);
+  assert.strictEqual(isNavItemActive(byId('board'), '/projects/p1/tasks', 'p1'), false);
 });
 
 test('timeline refresh waits for project-store hydration and fetches its tasks', () => {
@@ -167,7 +173,8 @@ test('comments can persist project file references and expose accessible control
   assert.ok(service.includes("throw new AuthError('One or more attached files are not available in this project'"));
   assert.ok(commentsUi.includes('aria-label="Attach project files"'));
   assert.ok(commentsUi.includes('aria-label="Send comment"'));
-  assert.ok(commentsUi.includes('width: 44, height: 44'));
+  /* 44px touch targets — converted from inline style to utility classes. */
+  assert.ok(commentsUi.includes('h-11 w-11'), 'attach/send controls must keep their 44px touch targets');
   assert.ok(commentsUi.includes('<MarkdownToolbar'));
   assert.ok(commentsUi.includes('mentionedUserIds'));
 });

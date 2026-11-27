@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import ProjectsPortfolioPage from '../projects/page';
 import { CommandPalette } from '@/features/flowdeck/components/ui';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { routes, getRouteForView } from '@/shared/navigation/routes';
+import { routes } from '@/shared/navigation/routes';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 
 export default function CommandRoutePage() {
@@ -24,9 +24,8 @@ export default function CommandRoutePage() {
         onOpenChange={open => {
           if (!open) close();
         }}
-        activeView={state.activeView}
-        onNavigate={view => {
-          router.replace(getRouteForView(view));
+        onNavigate={href => {
+          router.replace(href);
         }}
         projects={state.projects}
         onOpenProject={id => {

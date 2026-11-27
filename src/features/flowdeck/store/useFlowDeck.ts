@@ -8,7 +8,6 @@ import {
   INITIAL_PROJECTS, initialTasks, initialFiles, initialRaid,
   INITIAL_TAGS, initialComments, initialTimeLogs, CURRENT_USER_ID,
   PROJECT_TEMPLATES,
-  FONT_FAMILY as FF,
   applyReorderAnchor,
   type Task, type Project, type FileItem, type RaidItem, type CustomColumn, type TaskStatus, type TaskPriority,
   type Tag, type Comment, type ActivityEntry, type TimeLog, type SearchFilters, type Section, type Reaction, type Goal, type KeyResult, type SavedFilter, EMPTY_FILTERS,
@@ -114,7 +113,6 @@ export interface FlowDeckState {
   /* UI state */
   currentProjectId: string | null;
   setCurrentProjectId: React.Dispatch<React.SetStateAction<string | null>>;
-  activeView: string;
   selectedIds: Set<string>;
   searchQuery: string;
   showNewTask: boolean;
@@ -123,7 +121,6 @@ export interface FlowDeckState {
   moreMenuOpen: boolean;
   durationUnit: string;
   setViewingFileId: React.Dispatch<React.SetStateAction<string | null>>;
-  setActiveView: React.Dispatch<React.SetStateAction<string>>;
   setSelectedTaskId: React.Dispatch<React.SetStateAction<string | null>>;
   setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
   setShowNewTask: React.Dispatch<React.SetStateAction<boolean>>;
@@ -359,7 +356,6 @@ export function useFlowDeckStore(): FlowDeckState {
     persistedRef.current = persisted;
     if (persisted) {
       if (persisted.currentProjectId) setCurrentProjectId(persisted.currentProjectId as string | null);
-      if (persisted.activeView) setActiveView(persisted.activeView as string);
     }
     setHydrated(true);
   }, []);
@@ -444,7 +440,6 @@ export function useFlowDeckStore(): FlowDeckState {
   }, []);
 
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
-  const [activeView, setActiveView] = useState('projects');
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
@@ -540,13 +535,12 @@ export function useFlowDeckStore(): FlowDeckState {
         // for UI settings that don't need to survive across devices.
         const state = {
           currentProjectId,
-          activeView,
         };
         savePersistedState(state);
       } catch { /* storage full or private mode */ }
     }, SAVE_DEBOUNCE);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [hydrated, currentProjectId, activeView]);
+  }, [hydrated, currentProjectId]);
 
   const project = currentProjectId ? projects[currentProjectId] : null;
   const tasks = currentProjectId ? (tasksByProject[currentProjectId] || []) : [];
@@ -580,7 +574,6 @@ export function useFlowDeckStore(): FlowDeckState {
 
   const openProject = useCallback((id: string) => {
     setCurrentProjectId(id);
-    setActiveView('dashboard');
     setProjectMenuOpen(false);
     setSelectedTaskId(null);
     setSelectedIds(new Set());
@@ -660,7 +653,6 @@ export function useFlowDeckStore(): FlowDeckState {
   }, []);
 
   const goToPortfolio = useCallback(() => {
-    setActiveView('projects');
     setProjectMenuOpen(false);
     setSidebarOpen(false);
   }, []);
@@ -717,7 +709,7 @@ export function useFlowDeckStore(): FlowDeckState {
     setActivityByProject(prev => { const n = { ...prev }; delete n[id]; return n; });
     setTimeLogsByProject(prev => { const n = { ...prev }; delete n[id]; return n; });
     setSectionsByProject(prev => { const n = { ...prev }; delete n[id]; return n; });
-    if (currentProjectId === id) { setCurrentProjectId(null); setActiveView('projects'); }
+    if (currentProjectId === id) { setCurrentProjectId(null); }
     toast.success('Project deleted', { description: projName });
   }, [projects, currentProjectId]);
 
@@ -2865,9 +2857,6 @@ export function useFlowDeckStore(): FlowDeckState {
     });
   }, [tasksByProject, commit]);
 
-  /* Close menus on view change */
-  useEffect(() => { setMoreMenuOpen(false); }, [activeView]);
-
   /* ====== Batch 7: Project Management Actions ====== */
 
   const updateProject = useCallback((projectId: string, patch: Partial<Project>) => {
@@ -3136,7 +3125,7 @@ export function useFlowDeckStore(): FlowDeckState {
     setCurrentUserName,
     membersById,
     registerMembers,
-    currentProjectId, activeView, selectedIds, searchQuery,
+    currentProjectId, selectedIds, searchQuery,
     showNewTask, projectMenuOpen, sidebarOpen, moreMenuOpen,
     durationUnit, clipboard,
      setViewingFileId,
@@ -3185,7 +3174,7 @@ export function useFlowDeckStore(): FlowDeckState {
       window.location.reload();
     },
     /* Expose setters for layout components */
-    setActiveView, setSelectedTaskId, setSearchQuery,
+    setSelectedTaskId, setSearchQuery,
     setShowNewTask, setShowNewProject, setProjectMenuOpen, setShareOpen,
     setSidebarOpen, setMoreMenuOpen, setSelectedIds, setCurrentProjectId,
   } as FlowDeckState;

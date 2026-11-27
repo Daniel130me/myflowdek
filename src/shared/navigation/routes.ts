@@ -105,90 +105,24 @@ export function replaceProjectInPath(pathname: string, projectId: string): strin
   return `/${parts.join('/')}`;
 }
 
-export function getRouteForView(viewId: string, projectId?: string): string {
-  switch (viewId) {
-    case 'projects':
-      return routes.projects();
-    case 'mytasks':
-    case 'my-tasks':
-      return routes.myTasks();
-    case 'inbox':
-      return routes.inbox();
-    case 'goals':
-      return routes.goals();
-    case 'automations':
-      return routes.automations();
-    case 'forms':
-      return routes.forms();
-    case 'approvals':
-      return routes.approvals();
-    case 'budget':
-    case 'budgets':
-      return routes.budgets();
-    case 'timesheets':
-      return routes.timesheets();
-    case 'ai':
-      return routes.ai();
-    case 'shortcuts':
-      return routes.shortcuts();
-    case 'command':
-      return routes.command();
-    case 'settings':
-      return routes.settings();
-    case 'talent':
-      return routes.talentDirectory();
-    case 'dashboard':
-    case 'overview':
-      return projectId ? routes.projectOverview(projectId) : routes.projects();
-    case 'tasks':
-      return projectId ? routes.projectTasks(projectId) : routes.projects();
-    case 'board':
-      return projectId ? routes.projectBoard(projectId) : routes.projects();
-    case 'timeline':
-      return projectId ? routes.projectTimeline(projectId) : routes.projects();
-    case 'sheet':
-      return projectId ? routes.projectSheet(projectId) : routes.projects();
-    case 'calendar':
-      return projectId ? routes.projectCalendar(projectId) : routes.projects();
-    case 'raid':
-      return projectId ? routes.projectRaid(projectId) : routes.projects();
-    case 'files':
-      return projectId ? routes.projectFiles(projectId) : routes.projects();
-    case 'documents':
-      return projectId ? routes.projectDocuments(projectId) : routes.projects();
-    case 'team':
-      return projectId ? routes.projectTeam(projectId) : routes.projects();
-    case 'reports':
-      return projectId ? routes.projectReports(projectId) : routes.projects();
-    case 'deps':
-    case 'dependencies':
-      return projectId ? routes.projectDependencies(projectId) : routes.projects();
-    default:
-      return routes.projects();
-  }
+
+/**
+ * Whether the pathname is the Sheet section of a project workspace. Used to
+ * scope keyboard shortcuts (Alt+Arrow indent/outdent) to the grid where they
+ * have meaning, replacing the former stringly-typed `activeView === 'sheet'`
+ * check. Sheet paths: /projects/:projectId/sheet
+ */
+export function isProjectSheetPath(pathname: string): boolean {
+  const parts = pathname.split('/').filter(Boolean);
+  return parts[0] === 'projects' && parts.length >= 3 && parts[2] === 'sheet';
 }
 
-export function getViewFromPathname(pathname: string): string {
-  if (pathname.startsWith('/my-tasks')) return 'mytasks';
-  if (pathname.startsWith('/inbox')) return 'inbox';
-  if (pathname.startsWith('/goals')) return 'goals';
-  if (pathname.startsWith('/automations')) return 'automations';
-  if (pathname.startsWith('/forms')) return 'forms';
-  if (pathname.startsWith('/approvals')) return 'approvals';
-  if (pathname.startsWith('/budgets')) return 'budget';
-  if (pathname.startsWith('/timesheets')) return 'timesheets';
-  if (pathname.startsWith('/ai')) return 'ai';
-  if (pathname.startsWith('/settings')) return 'settings';
-  if (pathname.startsWith('/talent')) return 'talent';
-  if (pathname.startsWith('/projects')) {
-    const parts = pathname.split('/').filter(Boolean);
-    if (parts.length === 1) return 'projects'; // /projects
-    if (parts.length >= 3) {
-      const sub = parts[2];
-      if (sub === 'overview') return 'dashboard';
-      if (sub === 'deps') return 'deps';
-      return sub;
-    }
-  }
-  return 'projects';
+/**
+ * The open project id embedded in a project-workspace pathname
+ * (/projects/:id/...), or undefined outside one. Consumers: the command
+ * palette's active-state matching and project-scoped nav hrefs.
+ */
+export function getProjectIdFromPathname(pathname: string): string | undefined {
+  const parts = pathname.split('/').filter(Boolean);
+  return parts[0] === 'projects' && parts[1] ? decodeURIComponent(parts[1]) : undefined;
 }

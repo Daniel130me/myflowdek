@@ -135,7 +135,8 @@ export const PersistedStateSchema = z.object({
   sectionsByProject: z.record(z.string(), z.array(SectionSchema)).optional(),
   statusUpdatesByProject: z.record(z.string(), z.array(z.any())).optional(),
   savedFilters: z.array(z.any()).optional(),
-  activeView: z.string().optional(),
+  /* `activeView` was dropped from persisted state — the URL is the source of
+     truth for the active section. Zod strips the legacy key from old blobs. */
   tasks: z.array(z.any()).optional(),
   files: z.array(z.any()).optional(),
   raidItems: z.array(z.any()).optional(),
@@ -259,9 +260,9 @@ export function migrateState(rawState: unknown): PersistedState {
     version: STORAGE_VERSION,
     // FCP-5: business-data fields are passed through as-is when present in
     // localStorage, but we no longer fall back to the mock fixtures when
-    // they're missing. The store ignores these fields anyway (it only
-    // hydrates `currentProjectId` and `activeView` from localStorage); they
-    // remain in the schema for backward compatibility with older writes.
+    // they're missing. The store hydrates `currentProjectId` only; the
+    // remaining fields stay in the schema for backward compatibility with
+    // older writes.
     projects: (validated.projects ?? {}) as Record<string, Project>,
     tasksByProject: (validated.tasksByProject ?? {}) as Record<string, Task[]>,
     filesByProject: (validated.filesByProject ?? {}) as Record<string, FileItem[]>,
@@ -274,7 +275,6 @@ export function migrateState(rawState: unknown): PersistedState {
     sectionsByProject: validated.sectionsByProject ?? {},
     statusUpdatesByProject: validated.statusUpdatesByProject ?? {},
     savedFilters: validated.savedFilters ?? [],
-    activeView: validated.activeView,
     tasks: (Array.isArray(validated.tasks) ? validated.tasks : Object.values(validated.tasksByProject ?? {}).flat()) as Task[],
     files: (Array.isArray(validated.files) ? validated.files : Object.values(validated.filesByProject ?? {}).flat()) as FileItem[],
     raidItems: (Array.isArray(validated.raidItems) ? validated.raidItems : Object.values(validated.raidByProject ?? {}).flat()) as RaidItem[],
@@ -297,9 +297,9 @@ export function migrateState(rawState: unknown): PersistedState {
 
 export function createDefaultPersistedState(): PersistedState {
   // FCP-5: defaults are empty — the store does NOT seed business data from
-  // localStorage. Only UI preferences (`currentProjectId`, `activeView`)
-  // survive a missing/corrupted localStorage entry; everything else is
-  // fetched from the API.
+  // localStorage. Only the UI preference `currentProjectId` survives a
+  // missing/corrupted localStorage entry; everything else is fetched from
+  // the API.
   return {
     version: STORAGE_VERSION,
     projects: {},
@@ -314,7 +314,6 @@ export function createDefaultPersistedState(): PersistedState {
     sectionsByProject: {},
     statusUpdatesByProject: {},
     savedFilters: [],
-    activeView: undefined,
     tasks: [],
     files: [],
     raidItems: [],
