@@ -21,7 +21,7 @@ test('API mutation proxy covers Talent and task-integrated endpoints', () => {
   assert.ok(proxySource.includes("const MUTATION_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE'])"));
   assert.ok(proxySource.includes("const CRON_PREFIX = '/api/cron'"));
   assert.ok(proxySource.includes('pathname.startsWith(CRON_PREFIX)'));
-});;
+});
 
 test('moderation exposes only implemented profile state transitions', () => {
   assert.equal(moderateProfileSchema.safeParse({ profileId: 'profile-1', action: 'SUSPEND', reason: 'Policy violation' }).success, true);
