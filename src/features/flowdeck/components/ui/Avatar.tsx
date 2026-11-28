@@ -54,7 +54,7 @@ export function Avatar({ id, size = 26 }: { id: string; size?: number }) {
   return (
     <div
       title={name || id}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ...dataColorStyle(color) }}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ...dataColorStyle(color) /* dynamic: prop-driven size + data color */ }}
       className="flex shrink-0 items-center justify-center rounded-full bg-(--data-color) font-bold text-white shadow-sm"
     >
       {label}

@@ -75,7 +75,7 @@ export function FileThumbnail({ name, thumbnailUrl, size = 'md', rounded }: File
       />
       {/* Extension badge */}
       <span
-        style={{ background: tint }} // data-derived tint
+        style={{ background: tint /* dynamic: data-derived tint */ }}
         className="absolute bottom-[3px] right-[3px] rounded px-1 py-px text-[7px] font-bold tracking-[0.3px] text-white uppercase shadow-[0_1px_3px_rgba(0,0,0,0.2)]"
       >{ext}</span>
     </div>

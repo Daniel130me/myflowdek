@@ -23,8 +23,7 @@ export function BottomNav({ project, onOpenMore }: { project: Project | null; on
 
   return (
     <nav
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-      className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-border bg-card shadow-[0_-1px_3px_rgba(0,0,0,0.04)]"
+      className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-border bg-card pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-1px_3px_rgba(0,0,0,0.04)]"
       aria-label="Primary"
     >
       {BOTTOM_NAV.map(item => {

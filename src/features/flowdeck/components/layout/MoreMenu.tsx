@@ -24,7 +24,7 @@ export function MoreMenu({ project, onClose }: { project: Project | null; onClos
       <div onClick={onClose} className="fixed inset-0 z-55 bg-black/50 backdrop-blur-[4px]" />
       <div
         style={{
-          /* Sit flush on top of the bottom nav, which grows by the home-indicator
+          /* dynamic: sits flush on top of the bottom nav, which grows by the home-indicator
              inset via env(safe-area-inset-bottom) — without this the menu overlaps
              the nav on notched phones (audit Table 6.1, shell height row). */
           bottom: `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom, 0px))`,

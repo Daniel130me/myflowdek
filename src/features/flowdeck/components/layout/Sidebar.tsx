@@ -95,7 +95,7 @@ export function Sidebar({ project, projects, onOpenProject, pendingMyTasks = 0, 
           <div className="flex flex-col gap-px px-3">
             {favoriteProjects.map(p => (
               <button key={p.id} onClick={() => onOpenProject(p.id)} className={cn(NAV_ROW, NAV_ROW_IDLE, 'py-2 text-[13px]')}>
-                <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color)" style={{ '--data-color': p.color } as React.CSSProperties} />
+                <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color)" style={{ '--data-color': p.color /* dynamic: data-driven color */ } as React.CSSProperties} />
                 <span className="flex-1 truncate">{p.name}</span>
                 <Star size={13} className="shrink-0 fill-[#FBBF24] text-[#FBBF24]" />
               </button>
@@ -108,7 +108,7 @@ export function Sidebar({ project, projects, onOpenProject, pendingMyTasks = 0, 
 
       {project && (
         <div className="flex items-center gap-2 px-5 pb-2.5 text-[11px] font-semibold tracking-[0.8px] text-sidebar-dim uppercase">
-          <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color)" style={{ '--data-color': project.color } as React.CSSProperties} />
+          <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color)" style={{ '--data-color': project.color /* dynamic: data-driven color */ } as React.CSSProperties} />
           <span className="truncate">{project.name}</span>
         </div>
       )}
@@ -153,7 +153,7 @@ export function Sidebar({ project, projects, onOpenProject, pendingMyTasks = 0, 
             <div className="flex flex-col gap-px px-3 pt-0.5 pb-1.5">
               {archivedProjects.map(p => (
                 <button key={p.id} onClick={() => onOpenProject(p.id)} className={cn(NAV_ROW, 'cursor-pointer py-2 text-[12.5px] text-sidebar-dim opacity-70 hover:bg-sidebar-hover')}>
-                  <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color) opacity-60" style={{ '--data-color': p.color } as React.CSSProperties} />
+                  <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color) opacity-60" style={{ '--data-color': p.color /* dynamic: data-driven color */ } as React.CSSProperties} />
                   <span className="flex-1 truncate line-through">{p.name}</span>
                 </button>
               ))}
@@ -168,7 +168,7 @@ export function Sidebar({ project, projects, onOpenProject, pendingMyTasks = 0, 
             {myUserId ? <Avatar id={myUserId} size={32} /> : (
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-(--data-color) text-xs font-bold text-white"
-                style={{ '--data-color': me?.avatarColor ?? '#C2410C' } as React.CSSProperties}
+                style={{ '--data-color': me?.avatarColor ?? '#C2410C' /* dynamic: data-driven color */ } as React.CSSProperties}
               >
                 {myName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
               </div>

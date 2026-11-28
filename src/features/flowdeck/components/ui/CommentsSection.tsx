@@ -268,7 +268,7 @@ export function CommentsSection({
         {open && (
           <div
             ref={pickerRef}
-            style={{ top: pos.top, left: pos.left }}
+            style={{ top: pos.top, left: pos.left /* dynamic: measured popover position */ }}
             className="fixed z-[9999] flex -translate-y-full gap-0.5 rounded-btn border border-border bg-card px-2 py-1.5 shadow-[0_10px_15px_-3px_rgba(0,0,0,0.08)]"
           >
             {QUICK_REACTIONS.map(emoji => (

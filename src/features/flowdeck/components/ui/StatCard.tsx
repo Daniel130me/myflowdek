@@ -22,7 +22,7 @@ export function StatCard({ label, value, icon: Icon, color, className }: { label
     <div className={cn('rounded-2xl border border-border bg-card shadow-card', isMobile ? 'px-3.5 py-3' : 'px-4 py-[18px]', className)}>
       <div className="flex items-center justify-between">
         <span className={cn('font-semibold text-muted-foreground', isMobile ? 'text-[11px]' : 'text-[12.5px]')}>{label}</span>
-        <Icon size={isMobile ? 14 : 16} style={{ color }} />
+        <Icon size={isMobile ? 14 : 16} style={{ color /* dynamic: prop-driven color */ }} />
       </div>
       <div className={cn('mt-1 font-bold', isMobile ? 'text-[22px]' : 'text-[26px]')}>{value}</div>
     </div>

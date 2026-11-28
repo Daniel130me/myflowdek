@@ -189,7 +189,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
     }
     switch (col.type) {
       case 'text':
-        return <div className="flex items-center gap-1.5" style={{ paddingLeft: (t.level || 0) * 16 }}>
+        return <div className="flex items-center gap-1.5" style={{ paddingLeft: (t.level || 0) * 16 /* dynamic: indent depth */ }}>
           {t.color && <span className="h-1.5 w-1.5 shrink-0 rounded-[2px] bg-(--data-color)" style={dataColorStyle(t.color)} />}
           {t.milestone && <Diamond size={11} className="shrink-0 fill-primary text-primary" />}
           <input className={cn(inputCellClasses, t.bold ? 'font-extrabold' : 'font-normal')} value={t.name} onChange={e => onUpdate(t.id, { name: e.target.value })} />

@@ -74,7 +74,7 @@ export function MobileSidebar({
       variant="left-panel"
       zIndex={60}
       className="flex w-[280px] flex-col bg-sidebar"
-      style={{ paddingBottom: bottomNavHeight }}
+      style={{ paddingBottom: bottomNavHeight /* dynamic: measured nav height */ }}
     >
         <div className="flex items-center justify-between px-4 pt-5 pb-4">
           <div className="flex items-center gap-2.5">
@@ -112,7 +112,7 @@ export function MobileSidebar({
 
         {project && (
           <div className="flex items-center gap-2 px-5 py-2 text-[11px] font-semibold tracking-[0.8px] text-sidebar-dim uppercase">
-            <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color)" style={{ '--data-color': project.color } as React.CSSProperties} />
+            <span className="h-2 w-2 shrink-0 rounded-[3px] bg-(--data-color)" style={{ '--data-color': project.color /* dynamic: data-driven color */ } as React.CSSProperties} />
             <span className="truncate">{project.name}</span>
           </div>
         )}
@@ -149,7 +149,7 @@ export function MobileSidebar({
               {myUserId ? <Avatar id={myUserId} size={32} /> : (
                 <div
                   className="flex h-8 w-8 items-center justify-center rounded-full bg-(--data-color) text-xs font-bold text-white"
-                  style={{ '--data-color': me?.avatarColor ?? '#C2410C' } as React.CSSProperties}
+                  style={{ '--data-color': me?.avatarColor ?? '#C2410C' /* dynamic: data-driven color */ } as React.CSSProperties}
                 >
                   {myName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()}
                 </div>

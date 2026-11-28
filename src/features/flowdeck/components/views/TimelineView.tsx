@@ -554,7 +554,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                     <div className={MOBILE_TRACK}>
                       {/* dynamic value from data */}
                       <div className={MOBILE_FILL_SOFT} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS)}%` }} />
-                      <div className={MOBILE_FILL} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS) * (child.progress / 100)}%` }} />
+                      <div className={MOBILE_FILL} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS) * (child.progress / 100)}%` /* dynamic: computed from dates */ }} />
                     </div>
                   </div>
                 );
@@ -591,7 +591,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
               <div className={MOBILE_TRACK}>
                 {/* dynamic value from data */}
                 <div className={MOBILE_FILL_SOFT} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS)}%` }} />
-                <div className={MOBILE_FILL} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS) * (t.progress / 100)}%` }} />
+                <div className={MOBILE_FILL} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS) * (t.progress / 100)}%` /* dynamic: computed from dates */ }} />
               </div>
             </div>
           );
@@ -627,7 +627,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                   <div className={MOBILE_TRACK}>
                     {/* dynamic value from data */}
                     <div className={MOBILE_FILL_SOFT} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS)}%` }} />
-                    <div className={MOBILE_FILL} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS) * (t.progress / 100)}%` }} />
+                    <div className={MOBILE_FILL} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS) * (t.progress / 100)}%` /* dynamic: computed from dates */ }} />
                   </div>
                 </div>
               );
@@ -663,7 +663,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
               <div className={MOBILE_TRACK}>
                 {/* dynamic value from data */}
                 <div className={MOBILE_FILL_SOFT} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS)}%` }} />
-                <div className={MOBILE_FILL} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS) * (t.progress / 100)}%` }} />
+                <div className={MOBILE_FILL} style={{ left: `${Math.min(barS, 95)}%`, width: `${Math.min(barW, 100 - barS) * (t.progress / 100)}%` /* dynamic: computed from dates */ }} />
               </div>
             </div>
           );

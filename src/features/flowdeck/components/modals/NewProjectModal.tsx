@@ -150,7 +150,7 @@ export function NewProjectModal({
                     <div className="flex gap-[3px]">
                       {tpl.tags.slice(0, 3).map(tag => (
                         // Data-driven colors from the saved template's stored tag color.
-                        <span key={tag.name} style={{ color: tag.color, background: `${tag.color}14` }} className="rounded px-1.5 py-px text-[10px] font-semibold">{tag.name}</span>
+                        <span key={tag.name} style={{ color: tag.color, background: `${tag.color}14` /* dynamic: template tag color */ }} className="rounded px-1.5 py-px text-[10px] font-semibold">{tag.name}</span>
                       ))}
                     </div>
                   </div>

@@ -120,7 +120,7 @@ export function Modal({ open, onClose, label, labelId, variant = 'center', zInde
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <Dialog.Portal>
-        {/* zIndex is a runtime prop; it stays a style value. */}
+        {/* dynamic: zIndex is a runtime prop; it stays a style value. */}
         <Dialog.Overlay className={OVERLAY_CLASSES} style={{ zIndex }} />
         <Dialog.Content
           ref={contentRef}
@@ -130,7 +130,7 @@ export function Modal({ open, onClose, label, labelId, variant = 'center', zInde
           // explicit none — every caller here labels via title/label.
           aria-describedby={undefined}
           className={cn('outline-none', VARIANT_CLASSES[variant], className)}
-          style={{ zIndex, ...style }}
+          style={{ zIndex, ...style /* dynamic: runtime zIndex + forwarded prop */ }}
         >
           {/* Screen-reader-only title fallback when the caller has no visible heading. */}
           {!labelId && <Dialog.Title className="sr-only">{label}</Dialog.Title>}

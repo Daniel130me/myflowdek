@@ -84,7 +84,7 @@ export const TopBar = forwardRef<TopBarHandle, {
 
   return (
     <header
-      style={{ height: topbarHeight }}
+      style={{ height: topbarHeight /* dynamic: prop-driven height */ }}
       className={cn(
         'relative z-50 flex shrink-0 items-center border-b border-border bg-card',
         isMobile ? 'gap-2 px-3' : 'gap-4 px-7',

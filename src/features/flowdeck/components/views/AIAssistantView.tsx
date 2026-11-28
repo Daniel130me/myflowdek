@@ -80,7 +80,7 @@ function SkeletonBar({ pct, idx }: { pct: number; idx: number }) {
     // dynamic width % + staggered animation delay from props
     <div
       className="h-2.5 rounded-[5px] bg-border opacity-60"
-      style={{ width: pct + '%', animation: 'fdShimmer 1.5s ease-in-out ' + (idx * 0.1) + 's infinite' }}
+      style={{ width: pct + '%', animation: 'fdShimmer 1.5s ease-in-out ' + (idx * 0.1) + 's infinite' /* dynamic: props */ }}
     />
   );
 }
