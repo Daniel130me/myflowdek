@@ -12,13 +12,16 @@ test('Talent Network flag defaults on but honors an explicit false value', () =>
   assert.equal(isTalentNetworkEnabled(' FALSE '), false);
 });
 
-test('proxy covers Talent pages, APIs, and task-integrated endpoints', () => {
+test('API mutation proxy covers Talent and task-integrated endpoints', () => {
   const proxySource = readFileSync('src/proxy.ts', 'utf8');
-  assert.match(proxySource, /'\/talent\/:path\*'/);
-  assert.match(proxySource, /'\/api\/talent\/:path\*'/);
-  assert.match(proxySource, /'\/api\/tasks\/:taskId\/talent-matches'/);
-  assert.match(proxySource, /'\/api\/tasks\/:taskId\/opportunity\/:path\*'/);
-});
+
+  // The shared API matcher covers /api/talent and task-integrated API routes;
+  // UI pages are not part of this API mutation-rate-limiting proxy.
+  assert.ok(proxySource.includes("matcher: '/api/:path*'"));
+  assert.ok(proxySource.includes("const MUTATION_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE'])"));
+  assert.ok(proxySource.includes("const CRON_PREFIX = '/api/cron'"));
+  assert.ok(proxySource.includes('pathname.startsWith(CRON_PREFIX)'));
+});;
 
 test('moderation exposes only implemented profile state transitions', () => {
   assert.equal(moderateProfileSchema.safeParse({ profileId: 'profile-1', action: 'SUSPEND', reason: 'Policy violation' }).success, true);
