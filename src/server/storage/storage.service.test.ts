@@ -111,8 +111,10 @@ describe('OAuth base URL and callback generation', () => {
   test('exact Google Drive callback URL generation', () => {
     const savedKey = process.env.STORAGE_TOKEN_ENCRYPTION_KEY;
     const savedClient = process.env.GOOGLE_DRIVE_CLIENT_ID;
+    const savedClientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET;
     try {
       process.env.GOOGLE_DRIVE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+      process.env.GOOGLE_DRIVE_CLIENT_SECRET = 'test-client-secret';
       process.env.STORAGE_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 
       const authUrlString = authorizationUrl('GOOGLE_DRIVE', 'user-abc', undefined, {
@@ -138,6 +140,8 @@ describe('OAuth base URL and callback generation', () => {
 
       if (savedClient === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_ID;
       else process.env.GOOGLE_DRIVE_CLIENT_ID = savedClient;
+      if (savedClientSecret === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_SECRET;
+      else process.env.GOOGLE_DRIVE_CLIENT_SECRET = savedClientSecret;
     }
   });
 
@@ -181,9 +185,11 @@ describe('OAuth base URL and callback generation', () => {
   test('extractAndVerifyOAuthState extracts valid userId from authorizationUrl state', () => {
     const savedKey = process.env.STORAGE_TOKEN_ENCRYPTION_KEY;
     const savedClient = process.env.GOOGLE_DRIVE_CLIENT_ID;
+    const savedClientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET;
     try {
       process.env.STORAGE_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');
       process.env.GOOGLE_DRIVE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+      process.env.GOOGLE_DRIVE_CLIENT_SECRET = 'test-client-secret';
 
       const urlString = authorizationUrl('GOOGLE_DRIVE', 'user-xyz-123', undefined, {
         nodeEnv: 'production',
@@ -201,15 +207,19 @@ describe('OAuth base URL and callback generation', () => {
 
       if (savedClient === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_ID;
       else process.env.GOOGLE_DRIVE_CLIENT_ID = savedClient;
+      if (savedClientSecret === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_SECRET;
+      else process.env.GOOGLE_DRIVE_CLIENT_SECRET = savedClientSecret;
     }
   });
 
   test('extractAndVerifyOAuthState rejects tampered state or wrong provider', () => {
     const savedKey = process.env.STORAGE_TOKEN_ENCRYPTION_KEY;
     const savedClient = process.env.GOOGLE_DRIVE_CLIENT_ID;
+    const savedClientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET;
     try {
       process.env.STORAGE_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');
       process.env.GOOGLE_DRIVE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+      process.env.GOOGLE_DRIVE_CLIENT_SECRET = 'test-client-secret';
 
       const urlString = authorizationUrl('GOOGLE_DRIVE', 'user-xyz-123', undefined, {
         nodeEnv: 'production',
@@ -235,6 +245,8 @@ describe('OAuth base URL and callback generation', () => {
 
       if (savedClient === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_ID;
       else process.env.GOOGLE_DRIVE_CLIENT_ID = savedClient;
+      if (savedClientSecret === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_SECRET;
+      else process.env.GOOGLE_DRIVE_CLIENT_SECRET = savedClientSecret;
     }
   });
 });
