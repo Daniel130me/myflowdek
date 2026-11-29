@@ -3,6 +3,7 @@ import type { Task } from '@/features/flowdeck/model';
 import { initialTasks } from '@/features/flowdeck/model/data';
 import { loadPersistedState, savePersistedState } from '../local-storage/storageAdapter';
 import { defaultIdGenerator } from '@/shared/utils/id';
+import { localDateString } from '@/shared/utils/date-only';
 
 export class MockTaskRepository implements TaskRepository {
   private tasksByProject: Record<string, Task[]>;
@@ -45,7 +46,7 @@ export class MockTaskRepository implements TaskRepository {
       description: input.description || '',
       status: input.status || 'backlog',
       assignee: input.assigneeId || 'u1',
-      start: input.start || new Date().toISOString().slice(0, 10),
+      start: input.start || localDateString(new Date()),
       duration: input.duration || 3,
       dueDate: input.dueDate,
       progress: input.progress || 0,
@@ -55,7 +56,7 @@ export class MockTaskRepository implements TaskRepository {
       parentId: input.parentId || null,
       sectionId: input.sectionId || null,
       recurrence: input.recurrence || null,
-      createdAt: new Date().toISOString().slice(0, 10),
+      createdAt: localDateString(new Date()),
     };
 
     if (!this.tasksByProject[projectId]) {
