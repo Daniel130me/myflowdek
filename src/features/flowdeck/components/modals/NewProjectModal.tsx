@@ -38,7 +38,7 @@ export function NewProjectModal({
   const [name, setName] = useState('');
   const [color, setColor] = useState(PROJECT_COLORS[0]);
   const [start, setStart] = useState(localDateString(TODAY));
-  const [end, setEnd] = useState(addDays(TODAY.toISOString().slice(0, 10), 30).toISOString().slice(0, 10));
+  const [end, setEnd] = useState(addDateOnlyDays(localDateString(TODAY), 30));
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [customTemplates, setCustomTemplates] = useState<SavedProjectTemplate[]>([]);
   const [templateToDelete, setTemplateToDelete] = useState<SavedProjectTemplate | null>(null);
