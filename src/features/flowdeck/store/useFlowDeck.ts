@@ -20,6 +20,7 @@ import { useOptionalFlowdekData } from '@/providers/FlowdekDataProvider';
 import { mapApiTask } from '@/features/flowdeck/hooks/useTasks';
 import { loadPersistedState, savePersistedState, clearPersistedState, loadCustomTemplates, saveCustomTemplates, STORAGE_KEY } from '@/data/local-storage/storageAdapter';
 import { defaultIdGenerator } from '@/shared/utils/id';
+import { localDateString } from '@/shared/utils/date-only';
 import {
   apiUpdateTask, apiDeleteTask, apiCreateTask, apiBulkAction,
   apiAddComment, apiEditComment, apiDeleteComment, apiLinkFile,
@@ -953,7 +954,7 @@ export function useFlowDeckStore(): FlowDeckState {
   const addTask = useCallback((projectId: string, input: CreateTaskInput | Task) => {
     const projectTasks = tasksByProject[projectId] || [];
     const tempId = ('id' in input && input.id) ? input.id : defaultIdGenerator.generate('t');
-    const createdAt = ('createdAt' in input && input.createdAt) ? input.createdAt : new Date().toISOString().slice(0, 10);
+    const createdAt = ('createdAt' in input && input.createdAt) ? input.createdAt : localDateString(new Date());
     const newTask: Task = {
       id: tempId,
       projectId,
@@ -961,7 +962,7 @@ export function useFlowDeckStore(): FlowDeckState {
       description: input.description,
       status: (input.status || 'backlog') as TaskStatus,
       assignee: input.assignee || userIdRef.current,
-      start: input.start || TODAY.toISOString().slice(0, 10),
+      start: input.start || localDateString(TODAY),
       duration: input.duration ?? 3,
       dueDate: input.dueDate,
       progress: ('progress' in input && typeof input.progress === 'number') ? input.progress : 0,
@@ -1423,7 +1424,7 @@ export function useFlowDeckStore(): FlowDeckState {
             name: r.name || 'Untitled task',
             description: r.description || undefined,
             assignee: assigneeId,
-            start: r.start || TODAY.toISOString().slice(0, 10),
+            start: r.start || localDateString(TODAY),
             duration: Number(r.duration) || 3,
             progress: Number(r.progress) || 0,
             priority: (PRIORITY_META[r.priority] ? r.priority : 'medium') as TaskPriority,
@@ -1830,7 +1831,7 @@ export function useFlowDeckStore(): FlowDeckState {
   const quickAddTask = useCallback((projectId: string, name: string, opts?: { status?: string; parentId?: string | null; startOverride?: string }) => {
     if (!name.trim()) return;
     const tempId = defaultIdGenerator.generate('t');
-    const todayStr = TODAY.toISOString().slice(0, 10);
+    const todayStr = localDateString(TODAY);
     const newTask: Task = {
       id: tempId,
       projectId,
@@ -3060,7 +3061,7 @@ export function useFlowDeckStore(): FlowDeckState {
           name: taskName,
           status: 'backlog',
           assignee: userIdRef.current,
-          start: TODAY.toISOString().slice(0, 10),
+          start: localDateString(TODAY),
           duration: 5,
           progress: 0,
           priority: 'medium',
