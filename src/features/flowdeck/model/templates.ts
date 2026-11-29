@@ -1,4 +1,4 @@
-import { addDays } from './helpers';
+import { addDateOnlyDays } from '@/shared/utils/date-only';
 import type { Task, ProjectTemplate, CustomColumn } from './types';
 
 function uid(): string {
@@ -31,7 +31,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
       { key: 'budget_hours', label: 'Budget Hours', type: 'number' },
     ],
     generateTasks: (pid, start) => {
-      const d = (offset: number) => addDays(start, offset).toISOString().slice(0, 10);
+      const d = (offset: number) => addDateOnlyDays(start, offset);
       const t1 = uid(), t2 = uid(), t3 = uid(), t4 = uid(), t5 = uid(), t6 = uid();
       const t7 = uid(), t8 = uid(), t9 = uid(), t10 = uid(), t11 = uid(), t12 = uid();
       return [
@@ -67,7 +67,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
       { key: 'bug_severity', label: 'Bug Severity', type: 'select', options: ['P1 - Critical', 'P2 - Major', 'P3 - Minor', 'P4 - Trivial'] },
     ],
     generateTasks: (pid, start) => {
-      const d = (offset: number) => addDays(start, offset).toISOString().slice(0, 10);
+      const d = (offset: number) => addDateOnlyDays(start, offset);
       const t1 = uid(), t2 = uid(), t3 = uid(), t4 = uid(), t5 = uid(), t6 = uid(), t7 = uid(), t8 = uid();
       return [
         task(pid, 'Sprint planning & backlog grooming', d(0), 1, [], { id: t1, priority: 'high', assignee: 'u5', storyPoints: 0 }),
@@ -98,7 +98,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
       { key: 'launch_date_confirmed', label: 'Launch Date Confirmed', type: 'date' },
     ],
     generateTasks: (pid, start) => {
-      const d = (offset: number) => addDays(start, offset).toISOString().slice(0, 10);
+      const d = (offset: number) => addDateOnlyDays(start, offset);
       const t1 = uid(), t2 = uid(), t3 = uid(), t4 = uid(), t5 = uid(), t6 = uid(), t7 = uid(), t8 = uid(), t9 = uid(), t10 = uid();
       return [
         task(pid, 'Market research & positioning', d(0), 7, [], { id: t1, priority: 'high', assignee: 'u5' }),
@@ -131,7 +131,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
       { key: 'vendor', label: 'Vendor', type: 'text' },
     ],
     generateTasks: (pid, start) => {
-      const d = (offset: number) => addDays(start, offset).toISOString().slice(0, 10);
+      const d = (offset: number) => addDateOnlyDays(start, offset);
       const t1 = uid(), t2 = uid(), t3 = uid(), t4 = uid(), t5 = uid(), t6 = uid(), t7 = uid(), t8 = uid(), t9 = uid(), t10 = uid();
       return [
         task(pid, 'Define event goals & budget', d(0), 3, [], { id: t1, priority: 'high', assignee: 'u5' }),
