@@ -1,4 +1,5 @@
 import { db } from '@/server/db/client';
+import { computeNextRecurrenceDate } from './recurrence-date';
 
 /**
  * Task recurrence execution service.
@@ -31,25 +32,6 @@ import { db } from '@/server/db/client';
 
 /** Maximum recurrence depth — prevents infinite chains if something goes wrong. */
 const MAX_RECURRENCE_DEPTH = 100;
-
-/** Compute the next occurrence date based on the recurrence pattern. */
-function computeNextDate(currentDate: Date, recurrence: string): Date {
-  const d = new Date(currentDate);
-  switch (recurrence) {
-    case 'daily':
-      d.setDate(d.getDate() + 1);
-      break;
-    case 'weekly':
-      d.setDate(d.getDate() + 7);
-      break;
-    case 'monthly':
-      d.setMonth(d.getMonth() + 1);
-      break;
-    default:
-      return d; // Unknown pattern — don't advance
-  }
-  return d;
-}
 
 /**
  * Process all completed recurring tasks and create their next occurrences.
@@ -110,7 +92,7 @@ export async function processRecurringTasks(): Promise<number> {
     if (existing) continue; // Already created — skip
 
     // Compute the next due date.
-    const nextDueDate = computeNextDate(task.dueDate, task.recurrence);
+    const nextDueDate = computeNextRecurrenceDate(task.dueDate, task.recurrence);
 
     // Create the next occurrence.
     //
