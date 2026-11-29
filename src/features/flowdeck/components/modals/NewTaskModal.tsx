@@ -44,7 +44,7 @@ export function NewTaskModal({ projectStart, tasks = [], tags = [], members = []
     });
   }
 
-  const invalidDue = !!dueDate && new Date(dueDate) < new Date(start);
+  const invalidDue = !!dueDate && differenceInDateOnlyDays(dueDate, start) < 0;
 
   const { isMobile } = useViewport();
 
