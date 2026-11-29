@@ -7,7 +7,7 @@ import { Target, Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { useViewport } from '../../hooks/useViewport';
 import { formatDateOnlyWithYear } from '@/shared/utils/date-only';
 import { cn } from '@/lib/utils';
-import { localDateString } from '@/shared/utils/date-only';
+import { addDateOnlyMonths, localDateString } from '@/shared/utils/date-only';
 
 /**
  * Goal status enum → constant Tailwind classes (closed enum; same idiom as
@@ -90,7 +90,7 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
       title: newTitle.trim(),
       status: newStatus,
       startDate: newStart || localDateString(TODAY),
-      endDate: newEnd || localDateString(addMonths(TODAY, 3)),
+      endDate: newEnd || addDateOnlyMonths(localDateString(TODAY), 3),
     });
     setNewTitle(''); setNewStart(''); setNewEnd(''); setNewStatus('not_started');
     setShowForm(false);
@@ -312,8 +312,4 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
   );
 }
 
-function addMonths(date: Date, n: number): Date {
-  const d = new Date(date);
-  d.setMonth(d.getMonth() + n);
-  return d;
-}
+
