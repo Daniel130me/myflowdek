@@ -5,6 +5,7 @@ import {
   addDateOnlyMonths,
   differenceInDateOnlyDays,
   formatDateOnly,
+  formatDateOnlyWithYear,
   localDateString,
   parseDateTimeForCalendar,
   toDateInputValue,
@@ -26,6 +27,7 @@ describe('timezone-safe calendar date utilities', () => {
     withTimezone('America/Los_Angeles', () => {
       assert.equal(toDateInputValue('2026-11-28T00:00:00.000Z'), '2026-11-28');
       assert.equal(formatDateOnly('2026-11-28T00:00:00.000Z'), 'Nov 28');
+      assert.equal(formatDateOnlyWithYear('2026-11-28T00:00:00.000Z'), 'Nov 28, 2026');
     });
 
     withTimezone('Pacific/Kiritimati', () => {
