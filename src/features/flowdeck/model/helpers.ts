@@ -1,4 +1,4 @@
-import { formatDate } from '@/shared/utils/format';
+import { addDateOnlyDays, differenceInDateOnlyDays, formatDateOnly, localDateString, toDateInputValue } from '@/shared/utils/date-only';
 /**
  * The current date, evaluated once per app session.
  *
@@ -13,25 +13,31 @@ export const TODAY = new Date();
 export const dayMs = 86400000;
 
 export function offsetDays(dateStr: string, fromStr: string): number {
-  return Math.round((new Date(dateStr).getTime() - new Date(fromStr).getTime()) / dayMs);
+  return differenceInDateOnlyDays(dateStr, fromStr);
 }
 
+/**
+ * Add calendar days and return a local-noon Date.
+ * Noon keeps calendar components stable across daylight-saving transitions
+ * while preserving the Date-based API used by the timeline and calendar views.
+ */
 export function addDays(dateStr: string, n: number): Date {
-  const d = new Date(dateStr);
-  d.setDate(d.getDate() + n);
-  return d;
+  const result = addDateOnlyDays(dateStr, n);
+  if (!result) return new Date(Number.NaN);
+  const [year, month, day] = result.split('-').map(Number);
+  return new Date(year, month - 1, day, 12, 0, 0, 0);
 }
 
 export function fmtDate(d: string | Date): string {
-  const date = new Date(d);
-  if (Number.isNaN(date.getTime())) return "Date not set";
-  return formatDate(date);
+  const dateOnly = toDateInputValue(d);
+  return dateOnly ? formatDateOnly(dateOnly) : "Date not set";
 }
 
 export function fmtRange(startStr: string, duration: number): string {
-  const s = new Date(startStr);
-  const e = addDays(startStr, duration - 1);
-  return `${fmtDate(s)} \u2013 ${fmtDate(e)}`;
+  const start = toDateInputValue(startStr);
+  if (!start) return 'Date not set';
+  const end = addDateOnlyDays(start, duration - 1);
+  return `${formatDateOnly(start)} – ${formatDateOnly(end)}`;
 }
 
 export function fmtSize(bytes: number): string {
@@ -119,14 +125,12 @@ export type DueDateStatus = 'overdue' | 'today' | 'tomorrow' | 'soon' | 'normal'
 export function getDueDateStatus(dueDate: string | undefined, status: string): DueDateStatus {
   if (!dueDate) return 'none';
   if (status === 'done') return 'normal';
-  const due = new Date(dueDate + 'T23:59:59');
-  const now = TODAY;
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const tomorrowStart = new Date(todayStart.getTime() + dayMs);
-  const weekEnd = new Date(todayStart.getTime() + dayMs * 7);
-  if (due < todayStart) return 'overdue';
-  if (due < tomorrowStart) return 'today';
-  if (due < weekEnd) return 'soon';
+  const dueDay = toDateInputValue(dueDate);
+  if (!dueDay) return 'none';
+  const diff = differenceInDateOnlyDays(dueDay, localDateString(TODAY));
+  if (diff < 0) return 'overdue';
+  if (diff === 0) return 'today';
+  if (diff < 7) return 'soon';
   return 'normal';
 }
 
@@ -138,9 +142,9 @@ export function fmtDueDate(dueDate: string | undefined): string {
 export function dueDateOffsetLabel(dueDate: string | undefined, status: string): string {
   if (!dueDate) return '';
   if (status === 'done') return fmtDate(dueDate);
-  const due = new Date(dueDate + 'T23:59:59');
-  const todayStart = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate());
-  const diff = Math.round((due.getTime() - todayStart.getTime()) / dayMs);
+  const dueDay = toDateInputValue(dueDate);
+  if (!dueDay) return '';
+  const diff = differenceInDateOnlyDays(dueDay, localDateString(TODAY));
   if (diff < 0) return `${Math.abs(diff)}d overdue`;
   if (diff === 0) return 'Due today';
   if (diff === 1) return 'Due tomorrow';
