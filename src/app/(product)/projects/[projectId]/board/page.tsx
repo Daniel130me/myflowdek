@@ -10,6 +10,7 @@ import { useProjectFiles } from '@/features/flowdeck/hooks/useProjectFiles';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { useMemberDirectory } from '@/features/flowdeck/components/ui';
+import { toDateInputValue } from '@/shared/utils/date-only';
 
 export default function ProjectBoardPage() {
   const router = useRouter();
@@ -47,8 +48,14 @@ export default function ProjectBoardPage() {
     if (f.priorities.length) result = result.filter(t => f.priorities.includes(t.priority));
     if (f.tags.length) result = result.filter(t => (t.tags || []).some(tagId => f.tags.includes(tagId)));
     
-    if (f.dueBefore) result = result.filter(t => Boolean(t.dueDate && t.dueDate <= f.dueBefore!));
-    if (f.dueAfter) result = result.filter(t => Boolean(t.dueDate && t.dueDate >= f.dueAfter!));
+    if (f.dueBefore) result = result.filter(t => {
+      const due = toDateInputValue(t.dueDate);
+      return Boolean(due && due <= f.dueBefore!);
+    });
+    if (f.dueAfter) result = result.filter(t => {
+      const due = toDateInputValue(t.dueDate);
+      return Boolean(due && due >= f.dueAfter!);
+    });
     
     return result;
   }, [projectTasks, state.searchQuery, state.searchFilters, lookupMember]);

@@ -17,6 +17,7 @@ import { EPIC_BG_CLASSES, STATUS_DOT_CLASSES, dataColorStyle, epicPaletteStyle }
 import { GridToolbar, type GridActions } from '../toolbar';
 import { useViewport, MOBILE_MAX_WIDTH } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
+import { localDateString } from '@/shared/utils/date-only';
 
 /* ------------------------------------------------------------------ shared class strings ------------------------------------------------------------------ */
 
@@ -180,14 +181,14 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
       didDrag.current = true;
       if (d.mode === 'move') {
         const newStart = addDays(d.origStart, daysDelta);
-        onUpdateTask?.(d.taskId, { start: newStart.toISOString().slice(0, 10) });
+        onUpdateTask?.(d.taskId, { start: localDateString(newStart) });
       } else if (d.mode === 'resize-right') {
         const newDuration = Math.max(1, d.origDuration + daysDelta);
         onUpdateTask?.(d.taskId, { duration: newDuration });
       } else if (d.mode === 'resize-left') {
         const newStart = addDays(d.origStart, daysDelta);
         const newDuration = Math.max(1, d.origDuration - daysDelta);
-        onUpdateTask?.(d.taskId, { start: newStart.toISOString().slice(0, 10), duration: newDuration });
+        onUpdateTask?.(d.taskId, { start: localDateString(newStart), duration: newDuration });
       }
     };
     const handleUp = () => { ganttDrag.current = null; setIsDragging(false); };
@@ -200,7 +201,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
   const groupRowHeight = 30;
   const totalDays = offsetDays(project.end, project.start) + 6;
   const days = Array.from({ length: totalDays }, (_, i) => addDays(project.start, i));
-  const todayOffset = offsetDays(TODAY.toISOString().slice(0, 10), project.start);
+  const todayOffset = offsetDays(localDateString(TODAY), project.start);
 
   const visibleTasks = tasks.filter(t => !hiddenStatuses.has(t.status));
 

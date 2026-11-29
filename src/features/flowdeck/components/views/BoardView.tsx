@@ -23,6 +23,7 @@ import { loadWipLimits, saveWipLimits, type WipLimitMap } from './wipLimits';
 import { Avatar, PriorityFlag, SectionHeader, FileThumbnailGrid, TaskCheckbox, TagPills, TagFilterBar, TaskContextMenu, InlineTaskName, useMemberDirectory } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
+import { addDateOnlyDays, addDateOnlyMonths, toDateInputValue } from '@/shared/utils/date-only';
 
 /** Status → dot/fill color, reusing the status text-token backgrounds from globals.css. */
 const STATUS_DOT_CLASSES: Record<string, string> = {
@@ -37,15 +38,14 @@ const INSERT_LINE_CLASSES = 'mx-0.5 -mt-[3px] -mb-[3px] h-[2.5px] shrink-0 round
 
 /* Helper: compute next occurrence date for recurring badge tooltip */
 function computeNextBoardDate(dateStr: string, recurrence: string): string {
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return dateStr;
+  const dateOnly = toDateInputValue(dateStr);
+  if (!dateOnly) return dateStr;
   switch (recurrence) {
-    case 'daily': d.setDate(d.getDate() + 1); break;
-    case 'weekly': d.setDate(d.getDate() + 7); break;
-    case 'monthly': d.setMonth(d.getMonth() + 1); break;
+    case 'daily': return addDateOnlyDays(dateOnly, 1);
+    case 'weekly': return addDateOnlyDays(dateOnly, 7);
+    case 'monthly': return addDateOnlyMonths(dateOnly, 1);
     default: return dateStr;
   }
-  return d.toISOString().slice(0, 10);
 }
 
 /**

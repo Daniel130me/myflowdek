@@ -8,6 +8,7 @@ import { SectionHeader, TaskCheckbox, useProjectMembers } from '../ui';
 import { GridToolbar, type GridActions } from '../toolbar';
 import { useViewport } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
+import { toDateInputValue } from '@/shared/utils/date-only';
 
 interface SheetViewProps {
   projectId: string;
@@ -203,14 +204,14 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
           const dueStatus = getDueDateStatus(t.dueDate, t.status);
           return (
             <div className="flex items-center gap-1.5">
-              <input type="date" className={inputCellClasses} value={t.dueDate || ''} onChange={e => onUpdate(t.id, { dueDate: e.target.value || undefined })} />
+              <input type="date" className={inputCellClasses} value={toDateInputValue(t.dueDate)} onChange={e => onUpdate(t.id, { dueDate: e.target.value || undefined })} />
               {t.dueDate && dueStatus !== 'none' && dueStatus !== 'normal' && (
                 <span className={cn('shrink-0 whitespace-nowrap rounded-full px-1.5 py-px text-[10px] font-bold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
               )}
             </div>
           );
         }
-        return <input type="date" className={inputCellClasses} value={t.start} onChange={e => onUpdate(t.id, { start: e.target.value })} />;
+        return <input type="date" className={inputCellClasses} value={toDateInputValue(t.start)} onChange={e => onUpdate(t.id, { start: e.target.value })} />;
       case 'duration':
         return grid.durationUnit === 'hours' ? <input type="number" min={1} className={inputCellClasses} value={t.duration * 8} onChange={e => onUpdate(t.id, { duration: Math.max(1, Math.round((Number(e.target.value) || 8) / 8)) })} /> : <input type="number" min={1} className={inputCellClasses} value={t.duration} onChange={e => onUpdate(t.id, { duration: Number(e.target.value) || 1 })} />;
       case 'progress':

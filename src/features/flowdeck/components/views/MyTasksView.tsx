@@ -7,6 +7,7 @@ import {
   getDueDateStatus, dueDateOffsetLabel,
   type Task, type Tag,
 } from '@/features/flowdeck/model';
+import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
 import { TaskCheckbox, TagPills, Avatar, SectionHeader, useMemberDirectory } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
@@ -37,7 +38,7 @@ export function MyTasksView({
 }: MyTasksViewProps) {
   const { isMobile } = useViewport();
   const { lookup } = useMemberDirectory();
-  const todayStr = TODAY.toISOString().slice(0, 10);
+  const todayStr = localDateString(TODAY);
 
   // Back-compat: while we transition off the mock seed, mark the legacy
   // demo tasks (whose `assignee` is the mock user id 'u5') so the view
@@ -56,14 +57,13 @@ export function MyTasksView({
 
   /* Categorize */
   const overdue = myTasks.filter(t => t.status !== 'done' && t.dueDate && t.dueDate < todayStr);
-  const dueToday = myTasks.filter(t => t.status !== 'done' && (t.dueDate === todayStr || (!t.dueDate && t.start <= todayStr && t.start > new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - 7).toISOString().slice(0, 10))));
+  const dueToday = myTasks.filter(t => t.status !== 'done' && (t.dueDate === todayStr || (!t.dueDate && t.start <= todayStr && t.start > addDateOnlyDays(todayStr, -7))));
   const upcoming = myTasks.filter(t => {
     if (t.status === 'done') return false;
     if (overdue.some(o => o.id === t.id) || dueToday.some(d => d.id === t.id)) return false;
     const due = t.dueDate || t.start;
-    const weekLater = new Date(TODAY);
-    weekLater.setDate(weekLater.getDate() + 14);
-    return due <= weekLater.toISOString().slice(0, 10);
+    const weekLater = addDateOnlyDays(todayStr, 14);
+    return due <= weekLater;
   });
   const later = myTasks.filter(t => {
     if (t.status === 'done') return false;

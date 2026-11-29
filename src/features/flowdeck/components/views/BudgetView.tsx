@@ -28,6 +28,7 @@ import { useViewport } from '../../hooks/useViewport';
 import { useAuth } from '../auth';
 import { toast } from 'sonner';
 import { formatNumber } from '@/shared/utils/format';
+import { localDateString } from '@/shared/utils/date-only';
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -140,13 +141,13 @@ export function BudgetView({
   const [formProjectId, setFormProjectId] = useState(currentProjectId || '');
   const [formTotal, setFormTotal] = useState('');
   const [formCurrency, setFormCurrency] = useState<CurrencyCode>('USD');
-  const [formStart, setFormStart] = useState(TODAY.toISOString().slice(0, 10));
+  const [formStart, setFormStart] = useState(localDateString(TODAY));
   const [formEnd, setFormEnd] = useState('');
   const [addingExpenseFor, setAddingExpenseFor] = useState<string | null>(null);
   const [expDesc, setExpDesc] = useState('');
   const [expAmount, setExpAmount] = useState('');
   const [expCategory, setExpCategory] = useState<string>('Other');
-  const [expDate, setExpDate] = useState(TODAY.toISOString().slice(0, 10));
+  const [expDate, setExpDate] = useState(localDateString(TODAY));
   const [expandedBudgets, setExpandedBudgets] = useState<Set<string>>(new Set());
 
   /* ---- Computed ---- */
@@ -192,7 +193,7 @@ export function BudgetView({
     setFormProjectId(currentProjectId || '');
     setFormTotal('');
     setFormCurrency('USD');
-    setFormStart(TODAY.toISOString().slice(0, 10));
+    setFormStart(localDateString(TODAY));
     setFormEnd('');
     setShowBudgetForm(false);
     toast.success('Budget created');
@@ -230,7 +231,7 @@ export function BudgetView({
     setExpDesc('');
     setExpAmount('');
     setExpCategory('Other');
-    setExpDate(TODAY.toISOString().slice(0, 10));
+    setExpDate(localDateString(TODAY));
     setAddingExpenseFor(null);
     toast.success('Expense added');
   }, [expDesc, expAmount, expCategory, expDate, budgets, expenses, onAddExpense, onUpdateBudget, myUserId]);
@@ -380,7 +381,7 @@ export function BudgetView({
                   setShowBudgetForm(false);
                   setFormName(''); setFormProjectId(currentProjectId || '');
                   setFormTotal(''); setFormCurrency('USD');
-                  setFormStart(TODAY.toISOString().slice(0, 10)); setFormEnd('');
+                  setFormStart(localDateString(TODAY)); setFormEnd('');
                 }}
                 className={BTN_SECONDARY}
               >

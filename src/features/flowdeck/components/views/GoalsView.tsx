@@ -5,7 +5,7 @@ import { Goal, KeyResult, TODAY } from '@/features/flowdeck/model';
 import { SectionHeader, selectClasses } from '../ui';
 import { Target, Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { useViewport } from '../../hooks/useViewport';
-import { formatDateWithYear } from '@/shared/utils/format';
+import { addDateOnlyMonths, formatDateOnlyWithYear, localDateString } from '@/shared/utils/date-only';
 import { cn } from '@/lib/utils';
 
 /**
@@ -88,8 +88,8 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
       id: `goal-${Date.now()}`,
       title: newTitle.trim(),
       status: newStatus,
-      startDate: newStart || TODAY.toISOString().slice(0, 10),
-      endDate: newEnd || addMonths(TODAY, 3).toISOString().slice(0, 10),
+      startDate: newStart || localDateString(TODAY),
+      endDate: newEnd || addDateOnlyMonths(localDateString(TODAY), 3),
     });
     setNewTitle(''); setNewStart(''); setNewEnd(''); setNewStatus('not_started');
     setShowForm(false);
@@ -125,7 +125,7 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
   }
 
   function fmtDate(d: string) {
-    return formatDateWithYear(d);
+    return formatDateOnlyWithYear(d);
   }
 
   return (
@@ -311,8 +311,4 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
   );
 }
 
-function addMonths(date: Date, n: number): Date {
-  const d = new Date(date);
-  d.setMonth(d.getMonth() + n);
-  return d;
-}
+

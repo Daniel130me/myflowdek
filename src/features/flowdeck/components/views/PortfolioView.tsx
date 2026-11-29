@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { TODAY, dayMs, fmtDate, type Project } from '@/features/flowdeck/model';
+import { TODAY, fmtDate, type Project } from '@/features/flowdeck/model';
 import { Plus, Trash2, Star, Archive, RotateCcw, Users, Grid3X3, List, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Avatar, SectionHeader } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
+import { differenceInDateOnlyDays, localDateString, toDateInputValue } from '@/shared/utils/date-only';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
 
 type SortDir = 'asc' | 'desc';
@@ -191,7 +192,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
           )}
         </td>
         <td className={cn(tdClasses, 'min-w-[90px] whitespace-nowrap')}>
-          <span className={new Date(p.end).getTime() < TODAY.getTime() ? 'text-red' : 'text-muted-foreground'}>{fmtDate(p.end)}</span>
+          <span className={differenceInDateOnlyDays(p.end, localDateString(TODAY)) < 0 ? 'text-red' : 'text-muted-foreground'}>{fmtDate(p.end)}</span>
         </td>
         <td className={cn(tdClasses, 'min-w-[70px] text-center')}>
           <span className="font-semibold">{s.done}</span><span className="text-ink-faint">/</span><span className="text-muted-foreground">{s.total}</span>
@@ -266,7 +267,8 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
   /* ---- card (preserved exactly) ---- */
   function renderCard(p: Project, archived: boolean) {
     const s = statsFor(p.id);
-    const daysLeft = Math.ceil((new Date(p.end).getTime() - TODAY.getTime()) / dayMs);
+    const endDate = toDateInputValue(p.end);
+    const daysLeft = endDate ? differenceInDateOnlyDays(endDate, localDateString(TODAY)) : Number.NaN;
     const members = p.members || [];
     return (
       <div
