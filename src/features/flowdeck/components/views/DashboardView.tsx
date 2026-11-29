@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { PROJECT_COLORS, STATUS_META, STATUS_ORDER, TODAY, dayMs, fmtDate, fmtRange, addDays, type Task, type Project, type FileItem, type TaskStatus, type ProjectStatusUpdate } from '@/features/flowdeck/model';
+import { PROJECT_COLORS, STATUS_META, STATUS_ORDER, TODAY, fmtDate, fmtRange, type Task, type Project, type FileItem, type TaskStatus, type ProjectStatusUpdate } from '@/features/flowdeck/model';
 import { STATUS_FG_VAR } from '@/features/flowdeck/model/palette';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { Users, AlertTriangle, CheckCircle2, TrendingUp, Star, Archive, Save, Plus, X, UserPlus, Trash2, Pencil } from 'lucide-react';
@@ -9,6 +9,7 @@ import { Avatar, StatusPill, PriorityFlag, Card, SectionHeader, StatCard, FileTh
 import { useViewport } from '../../hooks/useViewport';
 import { formatDateTime } from '@/shared/utils/format';
 import { cn } from '@/lib/utils';
+import { addDateOnlyDays, differenceInDateOnlyDays, localDateString, toDateInputValue } from '@/shared/utils/date-only';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
 
 const STATUS_LABELS: Record<string, string> = { green: 'On Track', yellow: 'At Risk', red: 'Off Track' };
@@ -39,8 +40,7 @@ const DIALOG_OVERLAY = 'fixed inset-0 z-[49] bg-[rgba(0,0,0,0.3)]';
 const DIALOG_CANCEL = 'cursor-pointer rounded-btn border border-border bg-none px-[18px] py-2 text-[13px] font-semibold text-muted-foreground';
 
 function dateInputValue(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+  return toDateInputValue(value);
 }
 
 export function DashboardView({ project, tasks, files = [], statusUpdates = [], onUpdateProject, onToggleFavorite, onArchive, onSetMembers, onAddStatusUpdate, onDeleteStatusUpdate, onSaveAsTemplate, onOpenTask }: {
@@ -65,13 +65,13 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
   const byStatus = STATUS_ORDER.map(s => ({ name: STATUS_META[s].label, value: tasks.filter(t => t.status === s).length, color: STATUS_FG_VAR[s as TaskStatus] }));
   const done = tasks.filter(t => t.status === 'done').length;
   const overallProgress = total ? Math.round(tasks.reduce((a, t) => a + t.progress, 0) / total) : 0;
-  const overdue = tasks.filter(t => t.status !== 'done' && addDays(t.start, t.duration) < TODAY);
-  const dueSoon = tasks.filter(t => t.status !== 'done').sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()).slice(0, isMobile ? 4 : 5);
+  const todayStr = localDateString(TODAY);
+  const overdue = tasks.filter(t => t.status !== 'done' && Boolean(t.start) && addDateOnlyDays(t.start, t.duration - 1) < todayStr);
+  const dueSoon = tasks.filter(t => t.status !== 'done').sort((a, b) => a.start.localeCompare(b.start)).slice(0, isMobile ? 4 : 5);
   const members = project.members || [];
   const workload = projectMembers.filter(m => members.includes(m.id)).map(m => ({ name: m.name.split(' ')[0], tasks: tasks.filter(t => t.assignee === m.id && t.status !== 'done').length })).filter(w => w.tasks > 0);
-  const projectEnd = new Date(project.end);
-  const hasValidEndDate = !Number.isNaN(projectEnd.getTime());
-  const daysLeft = hasValidEndDate ? Math.max(0, Math.ceil((projectEnd.getTime() - TODAY.getTime()) / dayMs)) : null;
+  const projectEnd = toDateInputValue(project.end);
+  const daysLeft = projectEnd ? Math.max(0, differenceInDateOnlyDays(projectEnd, todayStr)) : null;
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'status'>('overview');
   const [editingDesc, setEditingDesc] = useState(false);
