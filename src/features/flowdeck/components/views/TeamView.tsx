@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { type Task, type TimeLog, TODAY, addDays } from '@/features/flowdeck/model';
+import { type Task, type TimeLog, TODAY } from '@/features/flowdeck/model';
+import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 import { Avatar, SectionHeader, useProjectMembers } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { ChevronDown, ChevronRight, AlertTriangle, Clock } from 'lucide-react';
@@ -37,10 +38,10 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
       const allocation = Math.min(150, Math.round((estimatedHours / capacity) * 100));
 
       /* Overlapping tasks (tasks whose date ranges overlap with each other) */
-      const todayStr = TODAY.toISOString().slice(0, 10);
+      const todayStr = localDateString(TODAY);
       const thisWeek = active.filter(t => {
-        const end = addDays(t.start, t.duration - 1);
-        return t.start <= todayStr && end.toISOString().slice(0, 10) >= todayStr;
+        const end = addDateOnlyDays(t.start, t.duration - 1);
+        return t.start <= todayStr && end >= todayStr;
       });
 
       return {
