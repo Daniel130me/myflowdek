@@ -13,6 +13,7 @@ import { Modal } from '../ui/Modal';
 import { SubtasksSection } from '../ui/SubtasksSection';
 import { TagPill, CommentsSection, FollowersSection, TimeTrackingSection, DuplicateTaskDialog, MarkdownDescription } from '../ui';
 import { selectClasses } from '../ui/styles';
+import { toDateInputValue } from '@/shared/utils/date-only';
 import { CloudFilePickerModal } from './CloudFilePickerModal';
 import { TaskTalentPanel } from '@/features/talent/TaskTalentPanel';
 import { PlatformDropdown } from '@/components/ui/platform-dropdown';
@@ -303,7 +304,7 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   const dueDateField = (
     <Field label="Due date">
       <div className="flex items-center gap-2">
-        <input type="date" value={task.dueDate || ''} onChange={e => onUpdate({ dueDate: e.target.value || undefined })} className={cn(selectClasses, 'flex-1')} />
+        <input type="date" value={toDateInputValue(task.dueDate)} onChange={e => onUpdate({ dueDate: e.target.value || undefined })} className={cn(selectClasses, 'flex-1')} />
         {task.dueDate && dueStatus !== 'none' && (
           <span className={cn('whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11px] font-bold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(task.dueDate, task.status)}</span>
         )}
@@ -363,7 +364,7 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
               {col.type === 'number' ? (
                 <input type="number" value={val} onChange={e => set(e.target.value)} className={selectClasses} placeholder={`Enter ${col.label.toLowerCase()}`} />
               ) : col.type === 'date' ? (
-                <input type="date" value={val} onChange={e => set(e.target.value)} className={selectClasses} />
+                <input type="date" value={toDateInputValue(val)} onChange={e => set(e.target.value)} className={selectClasses} />
               ) : (
                 <input type="text" value={val} onChange={e => set(e.target.value)} className={selectClasses} placeholder={`Enter ${col.label.toLowerCase()}`} />
               )}
