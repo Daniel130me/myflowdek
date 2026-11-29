@@ -66,7 +66,11 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
   const done = tasks.filter(t => t.status === 'done').length;
   const overallProgress = total ? Math.round(tasks.reduce((a, t) => a + t.progress, 0) / total) : 0;
   const todayStr = localDateString(TODAY);
-  const overdue = tasks.filter(t => t.status !== 'done' && Boolean(t.start) && addDateOnlyDays(t.start, t.duration - 1) < todayStr);
+  const overdue = tasks.filter(t => {
+    if (t.status === 'done' || !t.start) return false;
+    const endDate = addDateOnlyDays(t.start, t.duration - 1);
+    return Boolean(endDate && endDate < todayStr);
+  });
   const dueSoon = tasks.filter(t => t.status !== 'done').sort((a, b) => a.start.localeCompare(b.start)).slice(0, isMobile ? 4 : 5);
   const members = project.members || [];
   const workload = projectMembers.filter(m => members.includes(m.id)).map(m => ({ name: m.name.split(' ')[0], tasks: tasks.filter(t => t.assignee === m.id && t.status !== 'done').length })).filter(w => w.tasks > 0);
