@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Project } from '@/features/flowdeck/model';
+import { toDateInputValue } from '@/shared/utils/date-only';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import {
   apiArchiveProject,
@@ -41,8 +42,8 @@ export function mapProject(api: ApiProject): Project {
     id: api.id,
     name: api.name,
     color: api.color,
-    start: api.startDate ?? '',
-    end: api.endDate ?? '',
+    start: toDateInputValue(api.startDate),
+    end: toDateInputValue(api.endDate),
     description: api.description ?? undefined,
     isFavorite: api.isFavorite,
     isArchived: api.isArchived,
