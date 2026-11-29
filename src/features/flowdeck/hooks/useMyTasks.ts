@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import type { Task, TaskStatus, TaskPriority } from '@/features/flowdeck/model';
 import { apiUpdateTask } from '@/lib/api-client';
+import { toDateInputValue } from '@/shared/utils/date-only';
 import { invalidateMyTasksBadge } from './useMyTasksBadge';
 
 /**
@@ -54,9 +55,9 @@ function mapMyTask(api: ApiMyTask): MyTaskItem {
     // assigneeId === session.user.id). We leave it blank here — the view
     // resolves the current user's avatar via MemberDirectory + state.currentUserId.
     assignee: '',
-    start: api.startDate ?? '',
+    start: toDateInputValue(api.startDate),
     duration: api.duration,
-    dueDate: api.dueDate ?? undefined,
+    dueDate: api.dueDate ? toDateInputValue(api.dueDate) : undefined,
     progress: api.progress,
     priority: api.priority as TaskPriority,
     deps: [],
