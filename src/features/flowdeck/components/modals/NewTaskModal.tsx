@@ -8,6 +8,7 @@ import { Field } from '../ui/Field';
 import { Modal } from '../ui/Modal';
 import { selectClasses } from '../ui/styles';
 import { cn } from '@/lib/utils';
+import { differenceInDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 
 export function NewTaskModal({ projectStart, tasks = [], tags = [], members = [], defaultParentId, onClose, onCreate }: { projectStart: string; tasks?: Task[]; tags?: Tag[]; members?: MemberInfo[]; /** Pre-selected parent (from /tasks/new?parent=<id>, e.g. "Add subtask"). */ defaultParentId?: string | null; onClose: () => void; onCreate: (input: CreateTaskInput) => void }) {
   const [name, setName] = React.useState('');
@@ -15,7 +16,7 @@ export function NewTaskModal({ projectStart, tasks = [], tags = [], members = []
   const [assignee, setAssignee] = React.useState(members[0]?.id ?? '');
   const [priority, setPriority] = React.useState<TaskPriority>('medium');
   const [duration, setDuration] = React.useState(5);
-  const [start, setStart] = React.useState(TODAY.toISOString().slice(0, 10));
+  const [start, setStart] = React.useState(localDateString(TODAY));
   const [dueDate, setDueDate] = React.useState('');
   // Pre-fill from the route so "Add subtask" lands with the right parent
   // selected instead of silently creating an unrelated top-level task.
@@ -27,7 +28,7 @@ export function NewTaskModal({ projectStart, tasks = [], tags = [], members = []
     // Reject a due date before the start date — the server accepts it, but
     // the timeline math and overdue indicators then behave nonsensically
     // (audit Table 7.1, new task modal validation gaps).
-    if (dueDate && new Date(dueDate) < new Date(start)) return;
+    if (dueDate && differenceInDateOnlyDays(dueDate, start) < 0) return;
     onCreate({
       name: name.trim(),
       description: description.trim() || undefined,
