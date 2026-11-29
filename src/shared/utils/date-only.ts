@@ -53,6 +53,19 @@ export function formatDateOnly(value: string | Date | null | undefined): string 
   }).format(date);
 }
 
+/** Format a calendar date with its year, independent of the machine timezone. */
+export function formatDateOnlyWithYear(value: string | Date | null | undefined): string {
+  const dateOnly = toDateInputValue(value);
+  if (!dateOnly) return '';
+  const date = new Date(`${dateOnly}T00:00:00.000Z`);
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
 /** Add whole calendar days without relying on local DST or timezone offsets. */
 export function addDateOnlyDays(value: string | Date, amount: number): string {
   const dateOnly = toDateInputValue(value);
