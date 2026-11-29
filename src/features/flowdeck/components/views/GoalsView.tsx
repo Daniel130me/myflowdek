@@ -5,7 +5,7 @@ import { Goal, KeyResult, TODAY } from '@/features/flowdeck/model';
 import { SectionHeader, selectClasses } from '../ui';
 import { Target, Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { useViewport } from '../../hooks/useViewport';
-import { formatDateWithYear } from '@/shared/utils/format';
+import { formatDateOnlyWithYear } from '@/shared/utils/date-only';
 import { cn } from '@/lib/utils';
 import { localDateString } from '@/shared/utils/date-only';
 
@@ -126,7 +126,7 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
   }
 
   function fmtDate(d: string) {
-    return formatDateWithYear(d);
+    return formatDateOnlyWithYear(d);
   }
 
   return (
