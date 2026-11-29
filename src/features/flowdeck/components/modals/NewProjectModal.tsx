@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from 'react';
 import { X, LayoutTemplate, Sparkles, Loader2, Trash2 } from 'lucide-react';
-import { PROJECT_COLORS, TODAY, addDays, PROJECT_TEMPLATES } from '@/features/flowdeck/model';
+import { PROJECT_COLORS, TODAY, PROJECT_TEMPLATES } from '@/features/flowdeck/model';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { loadCustomTemplates, saveCustomTemplates } from '@/data/local-storage/storageAdapter';
 import { useViewport } from '../../hooks/useViewport';
 import { Field } from '../ui/Field';
 import { selectClasses } from '../ui/styles';
 import { cn } from '@/lib/utils';
+import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 
 type SavedProjectTemplate = {
   id: string;
@@ -36,7 +37,7 @@ export function NewProjectModal({
   const [mode, setMode] = useState<'blank' | 'template'>('template');
   const [name, setName] = useState('');
   const [color, setColor] = useState(PROJECT_COLORS[0]);
-  const [start, setStart] = useState(TODAY.toISOString().slice(0, 10));
+  const [start, setStart] = useState(localDateString(TODAY));
   const [end, setEnd] = useState(addDays(TODAY.toISOString().slice(0, 10), 30).toISOString().slice(0, 10));
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [customTemplates, setCustomTemplates] = useState<SavedProjectTemplate[]>([]);
