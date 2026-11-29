@@ -62,6 +62,19 @@ export function addDateOnlyDays(value: string | Date, amount: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** Add calendar months, clamping to the last valid day of the target month. */
+export function addDateOnlyMonths(value: string | Date, amount: number): string {
+  const dateOnly = toDateInputValue(value);
+  if (!dateOnly || !Number.isFinite(amount)) return '';
+  const date = new Date(`${dateOnly}T00:00:00.000Z`);
+  const originalDay = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + Math.trunc(amount));
+  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  date.setUTCDate(Math.min(originalDay, lastDay));
+  return date.toISOString().slice(0, 10);
+}
+
 /** Difference in calendar days (later - earlier), independent of DST. */
 export function differenceInDateOnlyDays(
   later: string | Date,
