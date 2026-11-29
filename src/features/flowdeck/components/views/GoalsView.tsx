@@ -5,9 +5,8 @@ import { Goal, KeyResult, TODAY } from '@/features/flowdeck/model';
 import { SectionHeader, selectClasses } from '../ui';
 import { Target, Plus, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { useViewport } from '../../hooks/useViewport';
-import { formatDateOnlyWithYear } from '@/shared/utils/date-only';
+import { addDateOnlyMonths, formatDateOnlyWithYear, localDateString } from '@/shared/utils/date-only';
 import { cn } from '@/lib/utils';
-import { addDateOnlyMonths, localDateString } from '@/shared/utils/date-only';
 
 /**
  * Goal status enum → constant Tailwind classes (closed enum; same idiom as
