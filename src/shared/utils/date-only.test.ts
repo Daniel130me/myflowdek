@@ -2,6 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addDateOnlyDays,
+  addDateOnlyMonths,
   differenceInDateOnlyDays,
   formatDateOnly,
   localDateString,
@@ -55,6 +56,13 @@ describe('timezone-safe calendar date utilities', () => {
       assert.equal(addDateOnlyDays('2026-03-08', 1), '2026-03-09');
       assert.equal(differenceInDateOnlyDays('2026-03-09', '2026-03-08'), 1);
       assert.equal(addDateOnlyDays('2026-11-01', 1), '2026-11-02');
+    });
+  });
+
+  test('month arithmetic clamps month ends without timezone drift', () => {
+    withTimezone('America/Los_Angeles', () => {
+      assert.equal(addDateOnlyMonths('2026-01-31', 1), '2026-02-28');
+      assert.equal(addDateOnlyMonths('2026-01-31', 2), '2026-03-31');
     });
   });
 
