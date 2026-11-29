@@ -8,6 +8,7 @@ import { Avatar, SectionHeader, useMemberDirectory, useProjectMembers } from '..
 import { selectClasses } from '../ui/styles';
 import { useViewport } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
+import { localDateString } from '@/shared/utils/date-only';
 
 export function RaidView({ items, onAdd, onUpdate, onRemove, projectId }: { items: RaidItem[]; onAdd: (item: RaidItem) => void; onUpdate: (id: string, patch: Partial<RaidItem>) => void; onRemove: (id: string) => void; projectId?: string | null }) {
   const { isMobile } = useViewport();
@@ -22,7 +23,7 @@ export function RaidView({ items, onAdd, onUpdate, onRemove, projectId }: { item
 
   function submit() {
     if (!draft.description.trim()) return;
-    onAdd({ id: 'r' + Math.random().toString(36).slice(2, 8), type: draft.type, description: draft.description.trim(), owner: draft.owner, impact: draft.impact, status: 'open', dateRaised: TODAY.toISOString().slice(0, 10) });
+    onAdd({ id: 'r' + Math.random().toString(36).slice(2, 8), type: draft.type, description: draft.description.trim(), owner: draft.owner, impact: draft.impact, status: 'open', dateRaised: localDateString(TODAY) });
     setDraft({ type: 'risk', description: '', owner: members[0]?.id ?? '', impact: 'medium' });
     setShowForm(false);
   }
