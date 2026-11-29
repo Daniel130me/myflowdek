@@ -20,7 +20,7 @@ import { useOptionalFlowdekData } from '@/providers/FlowdekDataProvider';
 import { mapApiTask } from '@/features/flowdeck/hooks/useTasks';
 import { loadPersistedState, savePersistedState, clearPersistedState, loadCustomTemplates, saveCustomTemplates, STORAGE_KEY } from '@/data/local-storage/storageAdapter';
 import { defaultIdGenerator } from '@/shared/utils/id';
-import { localDateString } from '@/shared/utils/date-only';
+import { localDateString, toDateInputValue } from '@/shared/utils/date-only';
 import {
   apiUpdateTask, apiDeleteTask, apiCreateTask, apiBulkAction,
   apiAddComment, apiEditComment, apiDeleteComment, apiLinkFile,
@@ -2180,8 +2180,14 @@ export function useFlowDeckStore(): FlowDeckState {
     if (f.tags.length) result = result.filter(t => (t.tags || []).some(tagId => f.tags.includes(tagId)));
     const dueBefore = f.dueBefore;
     const dueAfter = f.dueAfter;
-    if (dueBefore) result = result.filter(t => Boolean(t.dueDate && t.dueDate <= dueBefore));
-    if (dueAfter) result = result.filter(t => Boolean(t.dueDate && t.dueDate >= dueAfter));
+    if (dueBefore) result = result.filter(t => {
+      const due = toDateInputValue(t.dueDate);
+      return Boolean(due && due <= dueBefore);
+    });
+    if (dueAfter) result = result.filter(t => {
+      const due = toDateInputValue(t.dueDate);
+      return Boolean(due && due >= dueAfter);
+    });
     return result;
   }, [tasks, searchQuery, searchFilters, resolveMemberName]);
 
