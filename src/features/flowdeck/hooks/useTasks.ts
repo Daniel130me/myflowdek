@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import type { Task, TaskStatus, TaskPriority } from '@/features/flowdeck/model';
+import { toDateInputValue } from '@/shared/utils/date-only';
 
 /** Shape returned by GET /api/projects/:id/tasks. */
 interface ApiTask {
@@ -65,7 +66,7 @@ export function mapApiTask(api: ApiTask): Task {
     description: api.description ?? undefined,
     status: api.status as TaskStatus,
     assignee: api.assigneeId ?? '',
-    start: api.startDate ?? '',
+    start: toDateInputValue(api.startDate),
     duration: api.duration,
     dueDate: api.dueDate ?? undefined,
     progress: api.progress,
