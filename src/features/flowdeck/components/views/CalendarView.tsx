@@ -9,6 +9,7 @@ import { Modal } from '../ui/Modal';
 import { useViewport } from '../../hooks/useViewport';
 import type { Task } from '@/features/flowdeck/model';
 import { cn } from '@/lib/utils';
+import { addDateOnlyDays, localDateString, parseDateTimeForCalendar, toDateInputValue } from '@/shared/utils/date-only';
 
 const ICON_BTN_CLASSES = 'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-btn border border-border bg-muted';
 
@@ -37,13 +38,13 @@ const HOUR_END = 21; // 9pm (exclusive), so 6am-9pm = 16 hours
 const CELL_HEIGHT = 48;
 
 function getHourFromDate(dateStr: string): number {
-  const d = new Date(dateStr);
+  const d = parseDateTimeForCalendar(dateStr);
   const h = d.getHours();
   return h < HOUR_START ? HOUR_START : h >= HOUR_END ? HOUR_END - 1 : h;
 }
 
 function getDateStr(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return localDateString(d);
 }
 
 function getWeekStart(cursor: Date): Date {
@@ -268,10 +269,12 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
 
   function tasksOnDay(day: Date | null) {
     if (!day) return [];
+    const dayStr = localDateString(day);
     return tasks.filter(t => {
-      const s = new Date(t.start);
-      const e = addDays(t.start, t.duration - 1);
-      return day >= new Date(s.toDateString()) && day <= new Date(e.toDateString());
+      const start = toDateInputValue(t.start);
+      if (!start) return false;
+      const end = addDateOnlyDays(start, t.duration - 1);
+      return dayStr >= start && dayStr <= end;
     });
   }
   const isToday = (d: Date | null) => d && d.toDateString() === TODAY.toDateString();
@@ -294,7 +297,7 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
         <div className="grid grid-cols-7">
           {cells.map((day, i) => {
             const dayTasks = tasksOnDay(day);
-            const dateStr = day ? day.toISOString().slice(0, 10) : '';
+            const dateStr = day ? localDateString(day) : '';
             return (
               <div
                 key={i}
@@ -376,10 +379,10 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
     function getTasksForCell(day: Date, hour: number): Task[] {
       const dayStr = getDateStr(day);
       return tasksWithDue.filter(t => {
-        const dd = new Date(t.dueDate!);
+        const dd = parseDateTimeForCalendar(t.dueDate!);
         if (getDateStr(dd) !== dayStr) return false;
-        const h = dd.getHours();
-        return h >= hour && h < hour + 1;
+        const taskHour = getHourFromDate(t.dueDate!);
+        return taskHour >= hour && taskHour < hour + 1;
       });
     }
 
@@ -443,12 +446,12 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
     const dayStr = getDateStr(day);
     const isTodayCol = day.toDateString() === TODAY.toDateString();
 
-    const tasksWithDue = tasks.filter(t => t.dueDate && getDateStr(new Date(t.dueDate!)) === dayStr);
+    const tasksWithDue = tasks.filter(t => t.dueDate && toDateInputValue(t.dueDate) === dayStr);
 
     function getTasksForHour(hour: number): Task[] {
       return tasksWithDue.filter(t => {
-        const h = new Date(t.dueDate!).getHours();
-        return h >= hour && h < hour + 1;
+        const taskHour = getHourFromDate(t.dueDate!);
+        return taskHour >= hour && taskHour < hour + 1;
       });
     }
 
