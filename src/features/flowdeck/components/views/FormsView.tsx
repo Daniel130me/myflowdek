@@ -32,6 +32,7 @@ import { useViewport } from '../../hooks/useViewport';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { localDateString } from '@/shared/utils/date-only';
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -428,7 +429,7 @@ function FormBuilder({
       name: name.trim(),
       description: description.trim() || undefined,
       fields: formFields,
-      createdAt: initial?.createdAt ?? TODAY.toISOString().slice(0, 10),
+      createdAt: initial?.createdAt ?? localDateString(TODAY),
       isActive: initial?.isActive ?? true,
     };
     onSave(form);
