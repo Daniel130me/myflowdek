@@ -234,23 +234,18 @@ export class PaymentService {
     }
 
     const providerEventId = eventPayload.id ?? eventPayload.data?.id;
-    const eventType = eventPayload.event || 'charge.success';
+    const eventType = eventPayload.event;
+    if (!eventType) {
+      throw new ServiceError('Payment webhook event type is required.', 400);
+    }
     if (providerEventId == null) {
       throw new ServiceError('Payment webhook event ID is required.', 400);
     }
 
-    // Check duplicate idempotent processing
-    const existingEvent = await db.paymentWebhookEvent.findUnique({
-      where: { providerEventId: String(providerEventId) },
-    });
-
-    if (existingEvent) {
-      return { status: 'already_processed' };
-    }
-
-    await db.$transaction(async (tx) => {
-      // Record webhook event
-      await tx.paymentWebhookEvent.create({
+    const processed = await db.$transaction(async (tx) => {
+      // Claim the unique event in the same transaction as payment changes.
+      // Concurrent deliveries of the same event become a successful no-op.
+      const claimed = await tx.paymentWebhookEvent.createMany({
         data: {
           provider: 'PAYSTACK',
           providerEventId: String(providerEventId),
@@ -258,26 +253,30 @@ export class PaymentService {
           payload: eventPayload,
           processedAt: new Date(),
         },
+        skipDuplicates: true,
       });
+      if (claimed.count === 0) return false;
 
       const reference = eventPayload.data?.reference;
-      if (!reference) return;
+      if (!reference) return true;
 
       const payment = await tx.engagementPayment.findUnique({
         where: { providerReference: reference },
         include: { engagement: true },
       });
 
-      if (!payment) return;
+      if (!payment) return true;
 
       if (eventType === 'charge.success' || eventType === 'payment.funded') {
-        if (eventPayload.data?.amount != null) {
-          const reportedAmount = new Prisma.Decimal(eventPayload.data.amount).div(100);
-          if (!reportedAmount.equals(payment.amount)) {
-            throw new ServiceError('Webhook amount does not match the initialized payment.', 400);
-          }
+        const amount = eventPayload.data?.amount;
+        if (!Number.isSafeInteger(amount) || amount == null || amount <= 0) {
+          throw new ServiceError('Webhook funding amount must be a positive integer in minor units.', 400);
         }
-        if (eventPayload.data?.currency && eventPayload.data.currency !== payment.currency) {
+        const reportedAmount = new Prisma.Decimal(amount).div(100);
+        if (!reportedAmount.equals(payment.amount)) {
+          throw new ServiceError('Webhook amount does not match the initialized payment.', 400);
+        }
+        if (eventPayload.data?.currency !== payment.currency) {
           throw new ServiceError('Webhook currency does not match the initialized payment.', 400);
         }
 
@@ -288,7 +287,7 @@ export class PaymentService {
             fundedAt: new Date(),
           },
         });
-        if (funded.count === 0) return;
+        if (funded.count === 0) return true;
 
         await tx.paymentTransaction.updateMany({
           where: { engagementPaymentId: payment.id, type: 'FUNDING', status: 'PENDING' },
@@ -305,9 +304,10 @@ export class PaymentService {
           },
         });
       }
+      return true;
     });
 
-    return { status: 'success' };
+    return { status: processed ? 'success' : 'already_processed' };
   }
 
   /**
