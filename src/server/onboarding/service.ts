@@ -106,15 +106,20 @@ const onboardingSchema = z.object({
  */
 export async function completeOnboarding(userId: string, input: OnboardingInput) {
   const result = await db.$transaction(async (tx) => {
-    // 0. Idempotency check — fetch the user INSIDE the transaction.
+    // Atomically claim onboarding. PostgreSQL locks this user row until the
+    // transaction commits; a concurrent submission then matches zero rows.
+    // Any subsequent failure rolls back the claim along with the workspace.
+    const claim = await tx.user.updateMany({
+      where: { id: userId, onboardedAt: null, status: 'ACTIVE' },
+      data: { onboardedAt: new Date() },
+    });
+    if (claim.count === 0) {
+      throw new AuthError('Account is inactive or already onboarded', 409);
+    }
     const user = await tx.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { id: true, name: true, email: true, onboardedAt: true },
+      select: { id: true, name: true, email: true },
     });
-
-    if (user.onboardedAt) {
-      throw new AuthError('Already onboarded', 409);
-    }
 
     // 1. Create the workspace (tenant).
     const workspaceName = input.projectName?.trim() || `${user.name ?? user.email}'s Workspace`;
@@ -189,14 +194,13 @@ export async function completeOnboarding(userId: string, input: OnboardingInput)
       }
     }
 
-    // 6. Persist profile fields & mark user as onboarded (server-side source of truth).
+    // 6. Persist profile fields. The onboarding timestamp was claimed above.
     await tx.user.update({
       where: { id: userId },
       data: {
         ...(input.name?.trim() ? { name: input.name.trim() } : {}),
         ...(input.jobTitle?.trim() ? { jobTitle: input.jobTitle.trim() } : {}),
         ...(input.avatarColor?.trim() ? { avatarColor: input.avatarColor.trim() } : {}),
-        onboardedAt: new Date(),
       },
     });
 
