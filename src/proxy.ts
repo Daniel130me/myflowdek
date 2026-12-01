@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
-import { rateLimit, RATE_LIMITS, retryAfterSeconds } from '@/lib/rate-limit';
+import { getClientId, rateLimit, RATE_LIMITS, retryAfterSeconds } from '@/lib/rate-limit';
+import { SESSION_COOKIE_NAME } from '@/lib/auth.constants';
 
 /**
  * Global API mutation rate limiting (audit Table 7.1 — "Rate-limit wiring:
@@ -38,10 +39,10 @@ export async function proxy(request: NextRequest) {
   // (NextAuth's own authorize() limits login separately).
   let identity: string;
   try {
-    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
-    identity = token?.sub ? `user:${token.sub}` : `ip:${clientIp(request)}`;
+    const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET, cookieName: SESSION_COOKIE_NAME });
+    identity = token?.sub ? `user:${token.sub}` : `ip:${getClientId(request)}`;
   } catch {
-    identity = `ip:${clientIp(request)}`;
+    identity = `ip:${getClientId(request)}`;
   }
 
   const result = rateLimit(`mutation:${identity}`, RATE_LIMITS.generalMutation);
@@ -56,17 +57,6 @@ export async function proxy(request: NextRequest) {
   }
 
   return NextResponse.next();
-}
-
-function clientIp(request: NextRequest): string {
-  // x-forwarded-for is only honoured when the deployment runs behind the
-  // platform proxy that overwrites it (TRUST_PROXY=true) — same policy as
-  // getClientId() in lib/rate-limit.
-  if (process.env.TRUST_PROXY === 'true') {
-    const forwarded = request.headers.get('x-forwarded-for');
-    if (forwarded) return forwarded.split(',')[0].trim();
-  }
-  return request.headers.get('x-real-ip') ?? 'unknown';
 }
 
 export const config = {

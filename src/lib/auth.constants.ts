@@ -37,6 +37,9 @@ export const DEFAULT_JOB_TITLE_FALLBACK = 'Project Manager';
 /** NextAuth session strategy. JWT keeps the app stateless (no session table). */
 export const SESSION_STRATEGY = 'jwt' as const;
 
+/** Explicit NextAuth cookie name shared by session issuance and API proxy. */
+export const SESSION_COOKIE_NAME = 'next-auth.session-token';
+
 /** Route NextAuth redirects to when a user must sign in. */
 export const LOGIN_PATH = '/login';
 

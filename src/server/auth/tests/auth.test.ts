@@ -97,6 +97,32 @@ describe('password policy', () => {
 /* ====================== RATE LIMITER TESTS ====================== */
 
 describe('rate limiter', () => {
+  test('HTTPS proxy isolates authenticated rate limits by session identity', async () => {
+    const { NextRequest } = await import('next/server');
+    const { encode } = await import('next-auth/jwt');
+    const { SESSION_COOKIE_NAME } = await import('@/lib/auth.constants');
+    const { proxy } = await import('@/proxy');
+    const originalSecret = process.env.NEXTAUTH_SECRET;
+    const secret = 'test-proxy-session-secret';
+    process.env.NEXTAUTH_SECRET = secret;
+    try {
+      const first = await encode({ token: { sub: `proxy-first-${RUN_ID}` }, secret });
+      const second = await encode({ token: { sub: `proxy-second-${RUN_ID}` }, secret });
+      const request = (token: string) => new NextRequest('https://flowdeck.example/api/tasks', {
+        method: 'POST',
+        headers: { cookie: `${SESSION_COOKIE_NAME}=${token}`, 'x-real-ip': '192.0.2.21' },
+      });
+      for (let i = 0; i < RATE_LIMITS.generalMutation.maxRequests; i++) {
+        assert.equal((await proxy(request(first))).status, 200);
+      }
+      assert.equal((await proxy(request(first))).status, 429);
+      assert.equal((await proxy(request(second))).status, 200);
+    } finally {
+      if (originalSecret === undefined) delete process.env.NEXTAUTH_SECRET;
+      else process.env.NEXTAUTH_SECRET = originalSecret;
+    }
+  });
+
   test('allows requests up to the limit then blocks', () => {
     const key = `test-rl-${RUN_ID}`;
     const config = { maxRequests: 3, windowMs: 60_000 };

@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { db } from '@/server/db/client';
 import {
   SESSION_STRATEGY,
+  SESSION_COOKIE_NAME,
   LOGIN_PATH,
   DEFAULT_JOB_TITLE_FALLBACK,
   DEFAULT_AVATAR_COLOR,
@@ -54,7 +55,7 @@ export const authOptions: NextAuthOptions = {
   secret: authSecret(),
   cookies: {
     sessionToken: {
-      name: 'next-auth.session-token',
+      name: SESSION_COOKIE_NAME,
       options: {
         httpOnly: true,
         // Same-site SPA: 'lax' restores the implicit CSRF defence that
