@@ -6,12 +6,13 @@
  * the Map with Redis or a shared store.
  *
  * The limiter is intentionally simple — no external dependencies, no
- * background cleanup (expired entries are lazily evicted on access).
+ * background timers (expired entries are periodically evicted on access).
  */
 
 interface Bucket {
   /** Timestamps of requests within the window. */
   hits: number[];
+  expiresAt: number;
 }
 
 interface RateLimitConfig {
@@ -35,6 +36,33 @@ export const RATE_LIMITS = {
 } as const;
 
 const buckets = new Map<string, Bucket>();
+const CLEANUP_INTERVAL_MS = 60_000;
+let nextCleanupAt = 0;
+
+/** Reclaim inactive keys without a background timer or per-request full scan. */
+export function pruneExpiredRateLimits(now = Date.now()): { buckets: number; failures: number } {
+  let removedBuckets = 0;
+  let removedFailures = 0;
+  for (const [key, bucket] of buckets) {
+    if (bucket.expiresAt <= now) {
+      buckets.delete(key);
+      removedBuckets++;
+    }
+  }
+  for (const [key, failure] of failureCounts) {
+    if (failure.last + FAILURE_TTL_MS <= now) {
+      failureCounts.delete(key);
+      removedFailures++;
+    }
+  }
+  return { buckets: removedBuckets, failures: removedFailures };
+}
+
+function maybePrune(now: number): void {
+  if (now < nextCleanupAt) return;
+  nextCleanupAt = now + CLEANUP_INTERVAL_MS;
+  pruneExpiredRateLimits(now);
+}
 
 /**
  * Check whether a request from `key` should be allowed under the given config.
@@ -44,6 +72,7 @@ const buckets = new Map<string, Bucket>();
  */
 export function rateLimit(key: string, config: RateLimitConfig): { allowed: boolean; retryAfterMs?: number } {
   const now = Date.now();
+  maybePrune(now);
   const windowStart = now - config.windowMs;
 
   const existing = buckets.get(key);
@@ -59,7 +88,7 @@ export function rateLimit(key: string, config: RateLimitConfig): { allowed: bool
 
   // Record the hit.
   hits.push(now);
-  buckets.set(key, { hits });
+  buckets.set(key, { hits, expiresAt: now + config.windowMs });
   return { allowed: true };
 }
 
@@ -97,6 +126,7 @@ function backoffMultiplier(count: number): number {
 /** Record a failed auth attempt for `key`; returns the widened window in ms. */
 export function recordAuthFailure(key: string, baseWindowMs: number): number {
   const now = Date.now();
+  maybePrune(now);
   const prev = failureCounts.get(key);
   const count = prev && now - prev.last < FAILURE_TTL_MS ? prev.count + 1 : 1;
   failureCounts.set(key, { count, last: now });
