@@ -145,6 +145,7 @@ export async function createTask(
       name: input.name,
       description: input.description ?? null,
       status: input.status ?? 'backlog',
+      completedAt: input.status === 'done' ? new Date() : null,
       priority: input.priority ?? 'medium',
       startDate: input.startDate ? new Date(input.startDate) : null,
       dueDate: input.dueDate ? new Date(input.dueDate) : null,
@@ -229,7 +230,7 @@ export async function updateTask(
   // Fetch the current state to diff against (for activity descriptions).
   const before = await db.task.findUnique({
     where: { id: taskId },
-    select: { status: true, priority: true, assigneeId: true, dueDate: true, name: true, projectId: true },
+    select: { status: true, completedAt: true, priority: true, assigneeId: true, dueDate: true, name: true, projectId: true },
   });
   if (!before) throw new AuthError('Task not found', 404);
 
@@ -295,7 +296,7 @@ export async function updateTask(
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.status !== undefined ? {
           status: input.status,
-          completedAt: input.status === 'done' ? new Date() : null,
+          completedAt: input.status === 'done' ? before.completedAt ?? new Date() : null,
         } : {}),
         ...(input.priority !== undefined ? { priority: input.priority } : {}),
         ...(input.startDate !== undefined
@@ -306,6 +307,7 @@ export async function updateTask(
           : {}),
         ...(input.duration !== undefined ? { duration: input.duration } : {}),
         ...(input.progress !== undefined ? { progress: input.progress } : {}),
+        ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
         ...(input.assigneeId !== undefined ? { assigneeId: input.assigneeId } : {}),
         ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
         ...(input.sectionId !== undefined ? { sectionId: input.sectionId } : {}),

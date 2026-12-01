@@ -760,3 +760,39 @@ describe('behavioral persistence — reorder, duplicate, hydration, custom field
     assert.equal(tagsAfter.length, 0, 'tag must be removed after rollback');
   });
 });
+
+
+describe('project execution regressions', () => {
+  test('task creation and updates preserve completion and ordering', async () => {
+    const owner = await prisma.user.create({ data: { email: testEmail('task-state') } });
+    const { project } = await completeOnboarding(owner.id, { projectName: 'Task state' });
+    const task = await createTask(project!.id, owner.id, { name: 'Completed task', status: 'done' });
+    assert.ok(task.completedAt);
+    const updated = await updateTask(task.id, { status: 'done', sortOrder: 25 }, owner.id);
+    assert.equal(updated.completedAt?.getTime(), task.completedAt.getTime());
+    assert.equal(updated.sortOrder, 25);
+    const reopened = await updateTask(task.id, { status: 'backlog' }, owner.id);
+    assert.equal(reopened.completedAt, null);
+  });
+
+  test('overlapping recurrence runs create a single successor after a missed run', async () => {
+    const { processRecurringTasks } = await import('@/server/tasks/recurrence.service');
+    const owner = await prisma.user.create({ data: { email: testEmail('recurrence-overlap') } });
+    const { project } = await completeOnboarding(owner.id, { projectName: 'Recurring project' });
+    const source = await prisma.task.create({
+      data: {
+        name: 'Recurring task', projectId: project!.id, status: 'done',
+        recurrence: 'daily', completedAt: new Date('2026-01-01T12:00:00Z'),
+        dueDate: new Date('2026-01-01T00:00:00Z'), assigneeId: owner.id,
+      },
+    });
+    await Promise.all([processRecurringTasks(), processRecurringTasks()]);
+    const successors = await prisma.task.findMany({ where: { recurrenceSourceId: source.id } });
+    assert.equal(successors.length, 1);
+    assert.equal(successors[0].status, 'backlog');
+    assert.equal(successors[0].dueDate?.toISOString(), '2026-01-02T00:00:00.000Z');
+    assert.equal(successors[0].assigneeId, owner.id);
+    await processRecurringTasks();
+    assert.equal(await prisma.task.count({ where: { recurrenceSourceId: source.id } }), 1);
+  });
+});
