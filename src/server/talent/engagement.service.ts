@@ -69,6 +69,9 @@ export async function createDraftEngagement(userId: string, input: CreateEngagem
   if (!professionalProfile) {
     throw new ServiceError('Professional profile not found.', 404);
   }
+  if (professionalProfile.status !== 'PUBLISHED') {
+    throw new ServiceError('Professional profile is not published.', 409);
+  }
   if (professionalProfile.userId === userId) {
     throw new ServiceError('You cannot create an engagement with yourself.', 400);
   }
