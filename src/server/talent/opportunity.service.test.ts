@@ -248,13 +248,22 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
     assert.equal(ownProposals1.length, 1);
     assert.equal(ownProposals1[0].id, proposal1.id);
 
+    // Applicants cannot exercise the project manager's proposal powers.
+    for (const action of [shortlistTalentProposal, rejectTalentProposal, acceptTalentProposal]) {
+      await assert.rejects(() => action(proposal1.id, talentUser2.id), /only a project owner or admin/i);
+    }
+
     // 8. Shortlist talent 1
     const shortlisted1 = await shortlistTalentProposal(proposal1.id, manager.id);
     assert.equal(shortlisted1.status, 'SHORTLISTED');
 
-    // 9. Accept talent 1 proposal (Atomic Award Flow)
-    const accepted1 = await acceptTalentProposal(proposal1.id, manager.id);
-    assert.equal(accepted1.status, 'ACCEPTED');
+    // 9. Competing award requests must not create two engagements.
+    const outcomes = await Promise.allSettled([
+      acceptTalentProposal(proposal1.id, manager.id),
+      acceptTalentProposal(proposal2.id, manager.id),
+    ]);
+    assert.equal(outcomes.filter((result) => result.status === 'fulfilled').length, 1);
+    assert.equal(await db.engagement.count({ where: { opportunityId: published.id } }), 1);
 
     // 10. Verify Proposal 2 is automatically REJECTED and Opportunity is AWARDED
     const [oppRecord, rejectedProp2] = await Promise.all([
@@ -264,7 +273,8 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
 
     assert.equal(oppRecord.status, 'AWARDED');
     assert.ok(oppRecord.closedAt);
-    assert.equal(rejectedProp2.status, 'REJECTED');
+    const persisted1 = await db.talentProposal.findUniqueOrThrow({ where: { id: proposal1.id } });
+    assert.deepEqual([persisted1.status, rejectedProp2.status].sort(), ['ACCEPTED', 'REJECTED']);
   } finally {
     await db.workspace.delete({ where: { id: workspace.id } });
     await db.user.deleteMany({
