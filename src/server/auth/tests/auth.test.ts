@@ -381,6 +381,28 @@ describe('onboarding', () => {
 /* ====================== AUTHORIZATION TESTS ====================== */
 
 describe('authorization helpers', () => {
+  test('member management protects owners and revokes project access on workspace removal', async () => {
+    const { updateMemberRole, removeWorkspaceMember } = await import('@/server/workspaces/member-service');
+    const { updateProjectMemberRole } = await import('@/server/projects/project-members.service');
+    const owner = await prisma.user.create({ data: { email: testEmail('member-owner') } });
+    const admin = await prisma.user.create({ data: { email: testEmail('member-admin') } });
+    try {
+      const { workspace, project } = await completeOnboarding(owner.id, { projectName: 'Access boundary' });
+      await prisma.workspaceMember.create({ data: { workspaceId: workspace.id, userId: admin.id, role: 'ADMIN' } });
+      await prisma.projectMember.create({ data: { projectId: project!.id, userId: admin.id, role: 'ADMIN' } });
+      const conflict = (error: unknown) => error instanceof AuthError && error.statusCode === 409;
+      await assert.rejects(updateMemberRole(workspace.id, owner.id, { role: 'MEMBER' }, admin.id), conflict);
+      await assert.rejects(updateProjectMemberRole(project!.id, owner.id, { role: 'MEMBER' }, admin.id), conflict);
+      await removeWorkspaceMember(workspace.id, admin.id);
+      await assert.rejects(requireProjectMember(admin.id, project!.id), (error: unknown) => error instanceof AuthError && error.statusCode === 403);
+      assert.equal((await requireWorkspaceMember(owner.id, workspace.id)).role, 'OWNER');
+      assert.equal((await requireProjectMember(owner.id, project!.id)).membership.role, 'OWNER');
+    } finally {
+      await deleteUserCascade(owner.id);
+      await deleteUserCascade(admin.id);
+    }
+  });
+
   test('unauthorized workspace access rejected', async () => {
     const owner = await prisma.user.create({
       data: { email: testEmail('ws-owner'), name: 'WS Owner', passwordHash: 'hash' },
