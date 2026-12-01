@@ -104,12 +104,17 @@ export const authOptions: NextAuthOptions = {
         let ip: string | null = null;
         let userAgent: string | null = null;
         try {
-          const headers = (req as { headers?: Headers })?.headers;
-          ip = process.env.TRUST_PROXY === 'true'
-            ? headers?.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
-            : null;
-          ip = ip ?? headers?.get('x-real-ip') ?? 'unknown';
-          userAgent = headers?.get('user-agent') ?? null;
+          const headers = req?.headers;
+          const readHeader = (name: string): string | null => {
+            if (headers instanceof Headers) return headers.get(name);
+            const value = headers?.[name];
+            return typeof value === 'string' ? value : Array.isArray(value) ? value[0] ?? null : null;
+          };
+          if (process.env.TRUST_PROXY === 'true') {
+            ip = readHeader('x-forwarded-for')?.split(',')[0]?.trim() || readHeader('x-real-ip');
+          }
+          ip = ip || 'unknown';
+          userAgent = readHeader('user-agent');
         } catch {
           // Headers not available in this runtime — proceed without them.
         }
@@ -200,6 +205,13 @@ export const authOptions: NextAuthOptions = {
             return null;
           }
 
+          const valid = await bcrypt.compare(password, user.passwordHash);
+          if (!valid) {
+            recordAuthFailure(email, RATE_LIMITS.login.windowMs);
+            await audit({ userId: user.id, action: 'login_failed', ip, userAgent, meta: { reason: 'wrong_password' } });
+            return null;
+          }
+
           // Email verification enforcement (audit H-19). The subsystem was
           // fully built (hashed single-use tokens, 24h TTL) but login never
           // checked it, making it dead weight. Opt-in via env so the cutover
@@ -213,13 +225,6 @@ export const authOptions: NextAuthOptions = {
             // NextAuth surfaces this message to signIn({redirect:false}),
             // which the login page maps to a verify notice + resend path.
             throw new Error('EMAIL_NOT_VERIFIED');
-          }
-
-          const valid = await bcrypt.compare(password, user.passwordHash);
-          if (!valid) {
-            recordAuthFailure(email, RATE_LIMITS.login.windowMs);
-            await audit({ userId: user.id, action: 'login_failed', ip, userAgent, meta: { reason: 'wrong_password' } });
-            return null;
           }
 
           clearAuthFailures(email);
@@ -248,13 +253,10 @@ export const authOptions: NextAuthOptions = {
   pages: { signIn: LOGIN_PATH },
   callbacks: {
     async redirect({ url, baseUrl }) {
-      if (url.startsWith('/')) return url;
       try {
-        const urlObj = new URL(url);
         const baseObj = new URL(baseUrl);
-        if (urlObj.origin === baseObj.origin || urlObj.hostname.endsWith('run.app') || urlObj.hostname === 'localhost') {
-          return url;
-        }
+        const urlObj = new URL(url, baseObj);
+        if (urlObj.origin === baseObj.origin) return urlObj.href;
       } catch {
         // invalid URL
       }
@@ -288,14 +290,18 @@ export const authOptions: NextAuthOptions = {
             sessionVersion: true,
           },
         });
-        if (dbUser) {
-          if (dbUser.name) token.name = dbUser.name;
+        // Refresh profile fields only for a still-valid session. Never let a
+        // client-triggered refresh adopt a newer revocation version.
+        if (!dbUser || dbUser.status !== 'ACTIVE' || dbUser.sessionVersion !== (token.sessionVersion ?? 0)) {
+          return {};
+        }
+        {
+          token.name = dbUser.name;
           token.onboardedAt = dbUser.onboardedAt
             ? String(dbUser.onboardedAt)
             : null;
           token.jobTitle = dbUser.jobTitle ?? undefined;
           token.avatarColor = dbUser.avatarColor ?? undefined;
-          token.sessionVersion = dbUser.sessionVersion;
         }
       }
 

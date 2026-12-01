@@ -60,12 +60,20 @@ export async function updateMemberRole(
     return await db.workspaceMember.update({
       where: {
         workspaceId_userId: { workspaceId, userId: targetUserId },
+        role: { not: 'OWNER' },
       },
       data: { role: input.role },
       select: memberSelect,
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+      const target = await db.workspaceMember.findUnique({
+        where: { workspaceId_userId: { workspaceId, userId: targetUserId } },
+        select: { role: true },
+      });
+      if (target?.role === 'OWNER') {
+        throw new AuthError('Cannot change the owner role. Transfer ownership first.', 409);
+      }
       throw new AuthError('Member not found in this workspace', 404);
     }
     throw err;
@@ -77,30 +85,35 @@ export async function updateMemberRole(
  *   - Cannot remove the OWNER (use transfer-ownership first).
  *   - A member removing themselves = "leave workspace".
  *
- * Cascades: their ProjectMember rows are NOT auto-removed (they reference
- * Project, not Workspace). A future enhancement could clean those up.
+ * Removing workspace membership also revokes project membership in that
+ * workspace. Ownership must be transferred before removing a project owner.
  */
 export async function removeWorkspaceMember(
   workspaceId: string,
   targetUserId: string,
 ) {
-  // Block removal of the OWNER — they must transfer ownership first.
-  const membership = await db.workspaceMember.findUnique({
-    where: { workspaceId_userId: { workspaceId, userId: targetUserId } },
-    select: { role: true },
-  });
-  if (!membership) {
-    throw new AuthError('Member not found in this workspace', 404);
-  }
-  if (membership.role === 'OWNER') {
-    throw new AuthError(
-      'Cannot remove the workspace owner. Transfer ownership first.',
-      409,
-    );
-  }
-
-  await db.workspaceMember.delete({
-    where: { workspaceId_userId: { workspaceId, userId: targetUserId } },
+  await db.$transaction(async (tx) => {
+    const removed = await tx.workspaceMember.deleteMany({
+      where: { workspaceId, userId: targetUserId, role: { not: 'OWNER' } },
+    });
+    if (removed.count === 0) {
+      const membership = await tx.workspaceMember.findUnique({
+        where: { workspaceId_userId: { workspaceId, userId: targetUserId } },
+        select: { role: true },
+      });
+      if (!membership) throw new AuthError('Member not found in this workspace', 404);
+      throw new AuthError('Cannot remove the workspace owner. Transfer ownership first.', 409);
+    }
+    const ownedProject = await tx.project.findFirst({
+      where: { workspaceId, OR: [{ ownerId: targetUserId }, { members: { some: { userId: targetUserId, role: 'OWNER' } } }] },
+      select: { id: true },
+    });
+    if (ownedProject) {
+      throw new AuthError('Cannot remove a member who owns a project in this workspace.', 409);
+    }
+    await tx.projectMember.deleteMany({
+      where: { userId: targetUserId, project: { workspaceId } },
+    });
   });
 }
 
@@ -137,7 +150,7 @@ export async function transferOwnership(
   return db.$transaction(async (tx) => {
     // Demote current owner to ADMIN.
     await tx.workspaceMember.update({
-      where: { workspaceId_userId: { workspaceId, userId: currentOwnerId } },
+      where: { workspaceId_userId: { workspaceId, userId: currentOwnerId }, role: 'OWNER' },
       data: { role: 'ADMIN' },
     });
     // Promote new owner.

@@ -107,12 +107,19 @@ export async function updateProjectMemberRole(
 
   try {
     return await db.projectMember.update({
-      where: { projectId_userId: { projectId, userId: targetUserId } },
+      where: { projectId_userId: { projectId, userId: targetUserId }, role: { not: 'OWNER' } },
       data: { role: input.role },
       select: memberSelect,
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+      const target = await db.projectMember.findUnique({
+        where: { projectId_userId: { projectId, userId: targetUserId } },
+        select: { role: true },
+      });
+      if (target?.role === 'OWNER') {
+        throw new AuthError('Cannot change the project owner role. Transfer ownership first.', 409);
+      }
       throw new AuthError('Member not found in this project', 404);
     }
     throw err;
