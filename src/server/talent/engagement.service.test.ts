@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { canAccessTaskAsExternalProfessional } from '@/server/auth/authorization';
 import { db } from '@/server/db/client';
-import { acceptEngagement, cancelEngagement, getEngagementDetail } from './engagement.service';
+import { acceptEngagement, cancelEngagement, createDraftEngagement, getEngagementDetail } from './engagement.service';
 
 test('accepted engagement grants only scoped task access and preserves the internal assignee', async () => {
   const runId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -66,6 +66,12 @@ test('accepted engagement grants only scoped task access and preserves the inter
   });
 
   try {
+    const draftInput = { taskId: task.id, professionalProfileId: profile.id, title: 'Eligibility test', scopeDescription: 'Verify professional eligibility before contracting.', agreedPrice: 100_000, currency: 'NGN' };
+    for (const status of ['DRAFT', 'SUSPENDED'] as const) {
+      await db.professionalProfile.update({ where: { id: profile.id }, data: { status } });
+      await assert.rejects(createDraftEngagement(client.id, draftInput), /Professional profile is not published/);
+    }
+    await db.professionalProfile.update({ where: { id: profile.id }, data: { status: 'PUBLISHED' } });
     assert.equal(await canAccessTaskAsExternalProfessional(professional.id, task.id), false);
 
     const accepted = await acceptEngagement(professional.id, engagement.id);
