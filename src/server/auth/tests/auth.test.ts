@@ -269,9 +269,62 @@ describe('authentication', () => {
   });
 });
 
+/* ====================== SESSION SECURITY TESTS ====================== */
+
+describe('session security', () => {
+  test('redirects stay on the application origin', async () => {
+    const { authOptions } = await import('@/lib/auth');
+    const redirect = authOptions.callbacks!.redirect!;
+    const baseUrl = 'https://flowdeck.example';
+    assert.equal(await redirect({ url: '/projects', baseUrl }), baseUrl + '/projects');
+    for (const url of ['//other.example', 'https://other.run.app', 'https://notrun.app', 'http://localhost:3000', '/\\other.example']) {
+      assert.equal(await redirect({ url, baseUrl }), baseUrl);
+    }
+  });
+
+  test('session update cannot revive a revoked or disabled session', async () => {
+    const { authOptions } = await import('@/lib/auth');
+    const jwt = authOptions.callbacks!.jwt!;
+    const user = await prisma.user.create({
+      data: { email: testEmail('session-revoked'), name: 'Session Test', passwordHash: 'hash', sessionVersion: 1 },
+    });
+    try {
+      const refresh = (sessionVersion: number) => jwt({
+        token: { id: user.id, sub: user.id, sessionVersion }, trigger: 'update',
+      } as Parameters<typeof jwt>[0]);
+      assert.equal((await refresh(1))?.id, user.id);
+      assert.equal((await refresh(0))?.id, undefined);
+      await prisma.user.update({ where: { id: user.id }, data: { status: 'DISABLED' } });
+      assert.equal((await refresh(1))?.id, undefined);
+    } finally {
+      await deleteUserCascade(user.id);
+    }
+  });
+});
+
 /* ====================== ONBOARDING TESTS ====================== */
 
 describe('onboarding', () => {
+  test('concurrent onboarding creates exactly one workspace', async () => {
+    const user = await prisma.user.create({
+      data: { email: testEmail('concurrent-onboarding'), name: 'Concurrent Test', passwordHash: 'hash' },
+    });
+    try {
+      const results = await Promise.allSettled([
+        completeOnboarding(user.id, { projectName: 'Concurrent A' }),
+        completeOnboarding(user.id, { projectName: 'Concurrent B' }),
+      ]);
+      assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+      const rejected = results.find((result) => result.status === 'rejected');
+      assert.ok(rejected && rejected.status === 'rejected' && rejected.reason instanceof AuthError);
+      assert.equal(rejected.reason.statusCode, 409);
+      const count = await prisma.workspaceMember.count({ where: { userId: user.id } });
+      assert.equal(count, 1);
+    } finally {
+      await deleteUserCascade(user.id);
+    }
+  });
+
   test('creates workspace with OWNER role and sets onboardedAt', async () => {
     const email = testEmail('onboard');
     const user = await prisma.user.create({
