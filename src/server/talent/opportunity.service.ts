@@ -598,6 +598,19 @@ export async function withdrawTalentProposal(proposalId: string, userId: string)
   return toProposalDto(updated);
 }
 
+/** Verify a proposal manager against the task's actual project. */
+async function requireProposalManager(tx: Prisma.TransactionClient, opportunityId: string, userId: string) {
+  const membership = await tx.projectMember.findFirst({
+    where: {
+      userId,
+      role: { in: ['OWNER', 'ADMIN'] },
+      project: { tasks: { some: { talentOpportunities: { some: { id: opportunityId } } } } },
+    },
+    select: { userId: true },
+  });
+  if (!membership) throw new ServiceError('Only a project owner or admin can manage proposals.', 403);
+}
+
 /**
  * Shortlist a proposal (manager only).
  */
@@ -608,12 +621,13 @@ export async function shortlistTalentProposal(proposalId: string, managerUserId:
   });
 
   if (!proposal) throw new ServiceError('Proposal was not found.', 404);
+  await requireProposalManager(db, proposal.opportunityId, managerUserId);
   if (proposal.status !== 'SUBMITTED') {
     throw new ServiceError('Only submitted proposals can be shortlisted.', 400);
   }
 
   const updated = await db.talentProposal.update({
-    where: { id: proposal.id },
+    where: { id: proposal.id, status: 'SUBMITTED' },
     data: { status: 'SHORTLISTED', reviewedAt: new Date() },
     select: proposalDetailSelect,
   });
@@ -637,12 +651,13 @@ export async function rejectTalentProposal(proposalId: string, managerUserId: st
   });
 
   if (!proposal) throw new ServiceError('Proposal was not found.', 404);
+  await requireProposalManager(db, proposal.opportunityId, managerUserId);
   if (proposal.status === 'ACCEPTED' || proposal.status === 'WITHDRAWN') {
     throw new ServiceError(`Cannot reject a proposal with status ${proposal.status}.`, 400);
   }
 
   const updated = await db.talentProposal.update({
-    where: { id: proposal.id },
+    where: { id: proposal.id, status: { in: ['SUBMITTED', 'SHORTLISTED', 'REJECTED'] } },
     data: { status: 'REJECTED', respondedAt: new Date() },
     select: proposalDetailSelect,
   });
@@ -675,6 +690,7 @@ export async function acceptTalentProposal(proposalId: string, managerUserId: st
     });
 
     if (!proposal) throw new ServiceError('Proposal was not found.', 404);
+    await requireProposalManager(tx, proposal.opportunityId, managerUserId);
     if (proposal.status !== 'SUBMITTED' && proposal.status !== 'SHORTLISTED') {
       throw new ServiceError(`Cannot accept a proposal with status ${proposal.status}.`, 400);
     }
@@ -684,9 +700,19 @@ export async function acceptTalentProposal(proposalId: string, managerUserId: st
 
     const respondedAt = new Date();
 
+    // Claim the opportunity before changing any proposal rows. Concurrent
+    // award requests serialize on this row; only one can transition PUBLISHED.
+    const claimed = await tx.talentOpportunity.updateMany({
+      where: { id: proposal.opportunityId, status: 'PUBLISHED' },
+      data: { status: 'AWARDED', closedAt: respondedAt },
+    });
+    if (claimed.count !== 1) {
+      throw new ServiceError('Opportunity has already been awarded or closed.', 409);
+    }
+
     // 1. Mark chosen proposal ACCEPTED
     const acceptedProposal = await tx.talentProposal.update({
-      where: { id: proposal.id },
+      where: { id: proposal.id, status: { in: ['SUBMITTED', 'SHORTLISTED'] } },
       data: { status: 'ACCEPTED', respondedAt },
       select: proposalDetailSelect,
     });
@@ -699,12 +725,6 @@ export async function acceptTalentProposal(proposalId: string, managerUserId: st
         status: { in: ['SUBMITTED', 'SHORTLISTED'] },
       },
       data: { status: 'REJECTED', respondedAt },
-    });
-
-    // 3. Mark opportunity AWARDED
-    await tx.talentOpportunity.update({
-      where: { id: proposal.opportunityId },
-      data: { status: 'AWARDED', closedAt: respondedAt },
     });
 
     // 4. Create engagement offer awaiting professional acceptance

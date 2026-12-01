@@ -187,13 +187,26 @@ test('Phase 7 Payment lifecycle: initialize, simulate webhook funding, payout ac
       },
     };
 
-    const webhookResult = await paymentService.handleWebhookEvent(
-      JSON.stringify(webhookPayload),
-      'test-signature',
-      webhookPayload
-    );
+    // Malformed funding claims must neither change payment state nor consume
+    // the event identifier, so a corrected provider retry remains possible.
+    for (const data of [
+      { ...webhookPayload.data, amount: undefined },
+      { ...webhookPayload.data, currency: undefined },
+      { ...webhookPayload.data, amount: 1 },
+    ]) {
+      const invalid = { ...webhookPayload, data };
+      await assert.rejects(
+        () => paymentService.handleWebhookEvent(JSON.stringify(invalid), 'test-signature', invalid),
+        /Webhook funding amount|Webhook amount|Webhook currency/i,
+      );
+    }
+    assert.equal((await db.engagementPayment.findUniqueOrThrow({ where: { id: initResult.payment.id } })).state, 'FUNDING_PENDING');
 
-    assert.equal(webhookResult.status, 'success');
+    const deliveries = await Promise.all([
+      paymentService.handleWebhookEvent(JSON.stringify(webhookPayload), 'test-signature', webhookPayload),
+      paymentService.handleWebhookEvent(JSON.stringify(webhookPayload), 'test-signature', webhookPayload),
+    ]);
+    assert.deepEqual(deliveries.map((result) => result.status).sort(), ['already_processed', 'success']);
 
     // Repeat webhook call to verify idempotency
     const repeatResult = await paymentService.handleWebhookEvent(
