@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { canAccessTaskAsExternalProfessional } from '@/server/auth/authorization';
 import { db } from '@/server/db/client';
-import { acceptEngagement, cancelEngagement, createDraftEngagement, getEngagementDetail, sendEngagementOffer, updateDraftEngagement } from './engagement.service';
+import { acceptEngagement, cancelEngagement, createDraftEngagement, getEngagementDetail, sendEngagementOffer, submitDeliverable, updateDraftEngagement } from './engagement.service';
 
 test('accepted engagement grants only scoped task access and preserves the internal assignee', async () => {
   const runId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -99,6 +99,23 @@ test('accepted engagement grants only scoped task access and preserves the inter
       }),
       null,
     );
+
+    const other = await createDraftEngagement(client.id, {
+      ...draftInput, milestones: [{ title: 'Other milestone', amount: 100_000 }],
+    });
+    const foreignMilestone = await db.engagementMilestone.findFirstOrThrow({ where: { engagementId: other.id } });
+    const ownMilestone = await db.engagementMilestone.create({
+      data: { engagementId: engagement.id, title: 'Own milestone', amount: 100_000, sortOrder: 0, status: 'PENDING' },
+    });
+    await assert.rejects(submitDeliverable(professional.id, engagement.id, {
+      title: 'Foreign milestone deliverable', milestoneId: foreignMilestone.id,
+    }), /Milestone not found in this engagement/);
+    assert.equal(await db.engagementDeliverable.count({ where: { engagementId: engagement.id } }), 0);
+    await submitDeliverable(professional.id, engagement.id, {
+      title: 'Own milestone deliverable', milestoneId: ownMilestone.id,
+    });
+    assert.equal(await db.engagementDeliverable.count({ where: { engagementId: engagement.id, milestoneId: ownMilestone.id } }), 1);
+    await db.engagement.delete({ where: { id: other.id } });
 
     const detail = await getEngagementDetail(professional.id, engagement.id);
     assert.equal(detail.id, engagement.id);
