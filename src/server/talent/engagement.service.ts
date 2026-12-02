@@ -577,6 +577,16 @@ export async function submitDeliverable(userId: string, engagementId: string, in
   }
 
   return db.$transaction(async (tx) => {
+    if (input.milestoneId) {
+      const milestone = await tx.engagementMilestone.findFirst({
+        where: { id: input.milestoneId, engagementId },
+        select: { id: true },
+      });
+      if (!milestone) {
+        throw new ServiceError('Milestone not found in this engagement.', 404);
+      }
+    }
+
     const deliverable = await tx.engagementDeliverable.create({
       data: {
         engagementId,
