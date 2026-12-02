@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { canAccessTaskAsExternalProfessional } from '@/server/auth/authorization';
 import { db } from '@/server/db/client';
-import { acceptEngagement, cancelEngagement, createDraftEngagement, getEngagementDetail } from './engagement.service';
+import { acceptEngagement, cancelEngagement, createDraftEngagement, getEngagementDetail, sendEngagementOffer, updateDraftEngagement } from './engagement.service';
 
 test('accepted engagement grants only scoped task access and preserves the internal assignee', async () => {
   const runId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -73,6 +73,16 @@ test('accepted engagement grants only scoped task access and preserves the inter
     }
     await db.professionalProfile.update({ where: { id: profile.id }, data: { status: 'PUBLISHED' } });
     assert.equal(await canAccessTaskAsExternalProfessional(professional.id, task.id), false);
+
+    const draft = await createDraftEngagement(client.id, draftInput);
+    await assert.rejects(updateDraftEngagement(client.id, draft.id, { currency: 'USD' }), /cannot be funded/);
+    await assert.rejects(sendEngagementOffer(client.id, draft.id, { currency: 'USD' }), /cannot be funded/);
+    await db.engagement.update({ where: { id: draft.id }, data: { currency: 'USD' } });
+    await assert.rejects(sendEngagementOffer(client.id, draft.id), /cannot be funded/);
+    const repaired = await updateDraftEngagement(client.id, draft.id, { currency: 'NGN' });
+    assert.equal(repaired.currency, 'NGN');
+    assert.equal(repaired.status, 'DRAFT');
+    await db.engagement.delete({ where: { id: draft.id } });
 
     const accepted = await acceptEngagement(professional.id, engagement.id);
     assert.equal(accepted.status, 'ACTIVE');
