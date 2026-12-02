@@ -239,6 +239,21 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
     });
     assert.equal(proposal2.status, 'SUBMITTED');
 
+    // An expired deadline prevents editing without changing persisted terms.
+    await db.talentOpportunity.update({
+      where: { id: published.id },
+      data: { applicationDeadline: new Date(Date.now() - 60_000) },
+    });
+    await assert.rejects(
+      () => updateTalentProposal(proposal1.id, talentUser1.id, { proposedPrice: 1300 }),
+      /application deadline has passed/i,
+    );
+    assert.equal((await db.talentProposal.findUniqueOrThrow({ where: { id: proposal1.id } })).proposedPrice.toString(), '1200');
+    await db.talentOpportunity.update({
+      where: { id: published.id },
+      data: { applicationDeadline: null },
+    });
+
     // 6. Check proposals list for manager
     const managerProposals = await listProposalsForOpportunity(published.id);
     assert.equal(managerProposals.length, 2);
