@@ -22,20 +22,24 @@ import {
 import { ServiceError } from '@/server/http/errors';
 export { ServiceError };
 
-/**
- * Creates a new engagement in DRAFT state.
- */
-export async function createDraftEngagement(userId: string, input: CreateEngagementInput) {
+function assertFundableCurrency(currency: string) {
   // Currency must be fundable at launch (audit H-20): engagements defaulted
   // to USD while funding only supports NGN, so a default-currency engagement
   // could never be paid. Reject unsupported currencies here, up front, with
   // a clear error instead of a 400 at fund time.
-  if (!SUPPORTED_PAYMENT_CURRENCIES.includes(input.currency as (typeof SUPPORTED_PAYMENT_CURRENCIES)[number])) {
+  if (!SUPPORTED_PAYMENT_CURRENCIES.includes(currency as (typeof SUPPORTED_PAYMENT_CURRENCIES)[number])) {
     throw new ServiceError(
-      `Currency "${input.currency}" cannot be funded yet. The payment launch supports ${SUPPORTED_PAYMENT_CURRENCIES.join('/')} engagements only.`,
+      `Currency "${currency}" cannot be funded yet. The payment launch supports ${SUPPORTED_PAYMENT_CURRENCIES.join('/')} engagements only.`,
       400,
     );
   }
+}
+
+/**
+ * Creates a new engagement in DRAFT state.
+ */
+export async function createDraftEngagement(userId: string, input: CreateEngagementInput) {
+  assertFundableCurrency(input.currency);
 
   // 1. Verify task access (must be project member with EDIT_TASK capability)
   const task = await db.task.findUnique({
@@ -138,6 +142,8 @@ export async function updateDraftEngagement(userId: string, engagementId: string
     throw new ServiceError('Only draft engagements can be updated.', 400);
   }
 
+  if (input.currency !== undefined) assertFundableCurrency(input.currency);
+
   return db.$transaction(async (tx) => {
     if (input.milestones) {
       await tx.engagementMilestone.deleteMany({
@@ -197,6 +203,8 @@ export async function sendEngagementOffer(userId: string, engagementId: string, 
   if (engagement.status !== 'DRAFT') {
     throw new ServiceError('Only draft engagements can be sent as offers.', 400);
   }
+
+  assertFundableCurrency(input?.currency ?? engagement.currency);
 
   return db.$transaction(async (tx) => {
     if (input?.milestones) {
