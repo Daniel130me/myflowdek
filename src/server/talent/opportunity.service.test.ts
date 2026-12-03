@@ -288,6 +288,11 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
 
     assert.equal(oppRecord.status, 'AWARDED');
     assert.ok(oppRecord.closedAt);
+    for (const action of [closeTaskOpportunity, cancelTaskOpportunity]) {
+      await assert.rejects(() => action(task.id, manager.id), /cannot change an awarded opportunity/i);
+      assert.equal((await db.talentOpportunity.findUniqueOrThrow({ where: { id: published.id } })).status, 'AWARDED');
+      assert.equal(await db.engagement.count({ where: { opportunityId: published.id } }), 1);
+    }
     const persisted1 = await db.talentProposal.findUniqueOrThrow({ where: { id: proposal1.id } });
     assert.deepEqual([persisted1.status, rejectedProp2.status].sort(), ['ACCEPTED', 'REJECTED']);
   } finally {

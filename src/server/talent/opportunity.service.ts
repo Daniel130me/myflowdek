@@ -247,9 +247,12 @@ export async function closeTaskOpportunity(taskId: string, userId: string) {
   });
 
   if (!opportunity) throw new ServiceError('Opportunity was not found.', 404);
+  if (opportunity.status === 'AWARDED') {
+    throw new ServiceError('Cannot change an awarded opportunity.', 409);
+  }
 
   const updated = await db.talentOpportunity.update({
-    where: { id: opportunity.id },
+    where: { id: opportunity.id, status: { not: 'AWARDED' } },
     data: { status: 'CLOSED', closedAt: new Date() },
     select: publicOpportunitySelect,
   });
@@ -273,10 +276,13 @@ export async function cancelTaskOpportunity(taskId: string, userId: string) {
   });
 
   if (!opportunity) throw new ServiceError('Opportunity was not found.', 404);
+  if (opportunity.status === 'AWARDED') {
+    throw new ServiceError('Cannot change an awarded opportunity.', 409);
+  }
 
   const updated = await db.$transaction(async (tx) => {
     const opp = await tx.talentOpportunity.update({
-      where: { id: opportunity.id },
+      where: { id: opportunity.id, status: { not: 'AWARDED' } },
       data: { status: 'CANCELLED', closedAt: new Date() },
       select: publicOpportunitySelect,
     });
