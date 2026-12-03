@@ -544,6 +544,10 @@ export async function updateTalentProposal(
     throw new ServiceError('Opportunity is no longer published.', 400);
   }
 
+  if (proposal.opportunity.applicationDeadline && proposal.opportunity.applicationDeadline <= new Date()) {
+    throw new ServiceError('The application deadline has passed.', 400);
+  }
+
   const updated = await db.talentProposal.update({
     where: { id: proposal.id },
     data: {
