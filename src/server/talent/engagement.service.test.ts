@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { canAccessTaskAsExternalProfessional } from '@/server/auth/authorization';
 import { db } from '@/server/db/client';
-import { acceptEngagement, cancelEngagement, createDraftEngagement, getEngagementDetail, sendEngagementOffer, submitDeliverable, updateDraftEngagement } from './engagement.service';
+import { acceptEngagement, cancelEngagement, declineEngagement, createDraftEngagement, getEngagementDetail, sendEngagementOffer, submitDeliverable, updateDraftEngagement } from './engagement.service';
 
 test('accepted engagement grants only scoped task access and preserves the internal assignee', async () => {
   const runId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -83,6 +83,33 @@ test('accepted engagement grants only scoped task access and preserves the inter
     assert.equal(repaired.currency, 'NGN');
     assert.equal(repaired.status, 'DRAFT');
     await db.engagement.delete({ where: { id: draft.id } });
+
+    // Competing responses must produce exactly one terminal transition and activity.
+    const competing = await db.engagement.create({
+      data: {
+        taskId: task.id,
+        professionalProfileId: profile.id,
+        clientUserId: client.id,
+        status: 'AWAITING_PROFESSIONAL_ACCEPTANCE',
+        title: 'Concurrent response test',
+        scopeDescription: 'Verify that only one offer response wins.',
+        agreedPrice: 100_000,
+        currency: 'NGN',
+      },
+    });
+    const responses = await Promise.allSettled([
+      acceptEngagement(professional.id, competing.id),
+      declineEngagement(professional.id, competing.id),
+    ]);
+    assert.equal(responses.filter((response) => response.status === 'fulfilled').length, 1);
+    const finalOffer = await db.engagement.findUniqueOrThrow({ where: { id: competing.id } });
+    assert.equal(finalOffer.status, responses[0].status === 'fulfilled' ? 'ACTIVE' : 'CANCELLED');
+    const responseActivities = await db.engagementActivity.findMany({
+      where: { engagementId: competing.id, type: { in: ['ACCEPTED', 'OFFER_DECLINED'] } },
+    });
+    assert.equal(responseActivities.length, 1);
+    assert.equal(responseActivities[0].type, finalOffer.status === 'ACTIVE' ? 'ACCEPTED' : 'OFFER_DECLINED');
+    await db.engagement.delete({ where: { id: competing.id } });
 
     const accepted = await acceptEngagement(professional.id, engagement.id);
     assert.equal(accepted.status, 'ACTIVE');

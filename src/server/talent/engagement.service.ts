@@ -364,20 +364,29 @@ export async function declineEngagement(userId: string, engagementId: string, re
   const now = new Date();
 
   return db.$transaction(async (tx) => {
-    const updated = await tx.engagement.update({
-      where: { id: engagementId },
+    const claimed = await tx.engagement.updateMany({
+      where: { id: engagementId, status: 'AWAITING_PROFESSIONAL_ACCEPTANCE' },
       data: {
         status: 'CANCELLED',
         cancelledAt: now,
         cancellationReason: reason || 'Declined by professional',
-        activities: {
-          create: {
-            authorId: userId,
-            type: 'OFFER_DECLINED',
-            description: `Offer declined by professional.${reason ? ` Reason: ${reason}` : ''}`,
-          },
-        },
       },
+    });
+    if (claimed.count === 0) {
+      throw new ServiceError('This engagement is no longer awaiting acceptance.', 409);
+    }
+
+    await tx.engagementActivity.create({
+      data: {
+        engagementId,
+        authorId: userId,
+        type: 'OFFER_DECLINED',
+        description: `Offer declined by professional.${reason ? ` Reason: ${reason}` : ''}`,
+      },
+    });
+
+    const updated = await tx.engagement.findUniqueOrThrow({
+      where: { id: engagementId },
       select: engagementDetailSelect,
     });
 
