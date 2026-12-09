@@ -117,6 +117,7 @@ export default function ProjectsPortfolioPage() {
         onOpen={handleOpen}
         onDelete={(id) => setProjectToDelete(projects[id] ?? null)}
         onNew={handleNew}
+        onEdit={handleOpen}
         onToggleFavorite={(id) => void perform(id, () => setFavorite(id, !projects[id]?.isFavorite), 'Failed to update favorite')}
         onArchive={(id) => void perform(id, async () => { await archiveProject(id); toast.success('Project archived'); }, 'Failed to archive project')}
         onRestore={(id) => void perform(id, async () => { await restoreProject(id); toast.success('Project restored'); }, 'Failed to restore project')}
