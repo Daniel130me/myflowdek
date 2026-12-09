@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
-import { TODAY, fmtDate, type Project } from '@/features/flowdeck/model';
+import React, { useEffect, useState } from 'react';
+import { type Project } from '@/features/flowdeck/model';
 import { Plus, Trash2, Star, Archive, RotateCcw, Users, Grid3X3, List, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Avatar, SectionHeader } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
-import { differenceInDateOnlyDays, localDateString, toDateInputValue } from '@/shared/utils/date-only';
+import { differenceInDateOnlyDays, localDateString, toDateInputValue, formatDateOnlyWithYear } from '@/shared/utils/date-only';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
 
 type SortDir = 'asc' | 'desc';
@@ -19,18 +19,18 @@ type SortDir = 'asc' | 'desc';
  *     miss copy;
  *   - everything archived -> neutral archive hint.
  */
-function EmptyProjectsMessage({ hasSearch, workspaceHasNoProjects, onNew }: { hasSearch: boolean; workspaceHasNoProjects: boolean; onNew: () => void }) {
+function EmptyProjectsMessage({ hasSearch, workspaceHasNoProjects, onNew, canCreate }: { hasSearch: boolean; workspaceHasNoProjects: boolean; onNew: () => void; canCreate: boolean }) {
   if (workspaceHasNoProjects && !hasSearch) {
     return (
       <div className="px-4 py-9 text-center text-muted-foreground">
         <div className="mb-1 text-[15px] font-bold text-foreground">No projects yet</div>
         <div className="mb-4 text-[13px]">Create your first project to start planning work.</div>
-        <button
+        {canCreate && <button
           onClick={onNew}
           className="cursor-pointer rounded-btn border border-border bg-accent px-[18px] py-2 text-[13px] font-bold text-accent-dark"
         >
           + Create your first project
-        </button>
+        </button>}
       </div>
     );
   }
@@ -48,26 +48,45 @@ function EmptyProjectsMessage({ hasSearch, workspaceHasNoProjects, onNew }: { ha
   );
 }
 
-export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, onToggleFavorite, onArchive, onRestore }: {
+export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, onToggleFavorite, onArchive, onRestore, canCreate = true, pendingIds = [] }: {
   projects: Record<string, Project>; searchQuery: string;
   onOpen: (id: string) => void; onDelete: (id: string) => void; onNew: () => void;
   onToggleFavorite?: (id: string) => void;
   onArchive?: (id: string) => void;
   onRestore?: (id: string) => void;
+  canCreate?: boolean;
+  pendingIds?: string[];
 }) {
   const { isMobile } = useViewport();
   const [showArchived, setShowArchived] = useState(false);
   const [viewMode, setViewMode] = useState<'card' | 'table'>('card');
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const [filter, setFilter] = useState('all');
+  const [today, setToday] = useState(() => localDateString());
+  useEffect(() => {
+    const update = () => setToday(localDateString());
+    const timer = window.setInterval(update, 30_000);
+    window.addEventListener('focus', update);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', update); };
+  }, []);
+  const query = (searchQuery || '').trim().toLowerCase();
+  const canManage = (p: Project) => p.role === 'OWNER' || p.role === 'ADMIN';
+  const isPending = (p: Project) => pendingIds.includes(p.id);
+  const complete = (p: Project) => Boolean(p.portfolio && p.portfolio.taskCount > 0 && p.portfolio.completedTaskCount === p.portfolio.taskCount);
+  const overdue = (p: Project) => !complete(p) && differenceInDateOnlyDays(p.end, today) < 0;
+  const health = (p: Project) => complete(p) ? 'Completed' : overdue(p) ? 'Overdue' : !toDateInputValue(p.end) ? 'Not scheduled' : (p.portfolio?.overdueTaskCount ?? 0) > 0 ? 'At risk' : 'On track';
+  const matches = (p: Project) => p.name.toLowerCase().includes(query) || (p.description || '').toLowerCase().includes(query);
+  const allActive = Object.values(projects).filter(p => !p.isArchived);
+  const matchesFilter = (p: Project) => filter === 'all' || (filter === 'active' && !complete(p)) || (filter === 'completed' && complete(p)) || (filter === 'overdue' && overdue(p)) || (filter === 'risk' && health(p) === 'At risk') || (filter === 'favorites' && p.isFavorite);
 
-  const activeProjects = Object.values(projects).filter(p => !p.isArchived && p.name.toLowerCase().includes((searchQuery || '').toLowerCase()));
+  const activeProjects = allActive.filter(p => matches(p) && matchesFilter(p));
   // Differentiate the two "nothing here" cases (audit Table 5.1): a workspace
   // with zero projects is an onboarding moment ("create your first project"),
   // not a search miss — and a search miss must not claim zero projects exist.
   const hasSearch = Boolean((searchQuery || '').trim());
   const workspaceHasNoProjects = Object.keys(projects).length === 0;
-  const archivedProjects = Object.values(projects).filter(p => p.isArchived && p.name.toLowerCase().includes((searchQuery || '').toLowerCase()));
+  const archivedProjects = Object.values(projects).filter(p => p.isArchived && matches(p));
 
   function statsFor(id: string) {
     const stats = projects[id]?.portfolio;
@@ -98,7 +117,12 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
       if (sortKey === 'name') { va = a.name.toLowerCase(); vb = b.name.toLowerCase(); }
       else if (sortKey === 'progress') { va = statsFor(a.id).progress; vb = statsFor(b.id).progress; }
       else if (sortKey === 'members') { va = (a.members || []).length; vb = (b.members || []).length; }
-      else if (sortKey === 'due') { va = new Date(a.end).getTime(); vb = new Date(b.end).getTime(); }
+      else if (sortKey === 'updated') { va = a.updatedAt || ''; vb = b.updatedAt || ''; }
+      else if (sortKey === 'due') {
+        const da = toDateInputValue(a.end), db = toDateInputValue(b.end);
+        if (!da || !db) return da ? -1 : db ? 1 : 0;
+        va = da; vb = db;
+      }
       else if (sortKey === 'tasks') { va = statsFor(a.id).total; vb = statsFor(b.id).total; }
       else if (sortKey === 'overdue') { va = statsFor(a.id).overdue; vb = statsFor(b.id).overdue; }
       else return 0;
@@ -155,9 +179,9 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
             {/* p.color is user data; bridged as a CSS variable. */}
             <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-(--data-color)" style={dataColorStyle(p.color)} />
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className={cn('truncate font-semibold', archived && 'line-through')}>{p.name}</span>
+              <button type="button" onClick={e => { e.stopPropagation(); onOpen(p.id); }} className={cn('truncate text-left font-semibold hover:underline focus-visible:outline', archived && 'line-through')}>{p.name}</button>
               {onToggleFavorite && !archived && (
-                <button onClick={e => { e.stopPropagation(); onToggleFavorite(p.id); }} className={cn('flex shrink-0 cursor-pointer border-0 bg-none p-0', p.isFavorite ? 'text-[#FBBF24]' : 'text-border')}>
+                <button disabled={isPending(p)} aria-label={p.isFavorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={!!p.isFavorite} onClick={e => { e.stopPropagation(); onToggleFavorite(p.id); }} className={cn('flex shrink-0 cursor-pointer border-0 bg-none p-0', p.isFavorite ? 'text-[#FBBF24]' : 'text-border')}>
                   <Star size={13} fill={p.isFavorite ? '#FBBF24' : 'none'} />
                 </button>
               )}
@@ -192,7 +216,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
           )}
         </td>
         <td className={cn(tdClasses, 'min-w-[90px] whitespace-nowrap')}>
-          <span className={differenceInDateOnlyDays(p.end, localDateString(TODAY)) < 0 ? 'text-red' : 'text-muted-foreground'}>{fmtDate(p.end)}</span>
+          <span className={overdue(p) ? 'text-red' : 'text-muted-foreground'}>{(formatDateOnlyWithYear(p.end) || 'No deadline')}</span>
         </td>
         <td className={cn(tdClasses, 'min-w-[70px] text-center')}>
           <span className="font-semibold">{s.done}</span><span className="text-ink-faint">/</span><span className="text-muted-foreground">{s.total}</span>
@@ -204,17 +228,18 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
             <span className="text-ink-faint">0</span>
           )}
         </td>
-        {!archived && (
+        {(
           <td className={cn(tdClasses, isMobile ? 'min-w-[60px]' : 'min-w-[90px]')}>
             <div className="flex items-center gap-0.5">
-              {onArchive && (
-                <button onClick={e => { e.stopPropagation(); onArchive(p.id); }} title="Archive" className="flex cursor-pointer rounded border-0 bg-none p-1 text-muted-foreground">
+              {!archived && canManage(p) && onArchive && (
+                <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onArchive(p.id); }} title="Archive" className="flex cursor-pointer rounded border-0 bg-none p-1 text-muted-foreground">
                   <Archive size={14} />
                 </button>
               )}
-              <button onClick={e => { e.stopPropagation(); onDelete(p.id); }} title="Delete" className="flex cursor-pointer rounded border-0 bg-none p-1 text-muted-foreground">
+              {archived && canManage(p) && onRestore && <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onRestore(p.id); }} title="Restore project" aria-label="Restore project" className="p-1"><RotateCcw size={14} /></button>}
+              {canManage(p) && <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onDelete(p.id); }} title="Delete" className="flex cursor-pointer rounded border-0 bg-none p-1 text-muted-foreground">
                 <Trash2 size={14} />
-              </button>
+              </button>}
             </div>
           </td>
         )}
@@ -232,13 +257,13 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
             <tr>
               {/* Sticky first column keeps the project name pinned while the
                   680px table is panned on a phone (audit Table 6.1). */}
-              <th className={cn(thClasses, stickyFirstHeaderClasses, stickyTheadClasses)} onClick={() => handleSort('name')}>Project {renderSortIcon('name')}</th>
-              <th className={cn(thClasses, stickyTheadClasses, 'text-left')} onClick={() => handleSort('progress')}>Status {renderSortIcon('progress')}</th>
-              <th className={cn(thClasses, stickyTheadClasses, 'text-left')} onClick={() => handleSort('members')}>Members {renderSortIcon('members')}</th>
-              <th className={cn(thClasses, stickyTheadClasses, 'text-left')} onClick={() => handleSort('due')}>Due Date {renderSortIcon('due')}</th>
-              <th className={cn(thClasses, stickyTheadClasses, 'text-center')} onClick={() => handleSort('tasks')}>Tasks {renderSortIcon('tasks')}</th>
-              <th className={cn(thClasses, stickyTheadClasses, 'text-center')} onClick={() => handleSort('overdue')}>Overdue {renderSortIcon('overdue')}</th>
-              {!archived && <th className={cn(thClasses, stickyTheadClasses, 'cursor-default', isMobile ? 'w-[60px]' : 'w-[90px]')} />}
+              <th className={cn(thClasses, stickyFirstHeaderClasses, stickyTheadClasses)} aria-sort={sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="inline-flex items-center" onClick={() => handleSort('name')}>Project {renderSortIcon('name')}</button></th>
+              <th className={cn(thClasses, stickyTheadClasses, 'text-left')} aria-sort={sortKey === 'progress' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="inline-flex items-center" onClick={() => handleSort('progress')}>Progress {renderSortIcon('progress')}</button></th>
+              <th className={cn(thClasses, stickyTheadClasses, 'text-left')} aria-sort={sortKey === 'members' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="inline-flex items-center" onClick={() => handleSort('members')}>Members {renderSortIcon('members')}</button></th>
+              <th className={cn(thClasses, stickyTheadClasses, 'text-left')} aria-sort={sortKey === 'due' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="inline-flex items-center" onClick={() => handleSort('due')}>Due Date {renderSortIcon('due')}</button></th>
+              <th className={cn(thClasses, stickyTheadClasses, 'text-center')} aria-sort={sortKey === 'tasks' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="inline-flex items-center" onClick={() => handleSort('tasks')}>Tasks {renderSortIcon('tasks')}</button></th>
+              <th className={cn(thClasses, stickyTheadClasses, 'text-center')} aria-sort={sortKey === 'overdue' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="inline-flex items-center" onClick={() => handleSort('overdue')}>Overdue {renderSortIcon('overdue')}</button></th>
+              <th className={cn(thClasses, stickyTheadClasses, 'cursor-default', isMobile ? 'w-[60px]' : 'w-[90px]')}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -268,7 +293,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
   function renderCard(p: Project, archived: boolean) {
     const s = statsFor(p.id);
     const endDate = toDateInputValue(p.end);
-    const daysLeft = endDate ? differenceInDateOnlyDays(endDate, localDateString(TODAY)) : Number.NaN;
+    const daysLeft = endDate ? differenceInDateOnlyDays(endDate, today) : Number.NaN;
     const members = p.members || [];
     return (
       <div
@@ -283,28 +308,28 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
       >
         <div className="absolute right-3.5 top-3.5 flex items-center gap-1">
           {onToggleFavorite && !archived && (
-            <button onClick={e => { e.stopPropagation(); onToggleFavorite(p.id); }} title={p.isFavorite ? 'Remove from favorites' : 'Add to favorites'} className={cn('flex cursor-pointer items-center border-0 bg-none p-1', p.isFavorite ? 'text-[#FBBF24]' : 'text-muted-foreground')}>
+            <button disabled={isPending(p)} aria-label={p.isFavorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={!!p.isFavorite} onClick={e => { e.stopPropagation(); onToggleFavorite(p.id); }} title={p.isFavorite ? 'Remove from favorites' : 'Add to favorites'} className={cn('flex cursor-pointer items-center border-0 bg-none p-1', p.isFavorite ? 'text-[#FBBF24]' : 'text-muted-foreground')}>
               <Star size={16} fill={p.isFavorite ? '#FBBF24' : 'none'} />
             </button>
           )}
-          {!archived && onArchive && (
-            <button onClick={e => { e.stopPropagation(); onArchive(p.id); }} title="Archive project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-muted-foreground">
+          {!archived && canManage(p) && onArchive && (
+            <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onArchive(p.id); }} title="Archive project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-muted-foreground">
               <Archive size={15} />
             </button>
           )}
-          {archived && onRestore && (
-            <button onClick={e => { e.stopPropagation(); onRestore(p.id); }} title="Restore project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-teal">
+          {archived && canManage(p) && onRestore && (
+            <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onRestore(p.id); }} title="Restore project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-teal">
               <RotateCcw size={15} />
             </button>
           )}
-          <button onClick={e => { e.stopPropagation(); onDelete(p.id); }} title="Delete project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-muted-foreground">
+          {canManage(p) && <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onDelete(p.id); }} title="Delete project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-muted-foreground">
             <Trash2 size={15} />
-          </button>
+          </button>}
         </div>
 
         <div className="mb-1.5 flex items-center gap-2">
           <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-(--data-color)" style={dataColorStyle(p.color)} />
-          <div className={cn('pr-20 text-[15.5px] font-bold leading-tight tracking-[-0.3px]', archived && 'line-through')}>{p.name}</div>
+          <button type="button" onClick={e => { e.stopPropagation(); onOpen(p.id); }} className={cn('min-w-0 break-all pr-20 text-left text-[15.5px] font-bold leading-tight tracking-[-0.3px] hover:underline', archived && 'line-through')}>{p.name}</button>
         </div>
 
         {p.description && (
@@ -313,12 +338,13 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
           </div>
         )}
 
+        {!archived && <div className="mb-2 text-xs font-medium">{health(p)}</div>}
         <div className="mb-3.5 text-xs text-muted-foreground">
-          {fmtDate(p.start)} – {fmtDate(p.end)} · {daysLeft >= 0 ? `${daysLeft}d left` : 'past due date'}
+          {(formatDateOnlyWithYear(p.start) || 'Start not set')} – {(formatDateOnlyWithYear(p.end) || 'No deadline')} · {complete(p) ? 'Completed' : !Number.isFinite(daysLeft) ? 'Not scheduled' : daysLeft === 0 ? 'Due today' : daysLeft > 0 ? `${daysLeft}d left` : 'Past due date'}
         </div>
 
         <div className="mb-[5px] flex justify-between text-[11.5px] text-muted-foreground">
-          <span>Progress</span><span>{s.progress}%</span>
+          <span title="Average task progress, not the percentage of completed tasks">Average task progress</span><span>{s.progress}%</span>
         </div>
         <div className="mb-3.5 h-1.5 rounded-[3px] bg-border">
           <div style={{ width: `${s.progress}%`, ...dataColorStyle(p.color) } /* dynamic value from data */} className="h-full rounded-[3px] bg-(--data-color)" />
@@ -338,14 +364,14 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
                     <span className="ml-1 text-[11px] font-semibold text-muted-foreground">+{members.length - (isMobile ? 3 : 4)}</span>
                   )}
                 </div>
-                <span className="ml-1.5 text-[11px] text-muted-foreground">{members.length} members</span>
+                <span className="ml-1.5 text-[11px] text-muted-foreground">{members.length} {members.length === 1 ? 'member' : 'members'}</span>
               </>
             ) : (
               <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><Users size={13} /> No members</span>
             )}
           </div>
           <div className="flex gap-2.5 text-xs">
-            <span className="text-muted-foreground">{s.done}/{s.total}</span>
+            <span className="text-muted-foreground">{s.done}/{s.total} tasks done</span>
             {s.overdue > 0 && <span className="font-bold text-red">{s.overdue} overdue</span>}
           </div>
         </div>
@@ -357,58 +383,67 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
     <div>
       <SectionHeader
         title="All Projects"
-        subtitle={`${activeProjects.length} project${activeProjects.length === 1 ? '' : 's'} in your workspace`}
+        subtitle={`${allActive.length} active-list project${allActive.length === 1 ? '' : 's'} · ${activeProjects.length} shown`}
         right={
           <div className="flex items-center gap-1.5">
-            <button className={togBtnClasses(viewMode === 'card')} onClick={() => setViewMode('card')} title="Card view">
+            <button className={togBtnClasses(viewMode === 'card')} onClick={() => setViewMode('card')} title="Card view" aria-pressed={viewMode === 'card'}>
               <Grid3X3 size={16} />
             </button>
-            <button className={togBtnClasses(viewMode === 'table')} onClick={() => setViewMode('table')} title="Table view">
+            <button className={togBtnClasses(viewMode === 'table')} onClick={() => setViewMode('table')} title="Table view" aria-pressed={viewMode === 'table'}>
               <List size={16} />
             </button>
           </div>
         }
       />
 
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {([['Active', allActive.filter(p => !complete(p)).length], ['Completed', allActive.filter(complete).length], ['Overdue', allActive.filter(overdue).length], ['At risk', allActive.filter(p => health(p) === 'At risk').length]] as const).map(([label, count]) => <div key={label} className="rounded-lg border border-border bg-card p-3"><div className="text-xs text-muted-foreground">{label}</div><strong className="text-lg">{count}</strong></div>)}
+      </div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <label className="text-xs">Filter <select className="ml-1 rounded border border-border bg-card p-1.5" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All</option><option value="active">Active</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="risk">At risk</option><option value="favorites">Favorites</option></select></label>
+        <label className="text-xs">Sort <select className="ml-1 rounded border border-border bg-card p-1.5" value={sortKey || ''} onChange={e => { setSortKey(e.target.value || null); setSortDir(e.target.value === 'updated' ? 'desc' : 'asc'); }}><option value="">Default</option><option value="updated">Recently updated</option><option value="name">Name</option><option value="due">Deadline</option><option value="progress">Progress</option><option value="members">Members</option><option value="tasks">Tasks</option><option value="overdue">Overdue tasks</option></select></label>
+        {sortKey && <button className="rounded border border-border p-1.5 text-xs" onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')}>{sortDir === 'asc' ? 'Ascending' : 'Descending'}</button>}
+        {canCreate && <button onClick={onNew} className="ml-auto rounded border border-border bg-card px-3 py-2 text-xs font-semibold">+ New project</button>}
+      </div>
       {viewMode === 'card' ? (
         <>
           <div className={cn('grid', isMobile ? 'grid-cols-1 gap-2.5' : 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3.5')}>
-            {activeProjects.map(p => renderCard(p, false))}
-            <button onClick={onNew} className={cn(
+            {sortedActive.map(p => renderCard(p, false))}
+            {canCreate && <button onClick={onNew} className={cn(
               'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-[1.5px] border-dashed border-border bg-transparent text-[13.5px] font-semibold text-muted-foreground',
               isMobile ? 'min-h-[120px]' : 'min-h-[150px]',
             )}>
               <Plus size={20} />
               New project
-            </button>
+            </button>}
           </div>
-          {activeProjects.length === 0 && !showArchived && <EmptyProjectsMessage hasSearch={hasSearch} workspaceHasNoProjects={workspaceHasNoProjects} onNew={onNew} />}
+          {activeProjects.length === 0 && !showArchived && <EmptyProjectsMessage hasSearch={hasSearch || filter !== 'all'} workspaceHasNoProjects={workspaceHasNoProjects} onNew={onNew} canCreate={canCreate} />}
         </>
       ) : (
         <>
           {renderTable(sortedActive, false, true)}
-          <button onClick={onNew} className="mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-border bg-transparent text-[13.5px] font-semibold text-muted-foreground">
+          {canCreate && <button onClick={onNew} className="mt-3 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-border bg-transparent text-[13.5px] font-semibold text-muted-foreground">
             <Plus size={18} />
             New project
-          </button>
-          {activeProjects.length === 0 && !showArchived && <EmptyProjectsMessage hasSearch={hasSearch} workspaceHasNoProjects={workspaceHasNoProjects} onNew={onNew} />}
+          </button>}
+          {activeProjects.length === 0 && !showArchived && <EmptyProjectsMessage hasSearch={hasSearch || filter !== 'all'} workspaceHasNoProjects={workspaceHasNoProjects} onNew={onNew} canCreate={canCreate} />}
         </>
       )}
 
       {/* Archived section */}
       {archivedProjects.length > 0 && (
         <>
-          <div className="mb-3.5 mt-6 flex cursor-pointer items-center gap-2" onClick={() => setShowArchived(o => !o)}>
+          <button type="button" aria-expanded={showArchived} className="mb-3.5 mt-6 flex cursor-pointer items-center gap-2" onClick={() => setShowArchived(o => !o)}>
             <Archive size={16} className="text-muted-foreground" />
             <span className="text-sm font-bold text-foreground">Archived ({archivedProjects.length})</span>
             <span className="text-xs text-muted-foreground">{showArchived ? '▲' : '▼'}</span>
-          </div>
+          </button>
           {showArchived && (viewMode === 'card' ? (
             <div className={cn('grid gap-3.5', isMobile ? 'grid-cols-1' : 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))]')}>
-              {archivedProjects.map(p => renderCard(p, true))}
+              {sortProjects(archivedProjects).map(p => renderCard(p, true))}
             </div>
           ) : (
-            renderTable(archivedProjects, true, false)
+            renderTable(sortProjects(archivedProjects), true, false)
           ))}
         </>
       )}
