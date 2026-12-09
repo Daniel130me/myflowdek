@@ -21,7 +21,7 @@ import { routes, replaceProjectInPath, isProjectSheetPath } from '@/shared/navig
 import { getSingleParam } from '@/shared/utils/routeParams';
 import type { TopBarHandle } from '@/features/flowdeck/components/layout/TopBar';
 import { Toaster } from '@/components/ui/sonner';
-import { ProductShellSkeleton } from '@/components/ui/skeleton';
+import { ProjectListSkeleton, ProductShellSkeleton } from '@/components/ui/skeleton';
 
 /**
  * Authenticated product shell.
@@ -33,6 +33,7 @@ import { ProductShellSkeleton } from '@/components/ui/skeleton';
 export default function ProductLayout({ children, modal }: { children: React.ReactNode; modal?: React.ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (auth.ready) {
@@ -45,7 +46,7 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
   }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, router]);
 
   if (!auth.ready || !auth.isAuthenticated || !auth.isOnboarded) {
-    return <ProductShellSkeleton />;
+    return <ProductLoadingShell pathname={pathname} />;
   }
 
   return (
@@ -137,7 +138,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
   // guess — committing that fork painted phones the desktop shell for a
   // frame. Hold the neutral skeleton for that one frame instead.
   if (!viewportReady) {
-    return <ProductShellSkeleton />;
+    return <ProductLoadingShell pathname={pathname} />;
   }
 
   return (
@@ -275,4 +276,15 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
       )}
     </div>
   );
+}
+
+/**
+ * Keep the content placeholder aligned with the destination route while the
+ * shared product shell validates auth or measures the viewport. This prevents
+ * the projects portfolio from briefly displaying an unrelated overview
+ * skeleton before its own data request starts.
+ */
+function ProductLoadingShell({ pathname }: { pathname: string }) {
+  const content = pathname === routes.projects() ? <ProjectListSkeleton /> : undefined;
+  return <ProductShellSkeleton content={content} />;
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { migrateState } from '../../data/local-storage/storageAdapter';
 import { routes, replaceProjectInPath } from '../../shared/navigation/routes';
@@ -77,6 +77,21 @@ test('projects portfolio page reads the workspace list from the hook instead of 
 
   assert.ok(page.includes('projects: workspaceProjects'));
   assert.ok(!page.includes('const projects = state.projects'));
+});
+
+test('post-login navigation keeps one projects-specific loading experience', () => {
+  const loginPage = readFileSync(join(process.cwd(), 'src/app/(auth)/login/page.tsx'), 'utf8');
+  const productLayout = readFileSync(join(process.cwd(), 'src/app/(product)/layout.tsx'), 'utf8');
+  const productLoadingPath = join(process.cwd(), 'src/app/(product)/loading.tsx');
+  const projectsLoadingPath = join(process.cwd(), 'src/app/(product)/projects/loading.tsx');
+  const projectsLoading = readFileSync(projectsLoadingPath, 'utf8');
+
+  assert.ok(loginPage.includes('router.replace(postLoginUrl)'));
+  assert.ok(!loginPage.includes('window.location.href = postLoginUrl'));
+  assert.ok(!existsSync(productLoadingPath), 'product routes must not share an overview-specific fallback');
+  assert.ok(existsSync(projectsLoadingPath));
+  assert.ok(projectsLoading.includes('<ProjectListSkeleton />'));
+  assert.ok(productLayout.includes('pathname === routes.projects() ? <ProjectListSkeleton />'));
 });
 
 test('task detail route keeps loading until the task fetch resolves and stays above the bottom nav', () => {

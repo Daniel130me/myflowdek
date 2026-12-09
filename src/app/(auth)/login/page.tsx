@@ -69,16 +69,16 @@ function AuthLoginPageInner() {
 
   // Decide where to send the browser after a successful sign-in OR sign-up.
   // Both flows go through `auth.login(email, password, name?)` — when `name`
-  // is supplied the function registers first, then signs in. We always use a
-  // full-page `window.location` assignment so the freshly issued session
-  // cookie is picked up by the server-rendered product layout (router.push
-  // would race the session update and bounce back to /login).
+  // is supplied the function registers first, then signs in. NextAuth's
+  // redirect:false flow refreshes SessionProvider before resolving, so an App
+  // Router replacement can preserve the current document and avoid replaying
+  // every full-page loading boundary after authentication.
   const postLoginUrl = safeRedirect ?? routes.projects();
 
   const handleLogin = async (email: string, password: string, name?: string) => {
     const result = await auth.login(email, password, name);
     if (result.ok) {
-      window.location.href = postLoginUrl;
+      router.replace(postLoginUrl);
     }
     return result;
   };
@@ -86,7 +86,7 @@ function AuthLoginPageInner() {
   const handleDemoLogin = async () => {
     const result = await auth.demoLogin();
     if (result.ok) {
-      window.location.href = postLoginUrl;
+      router.replace(postLoginUrl);
     }
     return result;
   };

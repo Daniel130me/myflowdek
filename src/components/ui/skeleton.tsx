@@ -119,11 +119,13 @@ export function AuthPageSkeleton() {
 interface ProductShellSkeletonProps {
   sidebarWidth?: number;
   topbarHeight?: number;
+  content?: React.ReactNode;
 }
 
 export function ProductShellSkeleton({
   sidebarWidth = 248,
   topbarHeight = 56,
+  content,
 }: ProductShellSkeletonProps) {
   useSkeletonKeyframe();
 
@@ -180,7 +182,7 @@ export function ProductShellSkeleton({
 
         {/* Content area placeholder */}
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto bg-background px-8 py-7">
-          <ProjectOverviewSkeleton />
+          {content ?? <ProjectOverviewSkeleton />}
         </div>
       </div>
     </div>
