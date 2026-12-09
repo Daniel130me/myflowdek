@@ -442,7 +442,7 @@ export async function submitMilestone(
 
   return db.$transaction(async (tx) => {
     await tx.engagementMilestone.update({
-      where: { id: milestoneId },
+      where: { id: milestoneId, engagementId, status: milestone.status },
       data: {
         status: 'SUBMITTED',
         submittedAt: now,
@@ -516,7 +516,7 @@ export async function reviewMilestone(
 
   return db.$transaction(async (tx) => {
     await tx.engagementMilestone.update({
-      where: { id: milestoneId },
+      where: { id: milestoneId, engagementId, status: milestone.status },
       data: isApproval
         ? {
             status: 'APPROVED',
