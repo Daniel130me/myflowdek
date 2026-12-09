@@ -32,6 +32,9 @@ export interface Project {
   /* #37 */ members?: string[];
   /* #38 */ isFavorite?: boolean;
   /* #39 */ isArchived?: boolean;
+  /** Membership role returned by the workspace projects API. */
+  role?: string;
+  updatedAt?: string;
   /** Server-derived portfolio rollup. Never calculate this from partial browser caches. */
   portfolio?: {
     taskCount: number;

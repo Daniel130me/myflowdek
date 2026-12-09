@@ -211,6 +211,10 @@ export async function listProjectsForUser(
 
   // These grouped queries have constant query count and return aggregate rows
   // only; task bodies never cross the database boundary for portfolio cards.
+  // Calendar deadlines are inclusive: tasks dated today are not overdue.
+  // Use the UTC calendar boundary consistently for persisted date-only values.
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
   const [taskTotals, completedTotals, overdueTotals] = await Promise.all([
     db.task.groupBy({
       by: ['projectId'],
@@ -228,7 +232,7 @@ export async function listProjectsForUser(
       where: {
         projectId: { in: projectIds },
         status: { not: 'done' },
-        dueDate: { lt: new Date() },
+        dueDate: { lt: today },
       },
       _count: { _all: true },
     }),
@@ -276,6 +280,11 @@ export async function getProject(projectId: string) {
 /** Update a project's editable fields. */
 export async function updateProject(projectId: string, input: UpdateProjectInput) {
   try {
+    const current = await db.project.findUnique({ where: { id: projectId }, select: { startDate: true, endDate: true } });
+    if (!current) throw new AuthError('Project not found', 404);
+    const start = input.startDate === undefined ? current.startDate : input.startDate ? new Date(input.startDate) : null;
+    const end = input.endDate === undefined ? current.endDate : input.endDate ? new Date(input.endDate) : null;
+    if (start && end && end.getTime() < start.getTime()) throw new AuthError('End date cannot be before start date', 400);
     return await db.project.update({
       where: { id: projectId },
       data: {

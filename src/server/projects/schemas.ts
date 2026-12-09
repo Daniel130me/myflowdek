@@ -29,8 +29,8 @@ const createProjectBase = z.object({
  *  so the template variant rebuilds from the same base with its own rules. */
 export const createProjectSchema = createProjectBase.refine(
   ({ startDate, endDate }) =>
-    !(startDate && endDate) || new Date(endDate).getTime() > new Date(startDate).getTime(),
-  { message: 'End date must be after start date', path: ['endDate'] },
+    !(startDate && endDate) || new Date(endDate).getTime() >= new Date(startDate).getTime(),
+  { message: 'End date cannot be before start date', path: ['endDate'] },
 );
 
 /** Template creation uses the same project fields plus a server-known template. */
@@ -39,8 +39,8 @@ export const createProjectFromTemplateSchema = createProjectBase.extend({
   startDate: projectDate,
   endDate: projectDate,
 }).refine(
-  ({ startDate, endDate }) => new Date(endDate).getTime() > new Date(startDate).getTime(),
-  { message: 'End date must be after start date', path: ['endDate'] },
+  ({ startDate, endDate }) => new Date(endDate).getTime() >= new Date(startDate).getTime(),
+  { message: 'End date cannot be before start date', path: ['endDate'] },
 );
 
 /** Validation for updating a project (all fields optional). */

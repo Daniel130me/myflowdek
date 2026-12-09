@@ -24,6 +24,7 @@ export interface ApiProject {
   workspaceId: string;
   _count: { members: number; tasks: number };
   role: string;
+  updatedAt?: string;
   isFavorite: boolean;
   members?: string[];
   portfolio?: NonNullable<Project['portfolio']>;
@@ -46,6 +47,8 @@ export function mapProject(api: ApiProject): Project {
     end: toDateInputValue(api.endDate),
     description: api.description ?? undefined,
     isFavorite: api.isFavorite,
+    role: api.role,
+    updatedAt: api.updatedAt,
     isArchived: api.isArchived,
     members: api.members ?? [],
     portfolio: api.portfolio,
@@ -66,10 +69,15 @@ export function useProjects(workspaceId: string | null) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { syncProjects, upsertProject, removeProjectFromCache } = useFlowDeck();
-  const initialFetchWorkspaceRef = useRef<string | null>(null);
+  const requestId = useRef(0);
+  const activeWorkspace = useRef(workspaceId);
+  activeWorkspace.current = workspaceId;
+  const [loadedWorkspace, setLoadedWorkspace] = useState<string | null>(null);
 
   const refetch = useCallback(async () => {
     if (!workspaceId) return;
+    const id = ++requestId.current;
+    const isCurrent = () => activeWorkspace.current === workspaceId && requestId.current === id;
     setLoading(true);
     setError(null);
     try {
@@ -80,21 +88,29 @@ export function useProjects(workspaceId: string | null) {
       for (const p of (data.projects ?? []) as ApiProject[]) {
         mapped[p.id] = mapProject(p);
       }
+      if (!isCurrent()) return;
       setProjects(mapped);
+      setLoadedWorkspace(workspaceId);
       // Sync the API results into the shared store so every consumer (sidebar,
       // portfolio, project layout) sees real data instead of the mock seed.
       syncProjects(workspaceId, mapped);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      if (isCurrent()) {
+        setError(err instanceof Error ? err.message : 'Unknown error');
+        setLoadedWorkspace(workspaceId);
+      }
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [workspaceId, syncProjects]);
 
   useEffect(() => {
-    if (!workspaceId || initialFetchWorkspaceRef.current === workspaceId) return;
-    initialFetchWorkspaceRef.current = workspaceId;
-    void refetch();
+    setProjects({});
+    setLoadedWorkspace(null);
+    setError(null);
+    if (workspaceId) void refetch();
+    else setLoading(false);
+    return () => { requestId.current += 1; };
   }, [workspaceId, refetch]);
 
   useEffect(() => {
@@ -102,11 +118,12 @@ export function useProjects(workspaceId: string | null) {
       const detail = (event as CustomEvent<ProjectCreatedEventDetail>).detail;
       if (!detail || detail.workspaceId !== workspaceId) return;
       setProjects((previous) => ({ ...previous, [detail.project.id]: detail.project }));
+      void refetch();
     }
 
     window.addEventListener(PROJECT_CREATED_EVENT, handleProjectCreated);
     return () => window.removeEventListener(PROJECT_CREATED_EVENT, handleProjectCreated);
-  }, [workspaceId]);
+  }, [workspaceId, refetch]);
 
   /** Create a new project via the API and add it to the local + shared store. */
   const createProject = useCallback(
@@ -123,54 +140,54 @@ export function useProjects(workspaceId: string | null) {
       }
       const data = await res.json();
       const mapped = mapProject(data.project as ApiProject);
-      setProjects((prev) => ({ ...prev, [mapped.id]: mapped }));
-      upsertProject(mapped);
+      if (activeWorkspace.current === workspaceId) {
+        setProjects((prev) => ({ ...prev, [mapped.id]: mapped }));
+        upsertProject(mapped);
+        void refetch();
+      }
       return mapped;
     },
-    [workspaceId, upsertProject],
+    [workspaceId, upsertProject, refetch],
   );
 
-  const patchCachedProject = useCallback((projectId: string, patch: Partial<Project>) => {
-    const current = projects[projectId];
-    if (!current) return;
-    const next = { ...current, ...patch };
-    setProjects((previous) => ({ ...previous, [projectId]: next }));
-    upsertProject(next);
-  }, [projects, upsertProject]);
-
+  // Refresh authoritative data after mutations. The request sequence and
+  // workspace guard prevent late responses from overwriting a newer list.
   const deleteProject = useCallback(async (projectId: string) => {
     const result = await apiDeleteProject(projectId);
     if (!result.ok) throw new Error(result.error ?? 'Failed to delete project');
-    setProjects((previous) => {
-      const next = { ...previous };
-      delete next[projectId];
-      return next;
-    });
-    removeProjectFromCache(projectId);
-  }, [removeProjectFromCache]);
+    if (activeWorkspace.current === workspaceId) {
+      setProjects(previous => {
+        const next = { ...previous };
+        delete next[projectId];
+        return next;
+      });
+      removeProjectFromCache(projectId);
+      await refetch();
+    }
+  }, [workspaceId, removeProjectFromCache, refetch]);
 
   const setFavorite = useCallback(async (projectId: string, favorite: boolean) => {
     const result = await apiSetProjectFavorite(projectId, favorite);
     if (!result.ok) throw new Error(result.error ?? 'Failed to update favorite');
-    patchCachedProject(projectId, { isFavorite: favorite });
-  }, [patchCachedProject]);
+    if (activeWorkspace.current === workspaceId) await refetch();
+  }, [workspaceId, refetch]);
 
   const archiveProject = useCallback(async (projectId: string) => {
     const result = await apiArchiveProject(projectId);
     if (!result.ok) throw new Error(result.error ?? 'Failed to archive project');
-    patchCachedProject(projectId, { isArchived: true });
-  }, [patchCachedProject]);
+    if (activeWorkspace.current === workspaceId) await refetch();
+  }, [workspaceId, refetch]);
 
   const restoreProject = useCallback(async (projectId: string) => {
     const result = await apiRestoreProject(projectId);
     if (!result.ok) throw new Error(result.error ?? 'Failed to restore project');
-    patchCachedProject(projectId, { isArchived: false });
-  }, [patchCachedProject]);
+    if (activeWorkspace.current === workspaceId) await refetch();
+  }, [workspaceId, refetch]);
 
   return {
-    projects,
-    loading,
-    error,
+    projects: loadedWorkspace === workspaceId ? projects : {},
+    loading: loading || Boolean(workspaceId && loadedWorkspace !== workspaceId),
+    error: loadedWorkspace === workspaceId ? error : null,
     refetch,
     createProject,
     deleteProject,
