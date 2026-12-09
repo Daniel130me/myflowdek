@@ -84,7 +84,7 @@ export async function upsertTaskOpportunity(
 
     if (existing) {
       const updated = await tx.talentOpportunity.update({
-        where: { id: existing.id },
+        where: { id: existing.id, status: { not: 'AWARDED' } },
         data: {
           title: input.title,
           description: input.description,
@@ -191,7 +191,7 @@ export async function publishTaskOpportunity(taskId: string, userId: string) {
   }
 
   const updated = await db.talentOpportunity.update({
-    where: { id: opportunity.id },
+    where: { id: opportunity.id, status: opportunity.status },
     data: {
       status: 'PUBLISHED',
       publishedAt: new Date(),
@@ -223,7 +223,7 @@ export async function unpublishTaskOpportunity(taskId: string, userId: string) {
   }
 
   const updated = await db.talentOpportunity.update({
-    where: { id: opportunity.id },
+    where: { id: opportunity.id, status: 'PUBLISHED' },
     data: { status: 'DRAFT' },
     select: publicOpportunitySelect,
   });
