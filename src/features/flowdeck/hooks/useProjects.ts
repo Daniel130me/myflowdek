@@ -118,11 +118,12 @@ export function useProjects(workspaceId: string | null) {
       const detail = (event as CustomEvent<ProjectCreatedEventDetail>).detail;
       if (!detail || detail.workspaceId !== workspaceId) return;
       setProjects((previous) => ({ ...previous, [detail.project.id]: detail.project }));
+      void refetch();
     }
 
     window.addEventListener(PROJECT_CREATED_EVENT, handleProjectCreated);
     return () => window.removeEventListener(PROJECT_CREATED_EVENT, handleProjectCreated);
-  }, [workspaceId]);
+  }, [workspaceId, refetch]);
 
   /** Create a new project via the API and add it to the local + shared store. */
   const createProject = useCallback(
