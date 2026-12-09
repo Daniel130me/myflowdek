@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { apiCreateProject, apiCreateProjectFromTemplate } from '@/lib/api-client';
@@ -22,29 +22,33 @@ export function useProjectCreation(options: { navigateOnCreate?: boolean; naviga
   const { selectedWorkspaceId } = useWorkspaces();
   const { upsertProject } = useFlowDeck();
   const [creating, setCreating] = useState(false);
+  const inFlight = useRef(false);
+  const activeWorkspace = useRef(selectedWorkspaceId);
+  activeWorkspace.current = selectedWorkspaceId;
 
   const finish = useCallback((apiProject: ApiProject, workspaceId: string, navigate = true) => {
     const project = mapProject(apiProject);
-    upsertProject(project);
+    if (activeWorkspace.current === workspaceId) upsertProject(project);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(PROJECT_CREATED_EVENT, {
         detail: { workspaceId, project },
       }));
     }
     toast.success('Project created', { description: project.name });
-    if (navigate) router.push(routes.projectOverview(project.id));
+    if (navigate && activeWorkspace.current === workspaceId) router.push(routes.projectOverview(project.id));
     return true;
   }, [router, upsertProject]);
 
   const createBlank = useCallback(async (input: ProjectFormInput) => {
-    if (!selectedWorkspaceId || creating) return;
+    if (!selectedWorkspaceId || inFlight.current) return false;
+    inFlight.current = true;
     setCreating(true);
     try {
       const result = await apiCreateProject(selectedWorkspaceId, {
         name: input.name,
         color: input.color,
-        startDate: input.start,
-        endDate: input.end,
+        ...(input.start ? { startDate: input.start } : {}),
+        ...(input.end ? { endDate: input.end } : {}),
       });
       if (!result.ok || !result.data?.project) {
         throw new Error(result.error ?? 'Failed to create project');
@@ -56,9 +60,10 @@ export function useProjectCreation(options: { navigateOnCreate?: boolean; naviga
       });
       return false;
     } finally {
+      inFlight.current = false;
       setCreating(false);
     }
-  }, [creating, finish, options.navigateOnCreate, selectedWorkspaceId]);
+  }, [finish, options.navigateOnCreate, selectedWorkspaceId]);
 
   const createFromTemplate = useCallback(async (
     templateId: string,
@@ -67,7 +72,8 @@ export function useProjectCreation(options: { navigateOnCreate?: boolean; naviga
     start: string,
     end: string,
   ) => {
-    if (!selectedWorkspaceId || creating) return;
+    if (!selectedWorkspaceId || inFlight.current) return false;
+    inFlight.current = true;
     setCreating(true);
     try {
       const result = await apiCreateProjectFromTemplate(selectedWorkspaceId, {
@@ -87,9 +93,10 @@ export function useProjectCreation(options: { navigateOnCreate?: boolean; naviga
       });
       return false;
     } finally {
+      inFlight.current = false;
       setCreating(false);
     }
-  }, [creating, finish, options.navigateOnTemplateCreate, selectedWorkspaceId]);
+  }, [finish, options.navigateOnTemplateCreate, selectedWorkspaceId]);
 
   return { createBlank, createFromTemplate, creating };
 }
