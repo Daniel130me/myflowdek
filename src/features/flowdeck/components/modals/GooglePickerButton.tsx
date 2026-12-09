@@ -39,9 +39,7 @@ interface SelectedFile {
 }
 
 interface GooglePickerButtonProps {
-  projectId: string;
-  taskId?: string | null;
-  onFileSelected: (file: SelectedFile) => void;
+  onFilesSelected: (files: SelectedFile[]) => void | Promise<void>;
   onStatusChange?: (status: { type: 'error'; message: string } | null) => void;
   disabled?: boolean;
 }
@@ -64,12 +62,16 @@ function loadGooglePickerApi(): Promise<void> {
       // `gapi.load('picker')` is the standard way to load the Picker module.
       const gapi = (window as any).gapi;
       if (!gapi?.load) {
+        pickerApiPromise = null;
         reject(new Error('Google API failed to load'));
         return;
       }
       gapi.load('picker', () => resolve());
     };
-    script.onerror = () => reject(new Error('Failed to load Google Picker API'));
+    script.onerror = () => {
+      pickerApiPromise = null;
+      reject(new Error('Google Picker could not load. Check your connection or content blocker, then try again.'));
+    };
     document.head.appendChild(script);
   });
 
@@ -77,9 +79,7 @@ function loadGooglePickerApi(): Promise<void> {
 }
 
 export function GooglePickerButton({
-  projectId,
-  taskId,
-  onFileSelected,
+  onFilesSelected,
   onStatusChange,
   disabled,
 }: GooglePickerButtonProps) {
@@ -92,14 +92,14 @@ export function GooglePickerButton({
       // 1. Fetch the picker config (access token + client ID).
       const configRes = await fetch('/api/storage/picker/config');
       if (configRes.status === 409) {
-        const message = 'Google Drive is not connected. Connect it in Settings first.';
+        const message = 'Google Drive is not connected. Connect any Google account to continue.';
         onStatusChange?.({ type: 'error', message });
         toast.error(message);
         return;
       }
       if (configRes.status === 401 || configRes.status === 502) {
         const data = await configRes.json().catch(() => ({}));
-        const message = data.error ?? 'Google Drive access expired or is linked to a different account. Reconnect it in Settings and try again.';
+        const message = data.error ?? 'Google Drive access expired or was revoked. Reconnect it and choose an account.';
         onStatusChange?.({ type: 'error', message });
         toast.error(message);
         return;
@@ -157,13 +157,12 @@ export function GooglePickerButton({
               iconUrl?: string;
               sizeBytes?: string;
             }> = data.docs ?? [];
-            for (const doc of docs) {
-              onFileSelected({
+            const selectedFiles = docs.map((doc) => ({
                 providerFileId: doc.id,
                 name: doc.name,
                 mimeType: doc.mimeType,
-              });
-            }
+              }));
+            void Promise.resolve(onFilesSelected(selectedFiles));
           }
           // Action.CANCEL — user closed the picker without selecting. No-op.
           // We don't toast on cancel — it's a normal user action.
@@ -178,7 +177,7 @@ export function GooglePickerButton({
     } finally {
       setLoading(false);
     }
-  }, [projectId, taskId, onFileSelected, onStatusChange]);
+  }, [onFilesSelected, onStatusChange]);
 
   return (
     <button

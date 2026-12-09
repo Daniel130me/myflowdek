@@ -165,11 +165,32 @@ export async function attachConnectedFile(
     where: { userId_provider: { userId, provider: input.provider } },
   });
   if (!connection) {
-    throw new AuthError(`Please connect your ${input.provider} account in Settings before attaching files.`, 409);
+    throw new AuthError('Connect Google Drive before attaching files.', 409);
   }
 
   const adapter = getFileProviderAdapter(input.provider);
   const metadata = await adapter.getFileMetadata(connection, input.providerFileId);
+
+  // Re-selecting the same Drive file should link the existing project file
+  // to this task instead of creating duplicate project metadata.
+  const existing = await db.file.findFirst({
+    where: {
+      projectId,
+      storageConnectionId: connection.id,
+      providerFileId: metadata.id,
+    },
+    select: { id: true },
+  });
+
+  if (existing) {
+    if (input.taskId) {
+      return updateFileTaskLink(existing.id, projectId, input.taskId, true);
+    }
+    return db.file.findUniqueOrThrow({
+      where: { id: existing.id },
+      select: { ...fileSelect, uploadedBy: { select: { id: true, name: true, avatarColor: true } } },
+    });
+  }
 
   return db.file.create({
     data: {

@@ -7,6 +7,8 @@ import {
   authorizationUrl,
   parseStorageProvider,
   extractAndVerifyOAuthState,
+  extractAndVerifyOAuthStatePayload,
+  sanitizeOAuthReturnTo,
   formatStorageDisconnectBlockers,
 } from './storage.service';
 
@@ -210,6 +212,46 @@ describe('OAuth base URL and callback generation', () => {
       if (savedClientSecret === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_SECRET;
       else process.env.GOOGLE_DRIVE_CLIENT_SECRET = savedClientSecret;
     }
+  });
+
+  test('signed OAuth state preserves a safe in-app return path', () => {
+    const savedKey = process.env.STORAGE_TOKEN_ENCRYPTION_KEY;
+    const savedClient = process.env.GOOGLE_DRIVE_CLIENT_ID;
+    const savedClientSecret = process.env.GOOGLE_DRIVE_CLIENT_SECRET;
+    try {
+      process.env.STORAGE_TOKEN_ENCRYPTION_KEY = randomBytes(32).toString('base64');
+      process.env.GOOGLE_DRIVE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+      process.env.GOOGLE_DRIVE_CLIENT_SECRET = 'test-client-secret';
+
+      const url = new URL(authorizationUrl(
+        'GOOGLE_DRIVE',
+        'user-return',
+        undefined,
+        { nodeEnv: 'production', appBaseUrl: 'https://flowdeck-cvg6.onrender.com' },
+        '/projects/project-1/tasks/task-1?tab=files',
+      ));
+      const payload = extractAndVerifyOAuthStatePayload(
+        url.searchParams.get('state')!,
+        'GOOGLE_DRIVE',
+      );
+
+      assert.equal(payload.userId, 'user-return');
+      assert.equal(payload.returnTo, '/projects/project-1/tasks/task-1?tab=files');
+    } finally {
+      if (savedKey === undefined) delete process.env.STORAGE_TOKEN_ENCRYPTION_KEY;
+      else process.env.STORAGE_TOKEN_ENCRYPTION_KEY = savedKey;
+      if (savedClient === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_ID;
+      else process.env.GOOGLE_DRIVE_CLIENT_ID = savedClient;
+      if (savedClientSecret === undefined) delete process.env.GOOGLE_DRIVE_CLIENT_SECRET;
+      else process.env.GOOGLE_DRIVE_CLIENT_SECRET = savedClientSecret;
+    }
+  });
+
+  test('OAuth return path rejects external and protocol-relative URLs', () => {
+    assert.equal(sanitizeOAuthReturnTo('/settings?tab=storage'), '/settings?tab=storage');
+    assert.equal(sanitizeOAuthReturnTo('https://evil.example/steal'), undefined);
+    assert.equal(sanitizeOAuthReturnTo('//evil.example/steal'), undefined);
+    assert.equal(sanitizeOAuthReturnTo('settings'), undefined);
   });
 
   test('extractAndVerifyOAuthState rejects tampered state or wrong provider', () => {

@@ -309,11 +309,19 @@ export default function WorkspaceSettingsPage() {
                   </div>
                 </div>
                 {connection ? (
-                  <button onClick={() => handleDisconnectStorage(slug)} className={cn(BTN_PRIMARY_CLASSES, 'bg-muted-foreground')}>
-                    Disconnect
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <a
+                      href={'/api/storage/connections/' + slug + '/authorize?returnTo=%2Fsettings'}
+                      className={cn(BTN_PRIMARY_CLASSES, 'no-underline')}
+                    >
+                      Reconnect / change account
+                    </a>
+                    <button onClick={() => handleDisconnectStorage(slug)} className={cn(BTN_PRIMARY_CLASSES, 'bg-muted-foreground')}>
+                      Disconnect
+                    </button>
+                  </div>
                 ) : (
-                  <a href={'/api/storage/connections/' + slug + '/authorize'} className={cn(BTN_PRIMARY_CLASSES, 'no-underline')}>
+                  <a href={'/api/storage/connections/' + slug + '/authorize?returnTo=%2Fsettings'} className={cn(BTN_PRIMARY_CLASSES, 'no-underline')}>
                     Connect
                   </a>
                 )}

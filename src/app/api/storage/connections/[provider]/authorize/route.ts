@@ -9,7 +9,10 @@ export async function GET(
   try {
     const user = await requireAuthenticatedUser();
     const { provider: slug } = await params;
-    return NextResponse.redirect(authorizationUrl(parseStorageProvider(slug), user.id, request));
+    const returnTo = new URL(request.url).searchParams.get('returnTo');
+    return NextResponse.redirect(
+      authorizationUrl(parseStorageProvider(slug), user.id, request, undefined, returnTo),
+    );
   } catch (error) {
     return authErrorResponse(error);
   }

@@ -123,17 +123,51 @@ function signState(payload: string): string {
   return createHmac('sha256', credentialKey()).update(payload).digest('base64url');
 }
 
-function createOAuthState(userId: string, provider: StorageProvider): string {
+interface OAuthStatePayload {
+  userId: string;
+  provider: StorageProvider;
+  expiresAt: number;
+  nonce: string;
+  returnTo?: string;
+}
+
+/**
+ * Keep OAuth return destinations inside Flowdek. This prevents a crafted
+ * authorize URL from turning the OAuth callback into an open redirect.
+ */
+export function sanitizeOAuthReturnTo(returnTo?: string | null): string | undefined {
+  if (!returnTo || returnTo.length > 2_000) return undefined;
+  if (!returnTo.startsWith('/') || returnTo.startsWith('//')) return undefined;
+
+  try {
+    const parsed = new URL(returnTo, 'https://flowdek.local');
+    if (parsed.origin !== 'https://flowdek.local') return undefined;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return undefined;
+  }
+}
+
+function createOAuthState(
+  userId: string,
+  provider: StorageProvider,
+  returnTo?: string | null,
+): string {
+  const safeReturnTo = sanitizeOAuthReturnTo(returnTo);
   const payload = Buffer.from(JSON.stringify({
     userId,
     provider,
     expiresAt: Date.now() + 10 * 60 * 1000,
     nonce: randomBytes(16).toString('base64url'),
+    ...(safeReturnTo ? { returnTo: safeReturnTo } : {}),
   })).toString('base64url');
   return `${payload}.${signState(payload)}`;
 }
 
-export function extractAndVerifyOAuthState(state: string, provider: StorageProvider): string {
+export function extractAndVerifyOAuthStatePayload(
+  state: string,
+  provider: StorageProvider,
+): OAuthStatePayload {
   const [payload, signature] = state.split('.');
   if (!payload || !signature) throw new AuthError('Invalid OAuth state', 400);
   const expected = Buffer.from(signState(payload));
@@ -141,13 +175,25 @@ export function extractAndVerifyOAuthState(state: string, provider: StorageProvi
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
     throw new AuthError('Invalid OAuth state', 400);
   }
-  const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
-    userId: string; provider: StorageProvider; expiresAt: number;
-  };
+  let decoded: OAuthStatePayload;
+  try {
+    decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as OAuthStatePayload;
+  } catch {
+    throw new AuthError('Invalid OAuth state', 400);
+  }
   if (decoded.provider !== provider || decoded.expiresAt < Date.now()) {
     throw new AuthError('Expired or mismatched OAuth state', 400);
   }
-  return decoded.userId;
+  if (!decoded.userId || !decoded.nonce) throw new AuthError('Invalid OAuth state', 400);
+
+  return {
+    ...decoded,
+    returnTo: sanitizeOAuthReturnTo(decoded.returnTo),
+  };
+}
+
+export function extractAndVerifyOAuthState(state: string, provider: StorageProvider): string {
+  return extractAndVerifyOAuthStatePayload(state, provider).userId;
 }
 
 function verifyOAuthState(state: string, userId: string, provider: StorageProvider): void {
@@ -162,9 +208,10 @@ export function authorizationUrl(
   userId: string,
   req?: Request,
   env?: StorageEnvOptions,
+  returnTo?: string | null,
 ): string {
   const { clientId } = clientCredentials(provider);
-  const state = createOAuthState(userId, provider);
+  const state = createOAuthState(userId, provider, returnTo);
   if (provider === 'GOOGLE_DRIVE') {
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     url.search = new URLSearchParams({
@@ -352,8 +399,19 @@ export async function getValidAccessToken(connection: StorageConnection): Promis
 async function accessToken(connection: StorageConnection): Promise<string> {
   const stillValid = connection.accessTokenExpiresAt
     && connection.accessTokenExpiresAt.getTime() > Date.now() + 60_000;
-  if (stillValid || !connection.encryptedRefreshToken) {
+  if (stillValid) {
     return decryptCredential(connection.encryptedAccessToken);
+  }
+  if (!connection.encryptedRefreshToken) {
+    // Older records may not have an expiry. They can still be tried, but a
+    // known-expired Google token without a refresh token cannot recover.
+    if (!connection.accessTokenExpiresAt) {
+      return decryptCredential(connection.encryptedAccessToken);
+    }
+    throw new AuthError(
+      'Google Drive authorization expired and cannot be refreshed. Reconnect your account.',
+      401,
+    );
   }
   const refreshed = await requestTokens(connection.provider, {
     grant_type: 'refresh_token',

@@ -77,6 +77,22 @@ export function CloudFilePickerModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [googleDriveIssue, setGoogleDriveIssue] = useState<string | null>(null);
 
+  const beginStorageOAuth = useCallback((providerSlug: string) => {
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const authorizeUrl = new URL(
+      `/api/storage/connections/${providerSlug}/authorize`,
+      window.location.origin,
+    );
+    authorizeUrl.searchParams.set('returnTo', returnTo);
+    // OAuth requires a document navigation so the browser can follow the
+    // server redirect to Google's account chooser.
+    window.location.assign(authorizeUrl.toString());
+  }, []);
+
+  const reconnectGoogleDrive = useCallback(() => {
+    beginStorageOAuth('google-drive');
+  }, [beginStorageOAuth]);
+
   // Check connected storage accounts.
   const loadConnections = useCallback(async () => {
     try {
@@ -92,6 +108,13 @@ export function CloudFilePickerModal({
   useEffect(() => {
     if (isOpen) {
       loadConnections();
+
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.get('storage') === 'connected') {
+        toast.success('Google Drive connected. You can now choose your files.');
+        currentUrl.searchParams.delete('storage');
+        window.history.replaceState(null, '', `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
+      }
     }
   }, [isOpen, loadConnections]);
 
@@ -149,7 +172,7 @@ export function CloudFilePickerModal({
     }
   }, [isOpen, activeProvider, query, fetchProviderFiles]);
 
-  /** Attach a file by its provider file ID. */
+  /** Attach one provider file and return its persisted display name. */
   const handleAttachByProviderFileId = useCallback(
     async (provider: string, providerFileId: string) => {
       setAttachingId(providerFileId);
@@ -167,11 +190,9 @@ export function CloudFilePickerModal({
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error ?? 'Failed to attach file');
 
-        toast.success(`Attached "${data.file?.name ?? 'file'}" from ${PROVIDER_NAMES[provider]}`);
-        await Promise.resolve(onFileAttached());
-        onClose();
+        return data.file?.name ?? 'file';
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'Could not attach file');
+        throw err instanceof Error ? err : new Error('Could not attach file');
       } finally {
         setAttachingId(null);
       }
@@ -179,21 +200,66 @@ export function CloudFilePickerModal({
     [projectId, taskId, onFileAttached, onClose],
   );
 
-  /** Handle Google Picker file selection. */
-  const handleGooglePickerFileSelected = useCallback(
-    (file: { providerFileId: string; name: string; mimeType: string }) => {
-      void handleAttachByProviderFileId('google-drive', file.providerFileId);
+  /** Attach Picker selections sequentially so multi-select has one clear result. */
+  const handleGooglePickerFilesSelected = useCallback(
+    async (selectedFiles: Array<{ providerFileId: string; name: string; mimeType: string }>) => {
+      const uniqueFiles = Array.from(
+        new Map(selectedFiles.map((file) => [file.providerFileId, file])).values(),
+      );
+      if (uniqueFiles.length === 0) return;
+
+      setGoogleDriveIssue(null);
+      const attached: string[] = [];
+      const failed: Array<{ name: string; message: string }> = [];
+
+      for (const file of uniqueFiles) {
+        try {
+          attached.push(await handleAttachByProviderFileId('google-drive', file.providerFileId));
+        } catch (error) {
+          failed.push({
+            name: file.name,
+            message: error instanceof Error ? error.message : 'Could not attach file',
+          });
+        }
+      }
+
+      if (attached.length > 0) {
+        await Promise.resolve(onFileAttached());
+        toast.success(
+          attached.length === 1
+            ? `Attached "${attached[0]}" from Google Drive`
+            : `Attached ${attached.length} files from Google Drive`,
+        );
+      }
+
+      if (failed.length > 0) {
+        const message = failed.length === 1
+          ? `${failed[0].name}: ${failed[0].message}`
+          : `${failed.length} files could not be attached. ${failed[0].name}: ${failed[0].message}`;
+        setGoogleDriveIssue(message);
+        toast.error('Some Google Drive files were not attached', { description: message });
+        return;
+      }
+
+      onClose();
     },
-    [handleAttachByProviderFileId],
+    [handleAttachByProviderFileId, onFileAttached, onClose],
   );
 
   /** Attach a file from the non-Google-Drive provider list. */
   const handleAttach = async (fileItem: ProviderFileItem) => {
-    await handleAttachByProviderFileId(activeProvider, fileItem.id);
+    try {
+      const attachedName = await handleAttachByProviderFileId(activeProvider, fileItem.id);
+      toast.success(`Attached "${attachedName}" from ${PROVIDER_NAMES[activeProvider]}`);
+      await Promise.resolve(onFileAttached());
+      onClose();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not attach file');
+    }
   };
 
   const handleConnectOAuth = () => {
-    window.location.href = `/api/storage/connections/${activeProvider}/authorize`;
+    beginStorageOAuth(activeProvider);
   };
 
   if (!isOpen) return null;
@@ -307,17 +373,15 @@ export function CloudFilePickerModal({
                       <div className="mb-1 font-bold text-primary">Reconnect Google Drive</div>
                       <div className="mb-2">{googleDriveIssue}</div>
                       <button
-                        onClick={() => { window.location.href = '/settings'; }}
+                        onClick={reconnectGoogleDrive}
                         className="cursor-pointer rounded-lg border-0 bg-primary px-3 py-[7px] text-xs font-semibold text-white"
                       >
-                        Open Settings
+                        Reconnect / choose account
                       </button>
                     </div>
                   )}
                   <GooglePickerButton
-                    projectId={projectId}
-                    taskId={taskId}
-                    onFileSelected={handleGooglePickerFileSelected}
+                    onFilesSelected={handleGooglePickerFilesSelected}
                     onStatusChange={(status) => setGoogleDriveIssue(status?.type === 'error' ? status.message : null)}
                     disabled={!!attachingId}
                   />

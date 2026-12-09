@@ -88,12 +88,26 @@ describe('Picker config API (behavioral)', () => {
     );
   });
 
-  test('picker config explains reconnect when Google Drive token is stale or mismatched', () => {
+  test('picker config explains reconnect when Google Drive token is stale or revoked', () => {
     const source = readSrc('src/app/api/storage/picker/config/route.ts');
     assert.ok(
-      source.includes('Reconnect Google Drive in Settings') || source.includes('same Google account'),
-      'must tell users to reconnect Google Drive when the stored token is stale or belongs to a different account',
+      source.includes('Reconnect Google Drive') && source.includes('any Google account'),
+      'must tell users how to reconnect and make clear that any Google account can be selected',
     );
+  });
+
+  test('connected accounts can be reauthorized without disconnecting first', () => {
+    const source = readSrc('src/app/(product)/settings/page.tsx');
+    assert.ok(source.includes('Reconnect / change account'));
+    assert.ok(source.includes('/authorize?returnTo='));
+  });
+
+  test('multi-select is processed as one batch instead of closing after the first file', () => {
+    const buttonSource = readSrc('src/features/flowdeck/components/modals/GooglePickerButton.tsx');
+    const modalSource = readSrc('src/features/flowdeck/components/modals/CloudFilePickerModal.tsx');
+    assert.ok(buttonSource.includes('onFilesSelected(selectedFiles)'));
+    assert.ok(modalSource.includes('for (const file of uniqueFiles)'));
+    assert.ok(modalSource.includes('Some Google Drive files were not attached'));
   });
 });
 

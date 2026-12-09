@@ -5,9 +5,15 @@ import { db } from '@/server/db/client';
 import {
   baseUrl,
   completeAuthorization,
-  extractAndVerifyOAuthState,
+  extractAndVerifyOAuthStatePayload,
   parseStorageProvider,
 } from '@/server/storage/storage.service';
+
+function successDestination(returnTo?: string): string {
+  const destination = new URL(returnTo ?? '/settings', 'https://flowdek.local');
+  destination.searchParams.set('storage', 'connected');
+  return `${destination.pathname}${destination.search}${destination.hash}`;
+}
 
 export async function GET(
   request: Request,
@@ -43,7 +49,8 @@ export async function GET(
     const provider = parseStorageProvider(slug);
 
     // 1. Verify HMAC state signature and extract verified user id
-    const stateUserId = extractAndVerifyOAuthState(state, provider);
+    const statePayload = extractAndVerifyOAuthStatePayload(state, provider);
+    const stateUserId = statePayload.userId;
 
     // 2. Validate current session if available; fail if there is an active session for a different user
     const session = await getServerSession(authOptions);
@@ -68,7 +75,9 @@ export async function GET(
     await completeAuthorization(provider, stateUserId, code, state, request);
 
     // 5. Redirect successfully to settings
-    return NextResponse.redirect(new URL('/settings?storage=connected', fallbackOrigin));
+    return NextResponse.redirect(
+      new URL(successDestination(statePayload.returnTo), fallbackOrigin),
+    );
   } catch (error) {
     console.error('[storage callback error]', error);
     const message = error instanceof Error ? error.message : 'Storage connection failed';

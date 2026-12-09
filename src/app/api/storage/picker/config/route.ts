@@ -50,7 +50,7 @@ export async function GET() {
     } catch {
       return NextResponse.json(
         {
-          error: 'Google Drive access has expired or does not match the current signed-in account. Reconnect Google Drive in Settings using the same Google account and try again.',
+          error: 'Google Drive access has expired or was revoked. Reconnect Google Drive, then choose any Google account you want to use.',
         },
         { status: 401 },
       );
