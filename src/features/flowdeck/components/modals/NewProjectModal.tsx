@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { X, LayoutTemplate, Sparkles, Loader2, Trash2 } from 'lucide-react';
-import { PROJECT_COLORS, TODAY, PROJECT_TEMPLATES } from '@/features/flowdeck/model';
+import { PROJECT_COLORS, PROJECT_TEMPLATES } from '@/features/flowdeck/model';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { loadCustomTemplates, saveCustomTemplates } from '@/data/local-storage/storageAdapter';
 import { useViewport } from '../../hooks/useViewport';
@@ -37,8 +37,8 @@ export function NewProjectModal({
   const [mode, setMode] = useState<'blank' | 'template'>('template');
   const [name, setName] = useState('');
   const [color, setColor] = useState(PROJECT_COLORS[0]);
-  const [start, setStart] = useState(localDateString(TODAY));
-  const [end, setEnd] = useState(addDateOnlyDays(localDateString(TODAY), 30));
+  const [start, setStart] = useState(() => localDateString());
+  const [end, setEnd] = useState(() => addDateOnlyDays(localDateString(), 30));
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [customTemplates, setCustomTemplates] = useState<SavedProjectTemplate[]>([]);
   const [templateToDelete, setTemplateToDelete] = useState<SavedProjectTemplate | null>(null);
@@ -49,8 +49,9 @@ export function NewProjectModal({
 
   const availableTemplates = [...PROJECT_TEMPLATES, ...customTemplates];
 
-  const valid = name.trim() && new Date(end) > new Date(start);
-  const tplValid = name.trim() && new Date(end) > new Date(start) && selectedTemplate;
+  const dateRangeValid = !start || !end || end >= start;
+  const valid = Boolean(name.trim()) && dateRangeValid;
+  const tplValid = valid && Boolean(start && end && selectedTemplate);
 
   async function submitBlank() {
     if (!valid || submitting) return;
@@ -111,7 +112,7 @@ export function NewProjectModal({
       <Field label="Colour">
         <div className={cn('flex flex-wrap', isMobile ? 'gap-2.5' : 'gap-2')}>
           {PROJECT_COLORS.map(c => (
-            <button key={c} onClick={() => setColor(c)} className={cn(
+            <button key={c} aria-label={`Project color ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} className={cn(
               'cursor-pointer border-[2.5px] bg-(--data-color) transition-colors duration-150',
               isMobile ? 'h-8 w-8 rounded-xl' : 'h-6 w-6 rounded-btn',
               color === c ? 'border-foreground' : 'border-transparent',
@@ -123,8 +124,8 @@ export function NewProjectModal({
         <Field label="Start date"><input type="date" value={start} onChange={e => setStart(e.target.value)} className={selectClasses} /></Field>
         <Field label="End date"><input type="date" value={end} onChange={e => setEnd(e.target.value)} className={selectClasses} /></Field>
       </div>
-      {name.trim() && !(new Date(end) > new Date(start)) && (
-        <div className="-mt-1.5 mb-3 text-xs text-red">End date must be after the start date.</div>
+      {name.trim() && !dateRangeValid && (
+        <div className="-mt-1.5 mb-3 text-xs text-red">End date cannot be before the start date.</div>
       )}
     </>
   );
@@ -137,10 +138,13 @@ export function NewProjectModal({
       <Field label="Start date">
         <input type="date" value={start} onChange={e => setStart(e.target.value)} className={selectClasses} />
       </Field>
+      <Field label="End date">
+        <input type="date" value={end} onChange={e => setEnd(e.target.value)} className={selectClasses} />
+      </Field>
       <Field label="Choose a template">
         <div className={cn('flex flex-col overflow-y-auto', isMobile ? 'max-h-[280px] gap-2.5' : 'max-h-[260px] gap-2')}>
           {availableTemplates.map(tpl => (
-            <div key={tpl.id} onClick={() => setSelectedTemplate(tpl.id)} className={templateCardClasses(selectedTemplate === tpl.id)}>
+            <div key={tpl.id} role="button" tabIndex={0} aria-pressed={selectedTemplate === tpl.id} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setSelectedTemplate(tpl.id); } }} onClick={() => setSelectedTemplate(tpl.id)} className={templateCardClasses(selectedTemplate === tpl.id)}>
               <div className="flex items-center gap-3">
                 <span className={cn('leading-none', isMobile ? 'text-2xl' : 'text-[22px]')}>{tpl.icon}</span>
                 <div className="min-w-0 flex-1">
@@ -178,8 +182,8 @@ export function NewProjectModal({
           ))}
         </div>
       </Field>
-      {name.trim() && !(new Date(end) > new Date(start)) && (
-        <div className="-mt-1.5 mb-3 text-xs text-red">End date must be after the start date.</div>
+      {name.trim() && !dateRangeValid && (
+        <div className="-mt-1.5 mb-3 text-xs text-red">End date cannot be before the start date.</div>
       )}
     </>
   );
@@ -188,12 +192,12 @@ export function NewProjectModal({
     return (
       <>
       <div className="fixed inset-0 z-50 flex flex-col justify-end">
-        <div onClick={onClose} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
+        <div onClick={() => { if (!submitting) onClose(); }} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
         <div className="relative max-h-[92vh] overflow-y-auto rounded-t-[20px] bg-card px-5 pt-2 pb-[90px]">
           <div className="mx-auto mt-1 mb-4 h-1 w-9 rounded-[2px] bg-border" />
           <div className="mb-4 flex items-center justify-between">
             <h3 className="m-0 text-lg">New project</h3>
-            <button onClick={onClose} className="cursor-pointer border-0 bg-transparent p-1"><X size={20} /></button>
+            <button aria-label="Close new project" disabled={submitting} onClick={() => { if (!submitting) onClose(); }} className="cursor-pointer border-0 bg-transparent p-1"><X size={20} /></button>
           </div>
           <div className="mb-[18px] flex gap-2">
             <button onClick={() => setMode('blank')} className={tabClasses(mode === 'blank')}><LayoutTemplate size={16} /> Blank</button>
@@ -226,11 +230,11 @@ export function NewProjectModal({
   return (
     <>
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div onClick={onClose} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
+      <div onClick={() => { if (!submitting) onClose(); }} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
       <div className="relative max-h-[90vh] w-[min(480px,92vw)] overflow-y-auto rounded-2xl bg-card p-6 shadow-card-lg">
         <div className="mb-4 flex justify-between">
           <h3 className="m-0 text-[17px]">New project</h3>
-          <button onClick={onClose} className="cursor-pointer border-0 bg-transparent p-1"><X size={18} /></button>
+          <button aria-label="Close new project" disabled={submitting} onClick={() => { if (!submitting) onClose(); }} className="cursor-pointer border-0 bg-transparent p-1"><X size={18} /></button>
         </div>
         <div className="mb-[18px] flex gap-2">
           <button onClick={() => setMode('blank')} className={tabClasses(mode === 'blank')}><LayoutTemplate size={15} /> Blank</button>
