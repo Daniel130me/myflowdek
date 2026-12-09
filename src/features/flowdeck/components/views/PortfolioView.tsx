@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { type Project } from '@/features/flowdeck/model';
-import { Plus, Trash2, Star, Archive, RotateCcw, Users, Grid3X3, List, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, Star, Archive, Users, Grid3X3, List, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Avatar, SectionHeader } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
@@ -24,7 +24,7 @@ function EmptyProjectsMessage({ hasSearch, workspaceHasNoProjects, onNew, canCre
     return (
       <div className="px-4 py-9 text-center text-muted-foreground">
         <div className="mb-1 text-[15px] font-bold text-foreground">No projects yet</div>
-        <div className="mb-4 text-[13px]">Create your first project to start planning work.</div>
+        <div className="mb-4 text-[13px]">{canCreate ? 'Create your first project to start planning work.' : 'Ask a workspace member with permission to create a project.'}</div>
         {canCreate && <button
           onClick={onNew}
           className="cursor-pointer rounded-btn border border-border bg-accent px-[18px] py-2 text-[13px] font-bold text-accent-dark"
@@ -37,7 +37,7 @@ function EmptyProjectsMessage({ hasSearch, workspaceHasNoProjects, onNew, canCre
   if (hasSearch) {
     return (
       <div className="mt-3 text-center text-[13px] text-muted-foreground">
-        No projects match your search.
+        No projects match your search or filters.
       </div>
     );
   }
@@ -48,12 +48,13 @@ function EmptyProjectsMessage({ hasSearch, workspaceHasNoProjects, onNew, canCre
   );
 }
 
-export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, onToggleFavorite, onArchive, onRestore, canCreate = true, pendingIds = [] }: {
+export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, onToggleFavorite, onArchive, onRestore, onEdit, canCreate = true, pendingIds = [] }: {
   projects: Record<string, Project>; searchQuery: string;
   onOpen: (id: string) => void; onDelete: (id: string) => void; onNew: () => void;
   onToggleFavorite?: (id: string) => void;
   onArchive?: (id: string) => void;
   onRestore?: (id: string) => void;
+  onEdit?: (id: string) => void;
   canCreate?: boolean;
   pendingIds?: string[];
 }) {
@@ -75,7 +76,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
   const isPending = (p: Project) => pendingIds.includes(p.id);
   const complete = (p: Project) => Boolean(p.portfolio && p.portfolio.taskCount > 0 && p.portfolio.completedTaskCount === p.portfolio.taskCount);
   const overdue = (p: Project) => !complete(p) && differenceInDateOnlyDays(p.end, today) < 0;
-  const health = (p: Project) => complete(p) ? 'Completed' : overdue(p) ? 'Overdue' : !toDateInputValue(p.end) ? 'Not scheduled' : (p.portfolio?.overdueTaskCount ?? 0) > 0 ? 'At risk' : 'On track';
+  const health = (p: Project) => complete(p) ? 'Completed' : overdue(p) ? 'Overdue' : (p.portfolio?.overdueTaskCount ?? 0) > 0 ? 'At risk' : !toDateInputValue(p.end) ? 'Not scheduled' : 'On track';
   const matches = (p: Project) => p.name.toLowerCase().includes(query) || (p.description || '').toLowerCase().includes(query);
   const allActive = Object.values(projects).filter(p => !p.isArchived);
   const matchesFilter = (p: Project) => filter === 'all' || (filter === 'active' && !complete(p)) || (filter === 'completed' && complete(p)) || (filter === 'overdue' && overdue(p)) || (filter === 'risk' && health(p) === 'At risk') || (filter === 'favorites' && p.isFavorite);
@@ -144,7 +145,6 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
   /* Sticky header row: long project lists scroll inside a bounded panel, so
      column labels stay visible (documents.module.css pattern, audit Table 6.1). */
   const stickyTheadClasses = 'sticky top-0 z-[2]';
-  const stickyFirstCellClasses = 'sticky left-0 z-[1] bg-card shadow-[inset_-1px_0_0_var(--border)]';
   const tdClasses = 'border-b border-line-soft px-3.5 py-2.5 align-middle text-[13px] text-foreground';
 
   /* ---- toggle button ---- */
@@ -159,6 +159,19 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
     return sortDir === 'asc'
       ? <ArrowUp size={12} className="ml-1 text-primary" />
       : <ArrowDown size={12} className="ml-1 text-primary" />;
+  }
+
+  function projectActions(p: Project, archived: boolean) {
+    if (!canManage(p)) return null;
+    return <details className="relative" onClick={e => e.stopPropagation()}>
+      <summary aria-label={`Actions for ${p.name}`} className="cursor-pointer list-none rounded px-2 py-1 text-lg leading-none">⋯</summary>
+      <div className="absolute right-0 z-10 mt-1 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg">
+        {onEdit && !archived && <button disabled={isPending(p)} className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); onEdit(p.id); }}>Edit details</button>}
+        {!archived && onArchive && <button disabled={isPending(p)} className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); onArchive(p.id); }}>Archive</button>}
+        {archived && onRestore && <button disabled={isPending(p)} className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); onRestore(p.id); }}>Restore</button>}
+        <button disabled={isPending(p)} className="block w-full rounded px-2 py-1.5 text-left text-xs text-red hover:bg-muted" onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); onDelete(p.id); }}>Delete permanently</button>
+      </div>
+    </details>;
   }
 
   /* ---- table row ---- */
@@ -189,6 +202,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
           </div>
         </td>
         <td className={cn(tdClasses, 'min-w-[130px]')}>
+          {!archived && <div className="mb-1 text-xs text-muted-foreground">{health(p)}</div>}
           <div className="flex items-center gap-2">
             <div className="h-1.5 min-w-[60px] flex-1 rounded-[3px] bg-border">
               <div style={{ width: `${s.progress}%`, ...dataColorStyle(p.color) } /* dynamic value from data */} className="h-full rounded-[3px] bg-(--data-color) transition-[width] duration-200" />
@@ -231,15 +245,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
         {(
           <td className={cn(tdClasses, isMobile ? 'min-w-[60px]' : 'min-w-[90px]')}>
             <div className="flex items-center gap-0.5">
-              {!archived && canManage(p) && onArchive && (
-                <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onArchive(p.id); }} title="Archive" className="flex cursor-pointer rounded border-0 bg-none p-1 text-muted-foreground">
-                  <Archive size={14} />
-                </button>
-              )}
-              {archived && canManage(p) && onRestore && <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onRestore(p.id); }} title="Restore project" aria-label="Restore project" className="p-1"><RotateCcw size={14} /></button>}
-              {canManage(p) && <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onDelete(p.id); }} title="Delete" className="flex cursor-pointer rounded border-0 bg-none p-1 text-muted-foreground">
-                <Trash2 size={14} />
-              </button>}
+              {projectActions(p, archived)}
             </div>
           </td>
         )}
@@ -312,19 +318,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
               <Star size={16} fill={p.isFavorite ? '#FBBF24' : 'none'} />
             </button>
           )}
-          {!archived && canManage(p) && onArchive && (
-            <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onArchive(p.id); }} title="Archive project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-muted-foreground">
-              <Archive size={15} />
-            </button>
-          )}
-          {archived && canManage(p) && onRestore && (
-            <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onRestore(p.id); }} title="Restore project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-teal">
-              <RotateCcw size={15} />
-            </button>
-          )}
-          {canManage(p) && <button disabled={isPending(p)} onClick={e => { e.stopPropagation(); onDelete(p.id); }} title="Delete project" className="flex cursor-pointer items-center border-0 bg-none p-1 text-muted-foreground">
-            <Trash2 size={15} />
-          </button>}
+          {projectActions(p, archived)}
         </div>
 
         <div className="mb-1.5 flex items-center gap-2">
@@ -383,7 +377,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
     <div>
       <SectionHeader
         title="All Projects"
-        subtitle={`${allActive.length} active-list project${allActive.length === 1 ? '' : 's'} · ${activeProjects.length} shown`}
+        subtitle={`${allActive.length} non-archived project${allActive.length === 1 ? '' : 's'} · ${activeProjects.length} shown`}
         right={
           <div className="flex items-center gap-1.5">
             <button className={togBtnClasses(viewMode === 'card')} onClick={() => setViewMode('card')} title="Card view" aria-pressed={viewMode === 'card'}>
@@ -400,12 +394,12 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
         {([['Active', allActive.filter(p => !complete(p)).length], ['Completed', allActive.filter(complete).length], ['Overdue', allActive.filter(overdue).length], ['At risk', allActive.filter(p => health(p) === 'At risk').length]] as const).map(([label, count]) => <div key={label} className="rounded-lg border border-border bg-card p-3"><div className="text-xs text-muted-foreground">{label}</div><strong className="text-lg">{count}</strong></div>)}
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <label className="text-xs">Filter <select className="ml-1 rounded border border-border bg-card p-1.5" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All</option><option value="active">Active</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="risk">At risk</option><option value="favorites">Favorites</option></select></label>
+        <label className="text-xs">Filter <select className="ml-1 rounded border border-border bg-card p-1.5" value={filter} onChange={e => { setFilter(e.target.value); if (e.target.value === 'archived') setShowArchived(true); }}><option value="all">All</option><option value="active">Active</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="risk">At risk</option><option value="favorites">Favorites</option><option value="archived">Archived</option></select></label>
         <label className="text-xs">Sort <select className="ml-1 rounded border border-border bg-card p-1.5" value={sortKey || ''} onChange={e => { setSortKey(e.target.value || null); setSortDir(e.target.value === 'updated' ? 'desc' : 'asc'); }}><option value="">Default</option><option value="updated">Recently updated</option><option value="name">Name</option><option value="due">Deadline</option><option value="progress">Progress</option><option value="members">Members</option><option value="tasks">Tasks</option><option value="overdue">Overdue tasks</option></select></label>
         {sortKey && <button className="rounded border border-border p-1.5 text-xs" onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')}>{sortDir === 'asc' ? 'Ascending' : 'Descending'}</button>}
         {canCreate && <button onClick={onNew} className="ml-auto rounded border border-border bg-card px-3 py-2 text-xs font-semibold">+ New project</button>}
       </div>
-      {viewMode === 'card' ? (
+      {filter !== 'archived' && (viewMode === 'card' ? (
         <>
           <div className={cn('grid', isMobile ? 'grid-cols-1 gap-2.5' : 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3.5')}>
             {sortedActive.map(p => renderCard(p, false))}
@@ -428,17 +422,18 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
           </button>}
           {activeProjects.length === 0 && !showArchived && <EmptyProjectsMessage hasSearch={hasSearch || filter !== 'all'} workspaceHasNoProjects={workspaceHasNoProjects} onNew={onNew} canCreate={canCreate} />}
         </>
-      )}
+      ))}
 
+      {filter === 'archived' && archivedProjects.length === 0 && <div className="p-6 text-center text-sm text-muted-foreground">No archived projects match your search.</div>}
       {/* Archived section */}
-      {archivedProjects.length > 0 && (
+      {(filter === 'all' || filter === 'archived') && archivedProjects.length > 0 && (
         <>
-          <button type="button" aria-expanded={showArchived} className="mb-3.5 mt-6 flex cursor-pointer items-center gap-2" onClick={() => setShowArchived(o => !o)}>
+          <button type="button" aria-expanded={showArchived || filter === 'archived'} className="mb-3.5 mt-6 flex cursor-pointer items-center gap-2" onClick={() => { if (filter === 'archived') setFilter('all'); setShowArchived(o => !o); }}>
             <Archive size={16} className="text-muted-foreground" />
             <span className="text-sm font-bold text-foreground">Archived ({archivedProjects.length})</span>
             <span className="text-xs text-muted-foreground">{showArchived ? '▲' : '▼'}</span>
           </button>
-          {showArchived && (viewMode === 'card' ? (
+          {(showArchived || filter === 'archived') && (viewMode === 'card' ? (
             <div className={cn('grid gap-3.5', isMobile ? 'grid-cols-1' : 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))]')}>
               {sortProjects(archivedProjects).map(p => renderCard(p, true))}
             </div>
