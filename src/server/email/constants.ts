@@ -12,14 +12,14 @@ import { normalizeSenderAddress } from './smtp';
  * personal Gmail fallback, so a misconfigured production silently mailed
  * customers from an unrelated personal account).
  *
- * Resolution: EMAIL_FROM, then GMAIL_SMTP_USER. Production with neither
+ * Resolution: EMAIL_FROM, then the legacy GMAIL_SMTP_USER. Production with neither
  * fails at boot with an actionable message instead of sending from the
  * wrong identity. Development falls back to a clearly-fake local address.
  */
 export const EMAIL_FROM = normalizeSenderAddress(
   process.env.EMAIL_FROM
     ?? process.env.GMAIL_SMTP_USER
-    ?? devFallback('EMAIL_FROM or GMAIL_SMTP_USER must be set in production — transactional email would otherwise send from an unconfigured address.'),
+    ?? devFallback('EMAIL_FROM must be set in production (legacy Gmail deployments may use GMAIL_SMTP_USER) — transactional email would otherwise send from an unconfigured address.'),
 );
 
 /** The display name shown next to the sender address. */
