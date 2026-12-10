@@ -1,8 +1,8 @@
 const GMAIL_SMTP_HOST = 'smtp.gmail.com';
-const DEFAULT_GMAIL_SMTP_PORT = 587;
-const SUPPORTED_GMAIL_SMTP_PORTS = new Set([465, 587]);
+const DEFAULT_SMTP_PORT = 587;
+const SUPPORTED_SMTP_PORTS = new Set([465, 587]);
 
-export interface GmailSmtpConfiguration {
+export interface SmtpConfiguration {
   host: string;
   port: number;
   secure: boolean;
@@ -12,7 +12,11 @@ export interface GmailSmtpConfiguration {
   };
 }
 
-interface GmailSmtpEnvironment {
+interface SmtpEnvironment {
+  SMTP_HOST?: string;
+  SMTP_PORT?: string;
+  SMTP_USER?: string;
+  SMTP_PASSWORD?: string;
   GMAIL_SMTP_USER?: string;
   GMAIL_SMTP_APP_PASSWORD?: string;
   GMAIL_SMTP_PORT?: string;
@@ -24,44 +28,74 @@ export function normalizeSenderAddress(value: string): string {
   return (bracketedAddress ?? value).trim();
 }
 
-/** Parse the configured Gmail port and reject accidental or unsafe values. */
-function gmailSmtpPort(value?: string): number {
-  if (!value?.trim()) return DEFAULT_GMAIL_SMTP_PORT;
+function smtpPort(value: string | undefined, variableName: string): number {
+  if (!value?.trim()) return DEFAULT_SMTP_PORT;
 
   const port = Number(value);
-  if (!Number.isInteger(port) || !SUPPORTED_GMAIL_SMTP_PORTS.has(port)) {
-    throw new Error('GMAIL_SMTP_PORT must be either 465 or 587.');
+  if (!Number.isInteger(port) || !SUPPORTED_SMTP_PORTS.has(port)) {
+    throw new Error(`${variableName} must be either 465 or 587.`);
   }
   return port;
 }
 
-/**
- * Build Gmail's SMTP configuration from environment variables.
- *
- * Port 587 with STARTTLS is the default because it is more commonly available
- * on hosted and local networks. Port 465 remains available for implicit TLS.
- * Google presents app passwords in grouped blocks, so whitespace is removed
- * before authentication. A partial configuration is rejected early instead of
- * failing later during a security-sensitive email flow.
- */
-export function gmailSmtpConfiguration(
-  environment: GmailSmtpEnvironment = process.env as GmailSmtpEnvironment,
-): GmailSmtpConfiguration | null {
+function genericSmtpConfiguration(
+  environment: SmtpEnvironment,
+): SmtpConfiguration | null {
+  const host = environment.SMTP_HOST?.trim();
+  const user = environment.SMTP_USER?.trim();
+  const password = environment.SMTP_PASSWORD?.trim();
+  const hasGenericConfiguration = Boolean(
+    host || user || password || environment.SMTP_PORT?.trim(),
+  );
+
+  if (!hasGenericConfiguration) return null;
+  if (!host || !user || !password) {
+    throw new Error(
+      'SMTP is partially configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD.',
+    );
+  }
+
+  const port = smtpPort(environment.SMTP_PORT, 'SMTP_PORT');
+  return {
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass: password },
+  };
+}
+
+function gmailSmtpConfiguration(
+  environment: SmtpEnvironment,
+): SmtpConfiguration | null {
   const user = environment.GMAIL_SMTP_USER?.trim();
   const password = environment.GMAIL_SMTP_APP_PASSWORD?.replace(/\s/g, '');
 
-  if (!user && !password) return null;
+  if (!user && !password && !environment.GMAIL_SMTP_PORT?.trim()) return null;
   if (!user || !password) {
     throw new Error(
       'Gmail SMTP is partially configured. Set both GMAIL_SMTP_USER and GMAIL_SMTP_APP_PASSWORD.',
     );
   }
 
-  const port = gmailSmtpPort(environment.GMAIL_SMTP_PORT);
+  const port = smtpPort(environment.GMAIL_SMTP_PORT, 'GMAIL_SMTP_PORT');
   return {
     host: GMAIL_SMTP_HOST,
     port,
     secure: port === 465,
     auth: { user, pass: password },
   };
+}
+
+/**
+ * Build the transactional-email SMTP configuration.
+ *
+ * Standard SMTP variables take precedence and work with providers such as
+ * Twilio SendGrid. The previous Gmail-specific variables remain supported as
+ * a backwards-compatible fallback.
+ */
+export function smtpConfiguration(
+  environment: SmtpEnvironment = process.env as SmtpEnvironment,
+): SmtpConfiguration | null {
+  return genericSmtpConfiguration(environment)
+    ?? gmailSmtpConfiguration(environment);
 }
