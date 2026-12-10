@@ -1,18 +1,18 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 import { EMAIL_FROM, EMAIL_FROM_NAME, EMAIL_BRAND_COLOR } from './constants';
-import { gmailSmtpConfiguration } from './smtp';
+import { smtpConfiguration } from './smtp';
 
 /**
- * Transactional email service backed by Gmail SMTP.
+ * Transactional email service backed by SMTP.
  *
  * Callers depend only on sendEmail and the purpose-specific helpers below, so
- * Gmail can later be replaced by Resend without changing authentication,
- * invitation, or workspace services.
+ * the configured provider applies consistently to authentication, invitation,
+ * and workspace services.
  */
 let transporter: Transporter | null = null;
 
-function gmailTransport(): Transporter | null {
-  const configuration = gmailSmtpConfiguration();
+function smtpTransport(): Transporter | null {
+  const configuration = smtpConfiguration();
   if (!configuration) return null;
   transporter ??= nodemailer.createTransport(configuration);
   return transporter;
@@ -30,23 +30,23 @@ export interface EmailParams {
 /**
  * Send an email. Returns true on success and false on provider failure.
  *
- * Production fails closed when Gmail SMTP credentials are absent. Development
+ * Production fails closed when SMTP credentials are absent. Development
  * logs only envelope metadata so verification and reset tokens never reach
  * logs. SMTP delivery errors are reported without exposing credentials.
  */
 export async function sendEmail(params: EmailParams): Promise<boolean> {
-  const emailTransport = gmailTransport();
+  const emailTransport = smtpTransport();
 
   if (!emailTransport) {
     if (process.env.NODE_ENV === 'production') {
       throw new Error(
-        'Transactional email provider (Gmail SMTP) is not configured. '
-        + 'Set GMAIL_SMTP_USER and GMAIL_SMTP_APP_PASSWORD in production.',
+        'Transactional email provider is not configured. '
+        + 'Set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD in production.',
       );
     }
 
     // Development fallback intentionally excludes token-bearing message bodies.
-    console.log('[email] (dev mode — Gmail SMTP not configured)');
+    console.log('[email] (dev mode — SMTP not configured)');
     console.log('  To:      ', params.to);
     console.log('  From:    ', EMAIL_FROM_NAME + ' <' + EMAIL_FROM + '>');
     console.log('  Subject: ', params.subject);
@@ -64,7 +64,7 @@ export async function sendEmail(params: EmailParams): Promise<boolean> {
     return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown SMTP error';
-    console.error('[email] Gmail SMTP send failed:', message);
+    console.error('[email] SMTP send failed:', message);
     return false;
   }
 }
