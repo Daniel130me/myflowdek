@@ -25,7 +25,7 @@ forms, automations, and activity records.
 | Migration connection | Neon direct connection | Pending Prisma configuration |
 | File contents | Each user's Google Drive | Implemented, pending credentials |
 | File metadata | PostgreSQL | Implemented |
-| Transactional email | Gmail SMTP (temporary; Resend planned) | Implemented, pending credentials |
+| Transactional email | Resend Email API | Implemented, pending verified sender domain and API key |
 | Realtime collaboration | Separate authenticated Socket.IO service | Prototype |
 | Background work | Separate durable worker and queue | Planned |
 | Cache, queue, presence | Redis-compatible service | Planned |
@@ -98,12 +98,12 @@ Legacy R2 support is read-only compatibility for old records.
 
 ### Transactional email
 
-The email domain uses Gmail SMTP with a Google app password for the current
-development stage. Authentication, invitation, and workspace code call the
-provider-neutral sendEmail service; replacing Gmail with Resend later is
-therefore isolated to the transport boundary. Production fails closed when SMTP
-credentials are missing, and development logs metadata without token-bearing
-message bodies.
+Authentication, invitation, and workspace code call the provider-neutral
+`sendEmail` service. Its transport sends transactional messages to the Resend
+Email API over HTTPS; the `RESEND_API_KEY` remains server-side and `EMAIL_FROM`
+must use an address on a domain verified in Resend. Production fails closed
+when the API key is missing, and development logs envelope metadata without
+token-bearing message bodies. No SMTP connection is required.
 
 ### Realtime service
 
