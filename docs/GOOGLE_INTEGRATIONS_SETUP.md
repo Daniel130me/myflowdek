@@ -1,8 +1,8 @@
 # Google Integrations Setup
 
-Flowdek currently uses Google Drive for user-owned file storage and Gmail SMTP for
-transactional email. OneDrive and Dropbox are deferred. Gmail SMTP can later be
-replaced by Resend without changing email callers.
+Flowdek currently uses Google Drive for user-owned file storage and Resend for
+transactional email. OneDrive and Dropbox are deferred. Email callers use the
+provider-neutral sendEmail service.
 
 ## Google Drive OAuth
 
@@ -33,33 +33,34 @@ Official references:
 - https://developers.google.com/workspace/drive/api/guides/api-specific-auth
 - https://developers.google.com/workspace/drive/api/guides/manage-uploads
 
-## Gmail SMTP
+## Resend transactional email
 
-Use a dedicated Gmail or Google Workspace sender account. Do not use the normal
-Google account password.
+Flowdek sends verification, password-reset, and workspace-invitation emails
+through the Resend Email API. It does not need SMTP credentials or a Twilio
+SendGrid account.
 
-1. Enable 2-Step Verification on the sender Google account.
-2. Create a Google app password for Flowdek.
-3. Store the Gmail address and app password in .env:
+1. Add your sending domain in the Resend dashboard.
+2. Publish the DNS records Resend provides at your DNS host. Wait until Resend
+   reports the domain as verified before using it for production mail.
+3. Create an API key with `sending_access` permission, restricted to the
+   verified sending domain where possible.
+4. Store the key as `RESEND_API_KEY` in the deployment secret manager or local
+   `.env` file. Never commit the key or expose it to browser code.
+5. Set `EMAIL_FROM` to a sender on that verified domain, for example:
 
-   GMAIL_SMTP_USER=your-address@gmail.com
-   GMAIL_SMTP_APP_PASSWORD=your-16-character-app-password
-   GMAIL_SMTP_PORT=587
-   EMAIL_FROM=your-address@gmail.com
+   `EMAIL_FROM="FlowDeck <noreply@your-verified-domain.com>"`
 
-Port 587 with STARTTLS is the default and is recommended for networks that
-block port 465. Set `GMAIL_SMTP_PORT=465` only when implicit TLS is required.
+6. Set `APP_BASE_URL` and `NEXTAUTH_URL` to the exact public application origin.
+7. Restart the application and test registration verification, password reset,
+   and workspace invitations.
 
-4. Restart the Next.js development server after changing environment variables.
-5. Test registration verification, password reset, and workspace invitation
-   emails.
-
-Google revokes app passwords when the Google account password changes. Create a
-new app password and update the deployment secret when that happens.
+For local smoke tests only, `FlowDeck <onboarding@resend.dev>` may be used.
+Resend restricts the test sender to the account's own verified recipient
+address; it is not suitable for production or sending to all users.
 
 Official reference:
 
-- https://support.google.com/mail/answer/185833
+- https://resend.com/nodejs
 
 ## Required secrets
 
@@ -67,7 +68,7 @@ Never commit these values:
 
 - GOOGLE_DRIVE_CLIENT_SECRET
 - STORAGE_TOKEN_ENCRYPTION_KEY
-- GMAIL_SMTP_APP_PASSWORD
+- RESEND_API_KEY
 - NEXTAUTH_SECRET
 
 Production must use the exact HTTPS production origin for both APP_BASE_URL and
