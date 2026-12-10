@@ -1,37 +1,33 @@
-import { normalizeSenderAddress } from './smtp';
+const DEVELOPMENT_EMAIL_FROM = 'FlowDeck <onboarding@resend.dev>';
 
 /**
- * Email-related constants.
+ * Sender address for transactional email.
  *
- * Centralised so email logic never hard-codes sender addresses, subjects, or
- * TTLs.
+ * Production must use an address on a domain verified in Resend. A display
+ * name may be included, for example: FlowDeck <noreply@example.com>.
+ * The Resend test sender is only a development fallback.
  */
+function resolveEmailFrom(): string {
+  const configured = process.env.EMAIL_FROM?.trim();
+  if (configured) {
+    return configured.includes('<') ? configured : 'FlowDeck <' + configured + '>';
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      '[email] EMAIL_FROM must be set in production and must use a sender address on a verified Resend domain.',
+    );
+  }
+
+  return DEVELOPMENT_EMAIL_FROM;
+}
+
+export const EMAIL_FROM = resolveEmailFrom();
 
 /**
- * Sender address resolution (audit Table 7.1: the source used to bake in a
- * personal Gmail fallback, so a misconfigured production silently mailed
- * customers from an unrelated personal account).
- *
- * Resolution: EMAIL_FROM, then GMAIL_SMTP_USER. Production with neither
- * fails at boot with an actionable message instead of sending from the
- * wrong identity. Development falls back to a clearly-fake local address.
- */
-export const EMAIL_FROM = normalizeSenderAddress(
-  process.env.EMAIL_FROM
-    ?? process.env.GMAIL_SMTP_USER
-    ?? devFallback('EMAIL_FROM or GMAIL_SMTP_USER must be set in production — transactional email would otherwise send from an unconfigured address.'),
-);
-
-/** The display name shown next to the sender address. */
-export const EMAIL_FROM_NAME = 'FlowDeck';
-
-/**
- * Public origin used to build invitation / verification / reset links
- * (audit Table 7.1: a localhost fallback here emailed dead links when a
- * production deploy omitted the variable).
- *
- * Production requires APP_BASE_URL or NEXTAUTH_URL — a missing value fails
- * at boot rather than emailing links nobody can open.
+ * Public origin used to build invitation / verification / reset links.
+ * Production requires APP_BASE_URL or NEXTAUTH_URL so emailed links never
+ * point at localhost.
  */
 export const APP_BASE_URL = process.env.APP_BASE_URL
   ?? process.env.NEXTAUTH_URL
@@ -39,7 +35,7 @@ export const APP_BASE_URL = process.env.APP_BASE_URL
 
 function devFallback(message: string): string {
   if (process.env.NODE_ENV === 'production') {
-    throw new Error(`[email] ${message}`);
+    throw new Error('[email] ' + message);
   }
   return 'http://localhost:3000';
 }
@@ -63,12 +59,5 @@ export const EMAIL_SUBJECTS = {
 /** Length of the generated token (URL-safe hex). */
 export const TOKEN_LENGTH = 48;
 
-/**
- * Brand accent used inside email HTML bodies.
- *
- * Emails cannot read the app's design tokens (standalone static markup), so
- * this mirrors COLORS.accent. Value chosen for WCAG AA: 5.18:1 with white
- * button text and 5.18:1 as text on the white email background. The vivid
- * marketing orange #FE8029 measured 2.52:1 and failed AA everywhere.
- */
+/** Brand accent used inside email HTML bodies. */
 export const EMAIL_BRAND_COLOR = '#C2410C';
