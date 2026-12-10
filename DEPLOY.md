@@ -17,7 +17,7 @@ localhost links, or signing sessions with a missing secret.
 | ---------- | -------------------------------- | -------------------------------------------- |
 | Node.js    | 20.9                             | Match the version used in CI / `.nvmrc`.     |
 | PostgreSQL | 14+                              | Neon pooled+direct endpoints or self-hosted. |
-| SMTP       | Gmail account with app password  | Transactional email (verify, reset, invite). |
+| SMTP       | Twilio SendGrid (or compatible SMTP) | Transactional email (verify, reset, invite). |
 
 ---
 
@@ -35,7 +35,7 @@ is validated against the current source.
 | `NEXTAUTH_SECRET`                              | `src/lib/auth.ts` throws at boot in production — sessions cannot be signed without it.         |
 | `EMAIL_FROM` (or `GMAIL_SMTP_USER`)            | `src/server/email/constants.ts` throws at module load — email would send from an unknown identity. **Required at build time**, not just runtime. |
 | `APP_BASE_URL` (or `NEXTAUTH_URL`)             | Same module throws — invitation/verification/reset links would point at localhost.             |
-| `GMAIL_SMTP_USER` + `GMAIL_SMTP_APP_PASSWORD`  | Required to actually deliver mail over SMTP (port 587).                                        |
+| `SMTP_HOST` + `SMTP_USER` + `SMTP_PASSWORD`    | Required to deliver mail through SendGrid or another SMTP provider (port 587 recommended).       |
 
 > **Build-time gotcha:** because the email guards live in module constants,
 > `next build` itself fails (at page-data collection) when `EMAIL_FROM` /
@@ -164,7 +164,8 @@ Run through this after each deploy:
 
 | Symptom at build/boot                                                | Fix                                                              |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `[email] EMAIL_FROM or GMAIL_SMTP_USER must be set in production`    | Set `EMAIL_FROM` (build-time).                                    |
+| `[email] EMAIL_FROM must be set in production`                         | Set `EMAIL_FROM` to a verified sender (build-time).                   |
+| `Transactional email provider is not configured`                       | Set `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASSWORD`.                  |
 | `[email] APP_BASE_URL (or NEXTAUTH_URL) must be set in production`   | Set `APP_BASE_URL` to the public origin.                          |
 | `[auth] NEXTAUTH_SECRET must be set in production`                    | Generate and set `NEXTAUTH_SECRET`.                               |
 | Emails send but links 404                                            | `APP_BASE_URL` mismatch — must equal the public URL scheme+host.  |
