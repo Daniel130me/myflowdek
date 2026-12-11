@@ -17,7 +17,7 @@ localhost links, or signing sessions with a missing secret.
 | ---------- | -------------------------------- | -------------------------------------------- |
 | Node.js    | 20.9                             | Match the version used in CI / `.nvmrc`.     |
 | PostgreSQL | 14+                              | Neon pooled+direct endpoints or self-hosted. |
-| SMTP       | Gmail account with app password  | Transactional email (verify, reset, invite). |
+| Email      | Resend account, API key, and verified sender domain | Transactional email (verify, reset, invite). |
 
 ---
 
@@ -33,13 +33,13 @@ is validated against the current source.
 | `DATABASE_URL`                                 | Prisma client cannot reach the database (use the **pooled** endpoint for app traffic).         |
 | `DIRECT_URL`                                   | Used by Prisma for migrations and administrative commands (**direct** endpoint).               |
 | `NEXTAUTH_SECRET`                              | `src/lib/auth.ts` throws at boot in production — sessions cannot be signed without it.         |
-| `EMAIL_FROM` (or `GMAIL_SMTP_USER`)            | `src/server/email/constants.ts` throws at module load — email would send from an unknown identity. **Required at build time**, not just runtime. |
+| `EMAIL_FROM`                                 | `src/server/email/constants.ts` throws at module load when missing in production. Use a sender address on a Resend-verified domain. **Required at build time**, not just runtime. |
 | `APP_BASE_URL` (or `NEXTAUTH_URL`)             | Same module throws — invitation/verification/reset links would point at localhost.             |
-| `GMAIL_SMTP_USER` + `GMAIL_SMTP_APP_PASSWORD`  | Required to actually deliver mail over SMTP (port 587).                                        |
+| `RESEND_API_KEY`                              | Required at runtime to deliver transactional email through Resend. Store it as a server-side secret. |
 
 > **Build-time gotcha:** because the email guards live in module constants,
-> `next build` itself fails (at page-data collection) when `EMAIL_FROM` /
-> `GMAIL_SMTP_USER` are absent. Set them in your build environment (CI
+> `next build` itself fails (at page-data collection) when `EMAIL_FROM`
+> is absent. Set it in your build environment (CI
 > secrets, hosting dashboard, or a build-time `.env`), not only at runtime.
 
 Generate the auth secret with:
@@ -164,7 +164,8 @@ Run through this after each deploy:
 
 | Symptom at build/boot                                                | Fix                                                              |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `[email] EMAIL_FROM or GMAIL_SMTP_USER must be set in production`    | Set `EMAIL_FROM` (build-time).                                    |
+| `[email] EMAIL_FROM must be set in production`                      | Set `EMAIL_FROM` to an address on your verified Resend domain (build-time). |
+| `[email] Transactional email provider (Resend) is not configured` | Set `RESEND_API_KEY` as a server-side runtime secret. |
 | `[email] APP_BASE_URL (or NEXTAUTH_URL) must be set in production`   | Set `APP_BASE_URL` to the public origin.                          |
 | `[auth] NEXTAUTH_SECRET must be set in production`                    | Generate and set `NEXTAUTH_SECRET`.                               |
 | Emails send but links 404                                            | `APP_BASE_URL` mismatch — must equal the public URL scheme+host.  |

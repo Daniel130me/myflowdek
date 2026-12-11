@@ -30,8 +30,9 @@ npm run dev
 - [ ] Public/local application URL.
 - [ ] Securely generated `NEXTAUTH_SECRET`.
 - [ ] `NEXTAUTH_URL` and `APP_BASE_URL` set to the same origin.
-- [ ] Gmail address with 2-Step Verification enabled.
-- [ ] Gmail app password stored in GMAIL_SMTP_APP_PASSWORD.
+- [ ] Resend sending domain added and verified.
+- [ ] Resend sending-only API key stored as RESEND_API_KEY.
+- [ ] EMAIL_FROM configured with an address on the verified domain.
 - [ ] Decision on whether email verification is required before login.
 
 The current local origin is `http://localhost:3004`.

@@ -1,23 +1,12 @@
-import nodemailer, { type Transporter } from 'nodemailer';
-import { EMAIL_FROM, EMAIL_FROM_NAME, EMAIL_BRAND_COLOR } from './constants';
-import { gmailSmtpConfiguration } from './smtp';
+import { EMAIL_FROM, EMAIL_BRAND_COLOR } from './constants';
+import { sendWithResend } from './resend';
 
 /**
- * Transactional email service backed by Gmail SMTP.
+ * Transactional email service backed by the Resend HTTP API.
  *
- * Callers depend only on sendEmail and the purpose-specific helpers below, so
- * Gmail can later be replaced by Resend without changing authentication,
- * invitation, or workspace services.
+ * Authentication, invitation, and workspace code depend only on sendEmail,
+ * keeping provider details isolated at this transport boundary.
  */
-let transporter: Transporter | null = null;
-
-function gmailTransport(): Transporter | null {
-  const configuration = gmailSmtpConfiguration();
-  if (!configuration) return null;
-  transporter ??= nodemailer.createTransport(configuration);
-  return transporter;
-}
-
 export interface EmailParams {
   to: string;
   subject: string;
@@ -30,44 +19,44 @@ export interface EmailParams {
 /**
  * Send an email. Returns true on success and false on provider failure.
  *
- * Production fails closed when Gmail SMTP credentials are absent. Development
- * logs only envelope metadata so verification and reset tokens never reach
- * logs. SMTP delivery errors are reported without exposing credentials.
+ * Production fails closed when RESEND_API_KEY is missing. Development logs
+ * only envelope metadata so verification and reset tokens never reach logs.
  */
 export async function sendEmail(params: EmailParams): Promise<boolean> {
-  const emailTransport = gmailTransport();
+  const apiKey = process.env.RESEND_API_KEY?.trim();
 
-  if (!emailTransport) {
+  if (!apiKey) {
     if (process.env.NODE_ENV === 'production') {
       throw new Error(
-        'Transactional email provider (Gmail SMTP) is not configured. '
-        + 'Set GMAIL_SMTP_USER and GMAIL_SMTP_APP_PASSWORD in production.',
+        'Transactional email provider (Resend) is not configured. '
+        + 'Set RESEND_API_KEY in the production environment.',
       );
     }
 
     // Development fallback intentionally excludes token-bearing message bodies.
-    console.log('[email] (dev mode — Gmail SMTP not configured)');
+    console.log('[email] (dev mode — RESEND_API_KEY is not configured)');
     console.log('  To:      ', params.to);
-    console.log('  From:    ', EMAIL_FROM_NAME + ' <' + EMAIL_FROM + '>');
+    console.log('  From:    ', EMAIL_FROM);
     console.log('  Subject: ', params.subject);
     return true;
   }
 
   try {
-    await emailTransport.sendMail({
+    await sendWithResend({
+      from: EMAIL_FROM,
       to: params.to,
-      from: { address: EMAIL_FROM, name: EMAIL_FROM_NAME },
       subject: params.subject,
       text: params.text,
-      html: params.html ?? params.text,
-    });
+      ...(params.html ? { html: params.html } : {}),
+    }, apiKey);
     return true;
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown SMTP error';
-    console.error('[email] Gmail SMTP send failed:', message);
+    const message = error instanceof Error ? error.message : 'Unknown Resend error';
+    console.error('[email] Resend send failed:', message);
     return false;
   }
 }
+
 /**
  * Send a verification email with a token link.
  *
