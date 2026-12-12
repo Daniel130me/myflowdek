@@ -58,9 +58,9 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
         className={cn(
           'flex h-[30px] w-[30px] items-center justify-center rounded-btn border',
           open === key
-            ? 'cursor-pointer border-foreground bg-foreground text-white'
+            ? 'cursor-pointer border-foreground bg-foreground text-background'
             : opts.disabled
-              ? 'cursor-not-allowed border-border bg-line-soft text-border opacity-50'
+              ? 'cursor-not-allowed border-border bg-line-soft text-muted-foreground opacity-50'
               : 'cursor-pointer border-border bg-line-soft text-foreground',
         )}
       >
