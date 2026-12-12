@@ -35,7 +35,7 @@ const MOBILE_FILL = 'absolute left-0 top-0 h-full rounded bg-(--epic-bar)';
 const PARENT_SUMMARY_PILL = 'shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold bg-(--epic-bar)/15 text-(--epic-text)';
 
 /** Segmented toolbar buttons (group mode / zoom levels). */
-const SEGMENT_BTN_ACTIVE = 'bg-foreground text-white';
+const SEGMENT_BTN_ACTIVE = 'bg-foreground text-background';
 const SEGMENT_BTN_IDLE = 'bg-muted text-foreground';
 
 /* ------------------------------------------------------------------ critical path ------------------------------------------------------------------ */
