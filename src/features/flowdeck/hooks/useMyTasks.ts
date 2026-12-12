@@ -49,6 +49,8 @@ export interface MyTaskItem extends Task {
   canEdit?: boolean;
 }
 
+export type MyTaskPatch = { status?: TaskStatus; priority?: TaskPriority; dueDate?: string | null; name?: string };
+
 function mapMyTask(api: ApiMyTask): MyTaskItem {
   return {
     id: api.id,
@@ -103,6 +105,7 @@ export function useMyTasks(status?: string, limit?: number) {
   // quickly).
   const fetchTokenRef = useRef(0);
   const pendingRef = useRef(new Set<string>());
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
 
   const refetch = useCallback(async () => {
     const token = ++fetchTokenRef.current;
@@ -143,13 +146,16 @@ export function useMyTasks(status?: string, limit?: number) {
    * persist via `PATCH /api/tasks/:id`. On failure, refetch to restore the
    * server's canonical state.
    */
-  const toggleComplete = useCallback(async (taskId: string) => {
+  const updateTask = useCallback(async (taskId: string, changes: MyTaskPatch) => {
     const before = tasks.find(t => t.id === taskId);
     if (!before || before.canEdit === false || pendingRef.current.has(taskId)) return false;
     pendingRef.current.add(taskId);
-    const newStatus: TaskStatus = before.status === 'done' ? 'in_progress' : 'done';
-    const patch = { status: newStatus, progress: newStatus === 'done' ? 100 : 0 };
-    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, ...patch, completedAt: newStatus === 'done' ? new Date().toISOString() : null } : t));
+    setPendingIds(prev => [...prev, taskId]);
+    const newStatus = changes.status ?? before.status;
+    const progress = newStatus === 'done' ? 100 : before.status === 'done' ? 0 : before.progress;
+    const patch = { ...changes, ...(changes.status !== undefined ? { progress } : {}) };
+    const optimistic = { ...before, ...changes, dueDate: changes.dueDate === null ? undefined : changes.dueDate ?? before.dueDate, progress, completedAt: newStatus === 'done' ? before.completedAt || new Date().toISOString() : null };
+    setTasks(prev => prev.map(t => t.id === taskId ? optimistic : t));
     try {
       const res = await apiUpdateTask(taskId, patch);
       if (!res.ok) throw new Error(res.error || 'Unable to save task');
@@ -161,8 +167,15 @@ export function useMyTasks(status?: string, limit?: number) {
       return false;
     } finally {
       pendingRef.current.delete(taskId);
+      setPendingIds(prev => prev.filter(id => id !== taskId));
     }
   }, [tasks]);
 
-  return { tasks, loading, error, refetch, toggleComplete };
+  const toggleComplete = useCallback(async (taskId: string) => {
+    const before = tasks.find(t => t.id === taskId);
+    if (!before) return false;
+    return updateTask(taskId, { status: before.status === 'done' ? 'in_progress' : 'done' });
+  }, [tasks, updateTask]);
+
+  return { tasks, loading, error, refetch, toggleComplete, updateTask, pendingIds };
 }
