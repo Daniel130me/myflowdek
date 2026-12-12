@@ -67,8 +67,9 @@ export async function GET(request: Request) {
         sectionId: true,
         createdAt: true,
         updatedAt: true,
+        tags: { select: { tag: { select: { id: true, name: true, color: true } } } },
         project: {
-          select: { id: true, name: true, color: true },
+          select: { id: true, name: true, color: true, members: { where: { userId: user.id }, select: { role: true } } },
         },
       },
       orderBy: [{ id: 'asc' }],
