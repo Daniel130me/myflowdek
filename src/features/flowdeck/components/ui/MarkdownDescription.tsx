@@ -265,7 +265,7 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
       <Field label="Description">
         <div className="relative">
           {/* Toolbar */}
-          <div className="flex items-center gap-0.5 rounded-t-[10px] border-b border-border bg-[#FAFAFA] px-2 py-1.5">
+          <div className="flex items-center gap-0.5 rounded-t-[10px] border-b border-border bg-muted px-2 py-1.5">
             <ToolBtn icon={Bold} label="Bold (Ctrl+B)" onClick={() => wrapSelection('**', '**', 'bold')} />
             <ToolBtn icon={Italic} label="Italic (Ctrl+I)" onClick={() => wrapSelection('*', '*', 'italic')} />
             <ToolBtn icon={Heading2} label="Heading" onClick={() => insertAtLineStart('## ')} />
@@ -321,7 +321,7 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
           {/* Actions */}
           <div className="mt-2 flex justify-end gap-1.5">
             <button onClick={cancel} className="cursor-pointer rounded-lg border border-border bg-card px-3.5 py-1.5 text-xs font-semibold text-foreground">Cancel</button>
-            <button onClick={save} className="cursor-pointer rounded-lg border-0 bg-primary px-3.5 py-1.5 text-xs font-semibold text-white">Save</button>
+            <button onClick={save} className="cursor-pointer rounded-lg border-0 bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground">Save</button>
           </div>
         </div>
       </Field>
@@ -332,7 +332,7 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
   return (
     <Field label="Description">
       <div className="relative">
-        <div className="min-h-[60px] rounded-btn border-[1.5px] border-primary bg-[#FFFCF8] px-3.5 py-2.5 shadow-[0_0_0_3px_rgba(254,128,41,0.12)]">
+        <div className="min-h-[60px] rounded-btn border-[1.5px] border-primary bg-card px-3.5 py-2.5 shadow-[0_0_0_3px_rgba(254,128,41,0.12)]">
           <MarkdownPreview content={draft} members={memberList} />
         </div>
         <div className="mt-2 flex justify-end gap-1.5">
@@ -342,7 +342,7 @@ export function MarkdownDescription({ value, onUpdate }: { value: string | undef
           >
             <Edit3 size={13} /> Edit
           </button>
-          <button onClick={save} className="cursor-pointer rounded-lg border-0 bg-primary px-3.5 py-1.5 text-xs font-semibold text-white">Save</button>
+          <button onClick={save} className="cursor-pointer rounded-lg border-0 bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground">Save</button>
         </div>
       </div>
     </Field>
