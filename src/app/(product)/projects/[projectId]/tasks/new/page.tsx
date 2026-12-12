@@ -42,14 +42,17 @@ function NewTaskRouteInner() {
       <ProjectTasksPage />
       <NewTaskModal
         projectStart={project?.start || ''}
+        projectName={project?.name}
+        sections={state.sectionsByProject[projectId] || []}
         tasks={tasks}
         tags={tags}
         members={members}
         defaultParentId={defaultParentId}
         onClose={close}
-        onCreate={input => {
-          state.addTask(projectId, input);
-          close();
+        onCreate={async input => {
+          const id = await state.addTask(projectId, input);
+          if (id) router.replace(routes.task(projectId, id));
+          return id;
         }}
       />
     </>
