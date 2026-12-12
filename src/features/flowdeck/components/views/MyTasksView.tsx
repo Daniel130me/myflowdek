@@ -51,8 +51,9 @@ export function MyTasksView({
     for (const tags of Object.values(tagsByProject)) {
       for (const t of tags) map[t.id] = t;
     }
+    for (const task of tasks) for (const tag of task.tagDetails ?? []) map[tag.id] = tag;
     return map;
-  }, [tagsByProject]);
+  }, [tagsByProject, tasks]);
 
   /* Categorize by explicit due date; unscheduled work is never called due today. */
   const pending = myTasks.filter(t => t.status !== 'done');
@@ -92,7 +93,7 @@ export function MyTasksView({
                 )}
                 onClick={() => onOpenTask(t.id, t.projectId)}
               >
-                <TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id, t.projectId); }} size={20} />
+                <TaskCheckbox disabled={t.canEdit === false} done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id, t.projectId); }} size={20} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button type="button" onClick={e => { e.stopPropagation(); onOpenTask(t.id, t.projectId); }} className={cn(
