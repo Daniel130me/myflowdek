@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
-import type { Task, TaskStatus, TaskPriority } from '@/features/flowdeck/model';
+import type { Task, TaskStatus, TaskPriority, Tag } from '@/features/flowdeck/model';
 import { apiUpdateTask } from '@/lib/api-client';
 import { toDateInputValue } from '@/shared/utils/date-only';
 import { invalidateMyTasksBadge } from './useMyTasksBadge';
@@ -16,7 +16,8 @@ import { invalidateMyTasksBadge } from './useMyTasksBadge';
  */
 interface ApiMyTask {
   id: string;
-  project: { id: string; name: string; color: string };
+  project: { id: string; name: string; color: string; members?: { role: string }[] };
+  tags?: { tag: Tag }[];
   assigneeId: string | null;
   name: string;
   description: string | null;
@@ -44,6 +45,8 @@ export interface MyTaskItem extends Task {
   /** Embedded project info so the view can render the project label. */
   project: { id: string; name: string; color: string };
   completedAt?: string | null;
+  tagDetails?: Tag[];
+  canEdit?: boolean;
 }
 
 function mapMyTask(api: ApiMyTask): MyTaskItem {
@@ -67,7 +70,10 @@ function mapMyTask(api: ApiMyTask): MyTaskItem {
     level: api.level ?? 0,
     sectionId: api.sectionId ?? null,
     createdAt: api.createdAt ?? undefined,
-    project: api.project,
+    project: { id: api.project.id, name: api.project.name, color: api.project.color },
+    tags: (api.tags ?? []).map(t => t.tag.id),
+    tagDetails: (api.tags ?? []).map(t => t.tag),
+    canEdit: ['OWNER', 'ADMIN', 'MEMBER'].includes(api.project.members?.[0]?.role ?? ''),
     completedAt: api.completedAt,
   };
 }
@@ -139,7 +145,7 @@ export function useMyTasks(status?: string, limit?: number) {
    */
   const toggleComplete = useCallback(async (taskId: string) => {
     const before = tasks.find(t => t.id === taskId);
-    if (!before || pendingRef.current.has(taskId)) return false;
+    if (!before || before.canEdit === false || pendingRef.current.has(taskId)) return false;
     pendingRef.current.add(taskId);
     const newStatus: TaskStatus = before.status === 'done' ? 'in_progress' : 'done';
     const patch = { status: newStatus, progress: newStatus === 'done' ? 100 : 0 };
