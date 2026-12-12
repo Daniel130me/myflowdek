@@ -1,16 +1,15 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { PROJECT_COLORS, STATUS_META, STATUS_ORDER, fmtDate, type Task, type Project, type FileItem, type TaskStatus, type ProjectStatusUpdate } from '@/features/flowdeck/model';
-import { STATUS_FG_VAR } from '@/features/flowdeck/model/palette';
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
-import { Users, AlertTriangle, CheckCircle2, TrendingUp, Star, Archive, Save, Plus, X, UserPlus, Trash2, Pencil } from 'lucide-react';
-import { Avatar, StatusPill, PriorityFlag, Card, SectionHeader, StatCard, FileThumbnailGrid, useMemberDirectory, useProjectMembers } from '../ui';
+import React, { useState, useMemo } from 'react';
+import { PROJECT_COLORS, fmtDate, type Task, type Project, type FileItem, type ProjectStatusUpdate } from '@/features/flowdeck/model';
+import { Star, Archive, Save, Plus, X, UserPlus, Trash2, Pencil } from 'lucide-react';
+import { Avatar, Card, useMemberDirectory, useProjectMembers } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
 import { formatDateTime } from '@/shared/utils/format';
 import { cn } from '@/lib/utils';
 import { differenceInDateOnlyDays, localDateString, toDateInputValue } from '@/shared/utils/date-only';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { DashboardWidgets } from './DashboardWidgets';
 
 const STATUS_LABELS: Record<string, string> = { green: 'On Track', yellow: 'At Risk', red: 'Off Track' };
 
@@ -61,20 +60,10 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
   // chart and the "Manage members" picker.
   const { members: projectMembers } = useProjectMembers(project.id);
   const { lookup: lookupMember } = useMemberDirectory();
-  const total = tasks.length;
-  const byStatus = STATUS_ORDER.map(s => ({ name: STATUS_META[s].label, value: tasks.filter(t => t.status === s).length, color: STATUS_FG_VAR[s as TaskStatus] }));
-  const done = tasks.filter(t => t.status === 'done').length;
-  const overallProgress = total ? Math.round(tasks.reduce((a, t) => a + t.progress, 0) / total) : 0;
   const todayStr = localDateString();
-  const deadline = (t: Task) => toDateInputValue(t.dueDate);
-  const overdue = tasks.filter(t => t.status !== 'done' && deadline(t) && deadline(t) < todayStr);
-  const dueSoon = tasks.filter(t => t.status !== 'done' && deadline(t) && deadline(t) >= todayStr)
-    .sort((a, b) => deadline(a).localeCompare(deadline(b)) || a.name.localeCompare(b.name)).slice(0, isMobile ? 4 : 5);
   const members = project.members || [];
-  const workload = projectMembers.filter(m => members.includes(m.id)).map(m => ({ name: m.name.split(' ')[0], tasks: tasks.filter(t => t.assignee === m.id && t.status !== 'done').length })).filter(w => w.tasks > 0);
   const projectEnd = toDateInputValue(project.end);
   const daysLeft = projectEnd ? differenceInDateOnlyDays(projectEnd, todayStr) : null;
-  const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'status'>('overview');
   const [editingDesc, setEditingDesc] = useState(false);
   const [descDraft, setDescDraft] = useState(project.description || '');
@@ -90,7 +79,6 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
   const [editColor, setEditColor] = useState(project.color);
   const [editStart, setEditStart] = useState(dateInputValue(project.start));
   const [editEnd, setEditEnd] = useState(dateInputValue(project.end));
-  useEffect(() => { setMounted(true); }, []);
 
   function openEditProject() {
     setEditName(project.name);
@@ -104,11 +92,6 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
   const editDatesValid = (!editStart || !editEnd || editEnd >= editStart);
   const editValid = Boolean(editName.trim() && editDatesValid);
 
-  const filesByTask = useMemo(() => {
-    const map: Record<string, FileItem[]> = {};
-    for (const f of files) { for (const id of new Set([...(f.linkedTaskIds ?? []), ...(f.linkedTaskId ? [f.linkedTaskId] : [])])) (map[id] ??= []).push(f); }
-    return map;
-  }, [files]);
 
   const sortedUpdates = useMemo(() => [...statusUpdates].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()), [statusUpdates]);
 
@@ -211,63 +194,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
       </div>
 
       {activeTab === 'overview' ? (
-        <>
-          <div className={cn('grid', isMobile ? 'mb-3.5 grid-cols-2 gap-2' : 'mb-5 grid-cols-4 gap-3.5')}>
-            <StatCard label='Progress' value={`${overallProgress}%`} icon={TrendingUp} color='var(--primary)' />
-            <StatCard label='Done' value={`${done}/${total}`} icon={CheckCircle2} color='var(--green)' />
-            <StatCard label='Overdue' value={overdue.length} icon={AlertTriangle} color={overdue.length ? 'var(--red)' : 'var(--muted-foreground)'} />
-            <StatCard label='Team' value={String(members.length)} icon={Users} color='var(--teal)' />
-          </div>
-          {mounted && <div className={cn('grid gap-3.5', isMobile ? 'grid-cols-1' : 'grid-cols-[1.1fr_1fr]')}>
-            <Card title='Status breakdown'>
-              <div className={cn('flex items-center', isMobile ? 'gap-3' : 'gap-5')}>
-                <div className={isMobile ? 'h-[120px] w-[120px]' : 'h-[150px] w-[150px]'}>
-                  <ResponsiveContainer><PieChart><Pie data={byStatus} dataKey='value' innerRadius={isMobile ? 34 : 44} outerRadius={isMobile ? 54 : 68} paddingAngle={3}>{byStatus.map((s, i) => <Cell key={i} fill={s.color} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer>
-                </div>
-                <div className="flex flex-col gap-2">
-                  {byStatus.map(s => (
-                    <div key={s.name} className={cn('flex items-center gap-2', isMobile ? 'text-xs' : 'text-[13px]')}>
-                      {/* s.color is chart data (it also feeds the recharts Cell fill); bridged as a CSS variable. */}
-                      <span className="h-[9px] w-[9px] rounded-[3px] bg-(--data-color)" style={dataColorStyle(s.color)} />
-                      {s.name} <span className="text-muted-foreground">({s.value})</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </Card>
-            <Card title='Active workload'>
-              {workload.length > 0 ? (
-                <div className={cn('w-full', isMobile ? 'h-[140px]' : 'h-[170px]')}>
-                  <ResponsiveContainer><BarChart data={workload} layout='vertical' margin={{ left: 4, right: 12 }}><XAxis type='number' hide allowDecimals={false} /><YAxis type='category' dataKey='name' width={64} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} /><Tooltip cursor={{ fill: 'var(--background)' }} /><Bar dataKey='tasks' fill='var(--primary)' radius={[0, 5, 5, 0]} barSize={14} /></BarChart></ResponsiveContainer>
-                </div>
-              ) : (
-                <div className="py-[30px] text-center text-[13px] text-muted-foreground">No active tasks assigned</div>
-              )}
-            </Card>
-          </div>}
-          <Card title='Upcoming deadlines' className="mt-3.5">
-            <div>
-              {dueSoon.map(t => {
-                const tFiles = filesByTask[t.id] || [];
-                return (
-                  <div key={t.id} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpenTask(t.id); } }} onClick={() => onOpenTask(t.id)} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-b border-border px-0.5 py-3">
-                    <Avatar id={t.assignee} size={isMobile ? 28 : 26} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13.5px] font-semibold">{t.name}</div>
-                      <div className="mt-0.5 flex items-center gap-2">
-                        <span className={cn('text-muted-foreground', isMobile ? 'text-[11px]' : 'text-xs')}>{`Due ${fmtDate(t.dueDate || '')}`}</span>
-                        {tFiles.length > 0 && <FileThumbnailGrid files={tFiles} max={2} />}
-                      </div>
-                    </div>
-                    <PriorityFlag priority={t.priority} />
-                    <StatusPill status={t.status} />
-                  </div>
-                );
-              })}
-              {dueSoon.length === 0 && <div className="p-5 text-center text-[13px] text-muted-foreground">No upcoming tasks</div>}
-            </div>
-          </Card>
-        </>
+        <DashboardWidgets key={project.id} project={project} tasks={tasks} files={files} members={projectMembers} onOpenTask={onOpenTask} />
       ) : (
         /* #40: Status Updates tab */
         <>
