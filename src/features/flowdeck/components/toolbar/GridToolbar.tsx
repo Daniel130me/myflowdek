@@ -35,13 +35,13 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
         <div className="mb-2.5 flex items-center gap-1.5">
           <button
             onClick={e => { e.stopPropagation(); grid.onAddTask(projectId); }}
-            className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-3.5 py-2 text-[13px] font-semibold text-white shadow-[0_1px_3px_rgba(254,128,41,0.2)]"
+            className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-3.5 py-2 text-[13px] font-semibold text-primary-foreground shadow-[0_1px_3px_rgba(254,128,41,0.2)]"
           >
             <Plus size={16} /> Add
           </button>
           <div className="flex-1" />
           {hasSelection && <span className="mr-1 text-xs text-muted-foreground">{grid.selectedIds.size} selected</span>}
-          <button onClick={() => setMobileSheet(true)} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-btn border border-border bg-line-soft text-foreground"><MoreHorizontal size={18} /></button>
+          <button onClick={() => setMobileSheet(true)} aria-label="More task actions" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-btn border border-border bg-line-soft text-foreground"><MoreHorizontal size={18} /></button>
         </div>
         {mobileSheet && <MobileToolbarSheet projectId={projectId} grid={grid} hasSelection={hasSelection} onClose={() => setMobileSheet(false)} members={members} />}
       </>
@@ -55,12 +55,13 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
         onClick={e => { e.stopPropagation(); if (opts.onClick) opts.onClick(); else toggle(key); }}
         disabled={opts.disabled}
         title={title}
+        aria-label={title}
         className={cn(
           'flex h-[30px] w-[30px] items-center justify-center rounded-btn border',
           open === key
             ? 'cursor-pointer border-foreground bg-foreground text-background'
             : opts.disabled
-              ? 'cursor-not-allowed border-border bg-line-soft text-muted-foreground opacity-50'
+              ? 'cursor-not-allowed border-border bg-line-soft text-muted-foreground'
               : 'cursor-pointer border-border bg-line-soft text-foreground',
         )}
       >
@@ -85,7 +86,7 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
 
       <button
         onClick={e => { e.stopPropagation(); grid.onAddTask(projectId); }}
-        className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-3 py-1.5 text-xs font-semibold text-white shadow-[0_1px_3px_rgba(254,128,41,0.2)]"
+        className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_1px_3px_rgba(254,128,41,0.2)]"
       >
         <Plus size={14} /> Add task
       </button>

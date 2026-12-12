@@ -22,8 +22,8 @@ import { localDateString } from '@/shared/utils/date-only';
 /* ------------------------------------------------------------------ shared class strings ------------------------------------------------------------------ */
 
 /** Mobile task card + its recurring rows (matches the Sidebar NAV_ROW idiom). */
-const MOBILE_CARD = 'cursor-pointer rounded-xl border border-border bg-card px-3.5 py-3';
-const MOBILE_CARD_ROW = 'mb-2 flex items-center gap-2.5';
+const MOBILE_CARD = 'cursor-pointer rounded-xl border border-border bg-card text-card-foreground px-3.5 py-3';
+const MOBILE_CARD_ROW = 'mb-2 flex items-center gap-2';
 const MOBILE_CARD_META = 'mb-2 flex items-center gap-2';
 const MOBILE_CARD_RANGE = 'text-[11.5px] text-muted-foreground';
 const MOBILE_CARD_PROGRESS = 'ml-auto text-[11px] text-muted-foreground';
@@ -32,7 +32,7 @@ const MOBILE_FILL_SOFT = 'absolute left-0 top-0 h-full rounded bg-(--epic-bar)/2
 const MOBILE_FILL = 'absolute left-0 top-0 h-full rounded bg-(--epic-bar)';
 
 /** Parent summary chip: epic bar wash + text (same on mobile + desktop). */
-const PARENT_SUMMARY_PILL = 'shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold bg-(--epic-bar)/15 text-(--epic-text)';
+const PARENT_SUMMARY_PILL = 'shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold bg-muted text-foreground';
 
 /** Segmented toolbar buttons (group mode / zoom levels). */
 const SEGMENT_BTN_ACTIVE = 'bg-foreground text-background';
@@ -260,6 +260,10 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
       if (n.has(id)) { n.delete(id); } else { n.add(id); }
       return n;
     });
+  }
+
+  function mobileSelection(task: Task) {
+    return <input type="checkbox" aria-label={`Select ${task.name}`} checked={grid.selectedIds.has(task.id)} onChange={e => toggleSelect(task.id, e)} onClick={e => e.stopPropagation()} className="size-4 shrink-0 accent-primary" />;
   }
 
   function toggleCollapse(parentId: string) {
@@ -517,13 +521,13 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
               <div
                 onClick={() => toggleCollapse(g.parentId)}
                 style={epicPaletteStyle(EPIC_PALETTE[g.pIdx])}
-                className={cn('flex cursor-pointer items-center gap-2 rounded-btn px-3 py-2', collapsed ? 'mb-0' : 'mb-1.5', EPIC_BG_CLASSES)}
+                className={cn('flex cursor-pointer items-center gap-2 rounded-btn px-3 py-2', collapsed ? 'mb-0' : 'mb-1.5', 'bg-muted border border-border')}
               >
                 {collapsed
-                  ? <ChevronRight size={14} className="shrink-0 text-(--epic-bar)" />
-                  : <ChevronDown size={14} className="shrink-0 text-(--epic-bar)" />
+                  ? <ChevronRight size={14} className="shrink-0 text-foreground" />
+                  : <ChevronDown size={14} className="shrink-0 text-foreground" />
                 }
-                <span className="flex-1 text-[13px] font-bold text-(--epic-text)">{g.parentTask.name}</span>
+                <span className="flex-1 break-words text-[13px] font-bold text-foreground">{g.parentTask.name}</span>
                 <span className={PARENT_SUMMARY_PILL}>
                   {g.summary.done}/{g.summary.total} · {g.summary.avgProgress}%
                 </span>
@@ -542,9 +546,10 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                     className={cn(MOBILE_CARD, 'mb-1.5 ml-4')}
                   >
                     <div className={MOBILE_CARD_ROW}>
+                      {mobileSelection(child)}
                       <TaskCheckbox done={child.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(child.id); }} size={18} />
                       <Avatar id={child.assignee} size={22} />
-                      <span className={cn('min-w-0 flex-1 truncate text-[13.5px] font-semibold', child.status === 'done' ? 'text-muted-foreground line-through' : 'text-foreground')}>{child.name}</span>
+                      <span className={cn('min-w-0 flex-1 break-words text-[13.5px] font-semibold', child.status === 'done' ? 'text-muted-foreground line-through' : 'text-foreground')}>{child.name}</span>
                       <PriorityFlag priority={child.priority} />
                     </div>
                     <div className={MOBILE_CARD_META}>
@@ -579,9 +584,10 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
               className={cn(MOBILE_CARD, 'mb-2')}
             >
               <div className={MOBILE_CARD_ROW}>
+                {mobileSelection(t)}
                 <TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={18} />
                 <Avatar id={t.assignee} size={22} />
-                <span className={cn('min-w-0 flex-1 truncate text-[13.5px] font-semibold', t.status === 'done' ? 'text-muted-foreground line-through' : 'text-foreground')}>{t.name}</span>
+                <span className={cn('min-w-0 flex-1 break-words text-[13.5px] font-semibold', t.status === 'done' ? 'text-muted-foreground line-through' : 'text-foreground')}>{t.name}</span>
                 <PriorityFlag priority={t.priority} />
               </div>
               <div className={MOBILE_CARD_META}>
@@ -616,8 +622,9 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                   className={cn(MOBILE_CARD, 'mb-1.5')}
                 >
                   <div className={MOBILE_CARD_ROW}>
-                    <TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={18} />
-                    <span className={cn('min-w-0 flex-1 truncate text-[13.5px] font-semibold', t.status === 'done' ? 'text-muted-foreground line-through' : 'text-foreground')}>{t.name}</span>
+                    {mobileSelection(t)}
+                <TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={18} />
+                    <span className={cn('min-w-0 flex-1 break-words text-[13.5px] font-semibold', t.status === 'done' ? 'text-muted-foreground line-through' : 'text-foreground')}>{t.name}</span>
                     <PriorityFlag priority={t.priority} />
                   </div>
                   <div className={MOBILE_CARD_META}>
@@ -651,9 +658,10 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
               className={cn(MOBILE_CARD, 'mb-2')}
             >
               <div className={MOBILE_CARD_ROW}>
-                <input type="checkbox" checked={grid.selectedIds.has(t.id)} onChange={e => toggleSelect(t.id, e)} onClick={e => e.stopPropagation()} className="h-[18px] w-[18px] shrink-0" />
+                {mobileSelection(t)}
+                <TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={18} />
                 <Avatar id={t.assignee} size={22} />
-                <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{t.name}</span>
+                <span className="min-w-0 flex-1 break-words text-[13.5px] font-semibold text-foreground">{t.name}</span>
                 <PriorityFlag priority={t.priority} />
               </div>
               <div className={MOBILE_CARD_META}>
@@ -784,13 +792,13 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                 const ChevronIcon = r.collapsed ? ChevronRight : ChevronDown;
                 return (
                   <div key={`ph-${r.task.id}`} style={{ height: r.height, ...epicPaletteStyle(pal) } /* dynamic value from data */} className="flex cursor-pointer items-center gap-[7px] border-b border-border px-3.5" onClick={() => toggleCollapse(r.task.id)}>
-                    <ChevronIcon size={14} className="shrink-0 text-(--epic-bar)" />
+                    <ChevronIcon size={14} className="shrink-0 text-foreground" />
                     <input
                       type="checkbox"
                       checked={grid.selectedIds.has(r.task.id)}
                       onChange={e => toggleSelect(r.task.id, e)}
                       onClick={e => e.stopPropagation()}
-                      className="shrink-0"
+                      className="shrink-0 accent-primary"
                     />
                     {r.task.milestone && <Diamond size={11} className="shrink-0 fill-primary text-primary" />}
                     <Avatar id={r.task.assignee} size={20} />
@@ -823,7 +831,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                     checked={grid.selectedIds.has(t.id)}
                     onChange={e => toggleSelect(t.id, e)}
                     onClick={e => e.stopPropagation()}
-                    className="shrink-0"
+                    className="shrink-0 accent-primary"
                   />
                   <span className="h-1.5 w-1.5 shrink-0 rounded-[2px] bg-(--epic-bar)" />
                   {t.milestone && <Diamond size={11} className="shrink-0 fill-primary text-primary" />}
@@ -848,7 +856,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                 {days.map((d, i) => (
                   <div key={i} style={{ width: dayWidth } /* dynamic value from data */} className={cn(
                     'flex shrink-0 flex-col justify-center text-center text-muted-foreground',
-                    dayWidth < 20 ? 'text-[0px]' : 'text-[10.5px]',
+                    'text-[10.5px]',
                     [0, 6].includes(d.getDay()) ? 'bg-gray-wash' : 'bg-transparent',
                     d.getDate() === 1 ? 'border-l border-border' : 'border-l-0',
                   )}>
@@ -888,7 +896,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                 <svg width={totalDays * dayWidth} height={gridHeight} className="pointer-events-none absolute left-0 top-0 z-1">
                   {deps.map(d => {
                     const midX = d.px + 10;
-                    return <path key={d.id} d={`M ${d.px} ${d.py} H ${midX} V ${d.cy} H ${d.cx}`} fill="none" stroke="#E5E7EB" strokeWidth={1.5} />;
+                    return <path key={d.id} d={`M ${d.px} ${d.py} H ${midX} V ${d.cy} H ${d.cx}`} fill="none" stroke="var(--muted-foreground)" strokeWidth={1.5} />;
                   })}
                 </svg>
 
@@ -938,7 +946,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                         {range.width > 100 && dayWidth >= 16 && (
                           <span
                             style={{ lineHeight: `${r.height - 10}px` } /* dynamic value from data */}
-                            className="relative whitespace-nowrap pl-2 text-[10.5px] font-bold text-(--epic-bar)"
+                            className="relative whitespace-nowrap rounded bg-card px-1.5 py-0.5 text-[10.5px] font-bold text-card-foreground"
                           >
                             {parentTask.name} · {r.summary.done}/{r.summary.total}
                           </span>
@@ -1013,7 +1021,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                           className={cn(
                             'pointer-events-none relative whitespace-nowrap pl-2 text-[11px]',
                             t.bold ? 'font-extrabold' : 'font-semibold',
-                            t.progress > 45 ? 'text-white' : 'text-foreground',
+                            'rounded bg-card px-1.5 py-0.5 text-card-foreground',
                           )}
                         >{t.name}</span>
                       )}

@@ -236,3 +236,17 @@ test('dark theme uses contrasting primary labels and readable muted text', () =>
     assert.ok((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)>=4.5,foreground+' on '+background);
   }
 });
+
+test('Timeline toolbar labels remain readable when disabled and tasks are selectable in mobile groups', () => {
+  const base = 'src/features/flowdeck/components';
+  const mobile = readFileSync(join(process.cwd(),base,'toolbar/MobileToolbarSheet.tsx'),'utf8');
+  const grid = readFileSync(join(process.cwd(),base,'toolbar/GridToolbar.tsx'),'utf8');
+  const timeline = readFileSync(join(process.cwd(),base,'views/TimelineView.tsx'),'utf8');
+  assert.ok(mobile.includes("disabled ? 'cursor-not-allowed text-muted-foreground'"));
+  assert.ok(!mobile.includes('text-border opacity-40'));
+  assert.ok(!grid.includes('text-muted-foreground opacity-50'));
+  assert.ok(timeline.includes('function mobileSelection'));
+  assert.equal((timeline.match(/\{mobileSelection\((?:child|t)\)\}/g) || []).length,4);
+  assert.ok(!timeline.includes("t.progress > 45 ? 'text-white'"));
+  assert.ok(timeline.includes('stroke="var(--muted-foreground)"'));
+});

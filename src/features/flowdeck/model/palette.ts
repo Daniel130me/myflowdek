@@ -61,9 +61,9 @@ export const STATUS_FG_VAR: Record<TaskStatus, string> = {
 /** Priority icon/label text colors. */
 export const PRIORITY_TEXT_CLASSES: Record<TaskPriority, string> = {
   low: 'text-muted-foreground',
-  medium: 'text-teal',
-  high: 'text-amber',
-  urgent: 'text-red',
+  medium: 'text-teal-deep',
+  high: 'text-amber-deep',
+  urgent: 'text-red-deep',
 };
 
 /** RAID log category pills. */
