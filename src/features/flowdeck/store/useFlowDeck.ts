@@ -965,7 +965,7 @@ export function useFlowDeckStore(): FlowDeckState {
       start: input.start ?? '',
       duration: input.duration ?? 3,
       dueDate: input.dueDate,
-      progress: input.status === 'done' ? 100 : ('progress' in input && typeof input.progress === 'number') ? input.progress : 0,
+      progress: input.status === 'done' ? 100 : Math.min(input.progress ?? 0, 99),
       priority: (input.priority || 'medium') as TaskPriority,
       deps: ('deps' in input && Array.isArray(input.deps)) ? input.deps : [],
       tags: input.tags,
@@ -997,6 +997,7 @@ export function useFlowDeckStore(): FlowDeckState {
       dueDate: input.dueDate,
       start: input.start,
       duration: input.duration,
+      progress: newTask.progress,
       milestone: input.milestone,
       recurrence: input.recurrence,
     })).then((res) => {
