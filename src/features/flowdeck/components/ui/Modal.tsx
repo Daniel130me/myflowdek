@@ -78,7 +78,7 @@ export function Modal({ open, onClose, label, labelId, variant = 'center', zInde
    * and put it back when the dialog closes or unmounts. */
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
-  if (open && !wasOpenRef.current) {
+  if (open && !wasOpenRef.current && typeof document !== 'undefined') {
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
   }
   wasOpenRef.current = open;
