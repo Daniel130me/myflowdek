@@ -136,6 +136,7 @@ export interface CreateTaskInput {
   name: string;
   description?: string;
   status?: TaskStatus;
+  progress?: number;
   assignee?: string;
   start?: string;
   duration?: number;
