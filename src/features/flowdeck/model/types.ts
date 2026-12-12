@@ -149,6 +149,7 @@ export interface CreateTaskInput {
   storyPoints?: number;
   color?: string | null;
   milestone?: boolean;
+  recurrence?: string | null;
 }
 
 export interface UpdateTaskInput {
