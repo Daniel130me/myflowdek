@@ -127,9 +127,10 @@ export function getDueDateStatus(dueDate: string | undefined, status: string): D
   if (status === 'done') return 'normal';
   const dueDay = toDateInputValue(dueDate);
   if (!dueDay) return 'none';
-  const diff = differenceInDateOnlyDays(dueDay, localDateString(TODAY));
+  const diff = differenceInDateOnlyDays(dueDay, localDateString());
   if (diff < 0) return 'overdue';
   if (diff === 0) return 'today';
+  if (diff === 1) return 'tomorrow';
   if (diff < 7) return 'soon';
   return 'normal';
 }
@@ -144,7 +145,7 @@ export function dueDateOffsetLabel(dueDate: string | undefined, status: string):
   if (status === 'done') return fmtDate(dueDate);
   const dueDay = toDateInputValue(dueDate);
   if (!dueDay) return '';
-  const diff = differenceInDateOnlyDays(dueDay, localDateString(TODAY));
+  const diff = differenceInDateOnlyDays(dueDay, localDateString());
   if (diff < 0) return `${Math.abs(diff)}d overdue`;
   if (diff === 0) return 'Due today';
   if (diff === 1) return 'Due tomorrow';

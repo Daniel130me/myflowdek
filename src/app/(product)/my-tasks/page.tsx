@@ -34,7 +34,7 @@ export default function MyTasksRoutePage() {
   // A failed fetch used to fall through to the view's "No tasks assigned to
   // you" empty state — indistinguishable from genuinely having no work
   // (audit Table 5.1). Show a retryable error instead.
-  if (error && tasks.length === 0) {
+  if (error) {
     return <TaskLoadError onRetry={() => void refetch()} />;
   }
 

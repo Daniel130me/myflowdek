@@ -39,11 +39,11 @@ export function fetchMyTasksBadge(force = false): Promise<void> | undefined {
   if (!force && store.count !== null) return undefined;
   store.inflight = (async () => {
     try {
-      const res = await fetch('/api/tasks/my?limit=200');
+      const res = await fetch('/api/tasks/my?count=open', { cache: 'no-store' });
       if (!res.ok) throw new Error(`badge fetch failed: ${res.status}`);
       const data = await res.json();
-      const tasks: Array<{ status?: string }> = data.tasks ?? [];
-      store.count = tasks.filter(t => t.status !== 'done').length;
+      if (typeof data.count !== 'number') throw new Error('Invalid task count');
+      store.count = data.count;
     } catch {
       // Keep the previous count (or null = hidden). A transient failure
       // should never make the badge lie; the next focus refetches.

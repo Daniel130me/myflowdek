@@ -25,9 +25,9 @@ export async function GET(
     const user = await requireAuthenticatedUser();
     const { projectId } = await params;
 
-    await requireProjectCapability(user.id, projectId, 'VIEW_PROJECT');
+    const membership = await requireProjectCapability(user.id, projectId, 'VIEW_PROJECT');
     const project = await getProject(projectId);
-    return NextResponse.json({ project });
+    return NextResponse.json({ project: { ...project, role: membership.role, isFavorite: membership.isFavorite } });
   } catch (error) {
     return authErrorResponse(error);
   }

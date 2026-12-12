@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { PROJECT_COLORS, STATUS_META, STATUS_ORDER, TODAY, fmtDate, fmtRange, type Task, type Project, type FileItem, type TaskStatus, type ProjectStatusUpdate } from '@/features/flowdeck/model';
+import { PROJECT_COLORS, STATUS_META, STATUS_ORDER, fmtDate, type Task, type Project, type FileItem, type TaskStatus, type ProjectStatusUpdate } from '@/features/flowdeck/model';
 import { STATUS_FG_VAR } from '@/features/flowdeck/model/palette';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { Users, AlertTriangle, CheckCircle2, TrendingUp, Star, Archive, Save, Plus, X, UserPlus, Trash2, Pencil } from 'lucide-react';
@@ -9,7 +9,7 @@ import { Avatar, StatusPill, PriorityFlag, Card, SectionHeader, StatCard, FileTh
 import { useViewport } from '../../hooks/useViewport';
 import { formatDateTime } from '@/shared/utils/format';
 import { cn } from '@/lib/utils';
-import { addDateOnlyDays, differenceInDateOnlyDays, localDateString, toDateInputValue } from '@/shared/utils/date-only';
+import { differenceInDateOnlyDays, localDateString, toDateInputValue } from '@/shared/utils/date-only';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
 
 const STATUS_LABELS: Record<string, string> = { green: 'On Track', yellow: 'At Risk', red: 'Off Track' };
@@ -65,17 +65,15 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
   const byStatus = STATUS_ORDER.map(s => ({ name: STATUS_META[s].label, value: tasks.filter(t => t.status === s).length, color: STATUS_FG_VAR[s as TaskStatus] }));
   const done = tasks.filter(t => t.status === 'done').length;
   const overallProgress = total ? Math.round(tasks.reduce((a, t) => a + t.progress, 0) / total) : 0;
-  const todayStr = localDateString(TODAY);
-  const overdue = tasks.filter(t => {
-    if (t.status === 'done' || !t.start) return false;
-    const endDate = addDateOnlyDays(t.start, t.duration - 1);
-    return Boolean(endDate && endDate < todayStr);
-  });
-  const dueSoon = tasks.filter(t => t.status !== 'done').sort((a, b) => a.start.localeCompare(b.start)).slice(0, isMobile ? 4 : 5);
+  const todayStr = localDateString();
+  const deadline = (t: Task) => toDateInputValue(t.dueDate);
+  const overdue = tasks.filter(t => t.status !== 'done' && deadline(t) && deadline(t) < todayStr);
+  const dueSoon = tasks.filter(t => t.status !== 'done' && deadline(t) && deadline(t) >= todayStr)
+    .sort((a, b) => deadline(a).localeCompare(deadline(b)) || a.name.localeCompare(b.name)).slice(0, isMobile ? 4 : 5);
   const members = project.members || [];
   const workload = projectMembers.filter(m => members.includes(m.id)).map(m => ({ name: m.name.split(' ')[0], tasks: tasks.filter(t => t.assignee === m.id && t.status !== 'done').length })).filter(w => w.tasks > 0);
   const projectEnd = toDateInputValue(project.end);
-  const daysLeft = projectEnd ? Math.max(0, differenceInDateOnlyDays(projectEnd, todayStr)) : null;
+  const daysLeft = projectEnd ? differenceInDateOnlyDays(projectEnd, todayStr) : null;
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'status'>('overview');
   const [editingDesc, setEditingDesc] = useState(false);
@@ -103,12 +101,12 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
     setShowEditProject(true);
   }
 
-  const editDatesValid = Boolean(editStart && editEnd && new Date(editEnd) > new Date(editStart));
+  const editDatesValid = (!editStart || !editEnd || editEnd >= editStart);
   const editValid = Boolean(editName.trim() && editDatesValid);
 
   const filesByTask = useMemo(() => {
     const map: Record<string, FileItem[]> = {};
-    for (const f of files) { if (f.linkedTaskId) (map[f.linkedTaskId] ??= []).push(f); }
+    for (const f of files) { for (const id of new Set([...(f.linkedTaskIds ?? []), ...(f.linkedTaskId ? [f.linkedTaskId] : [])])) (map[id] ??= []).push(f); }
     return map;
   }, [files]);
 
@@ -122,12 +120,12 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
           <div className="flex items-center gap-2.5">
             <h1 className={cn(isMobile ? 'text-lg' : 'text-[22px]', 'font-extrabold tracking-[-0.5px] text-foreground')}>{project.name} overview</h1>
             {onToggleFavorite && (
-              <button onClick={() => onToggleFavorite(project.id)} className="flex cursor-pointer border-0 bg-none p-0.5">
+              <button aria-label={project.isFavorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={!!project.isFavorite} onClick={() => onToggleFavorite(project.id)} className="flex cursor-pointer border-0 bg-none p-0.5">
                 <Star size={20} className={project.isFavorite ? 'fill-[#FBBF24] text-[#FBBF24]' : 'fill-none text-muted-foreground'} />
               </button>
             )}
           </div>
-          <div className="text-[13px] text-muted-foreground">{fmtDate(project.start)} – {fmtDate(project.end)} · {daysLeft === null ? 'Timeline not set' : `${daysLeft} days remaining`}</div>
+          <div className="text-[13px] text-muted-foreground">{fmtDate(project.start)} – {fmtDate(project.end)} · {daysLeft === null ? 'Timeline not set' : daysLeft < 0 ? `${Math.abs(daysLeft)} days past end date` : `${daysLeft} days remaining`}</div>
         </div>
         <div className="flex gap-1">
           {onUpdateProject && (
@@ -152,11 +150,11 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
       <div className="mt-3 mb-4">
         {editingDesc ? (
           <div>
-            <textarea value={descDraft} onChange={e => setDescDraft(e.target.value)} onBlur={() => { onUpdateProject?.(project.id, { description: descDraft || undefined }); setEditingDesc(false); }} autoFocus rows={3} className="w-full rounded-btn border-[1.5px] border-primary bg-card px-3.5 py-2.5 text-[13.5px] leading-snug resize-y outline-none shadow-[0_0_0_3px_rgba(254,128,41,0.1)]" />
-            <div className="mt-1 text-[11px] text-muted-foreground">Press Esc or click outside to save</div>
+            <textarea value={descDraft} onChange={e => setDescDraft(e.target.value)} onBlur={() => { onUpdateProject?.(project.id, { description: descDraft }); setEditingDesc(false); }} autoFocus rows={3} className="w-full rounded-btn border-[1.5px] border-primary bg-card px-3.5 py-2.5 text-[13.5px] leading-snug resize-y outline-none shadow-[0_0_0_3px_rgba(254,128,41,0.1)]" />
+            <div className="mt-1 text-[11px] text-muted-foreground">Click outside to save</div>
           </div>
         ) : (
-          <div onClick={() => { setDescDraft(project.description || ''); setEditingDesc(true); }} className={cn('cursor-pointer rounded-btn border border-dashed border-border px-3 py-2 text-[13.5px] leading-snug min-h-[38px] transition-colors duration-150', project.description ? 'text-foreground' : 'text-muted-foreground')}>
+          <div onClick={() => { if (!onUpdateProject) return; setDescDraft(project.description || ''); setEditingDesc(true); }} className={cn('cursor-pointer rounded-btn border border-dashed border-border px-3 py-2 text-[13.5px] leading-snug min-h-[38px] transition-colors duration-150', project.description ? 'text-foreground' : 'text-muted-foreground')}>
             {project.description || 'Click to add a project description...'}
           </div>
         )}
@@ -247,17 +245,17 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
               )}
             </Card>
           </div>}
-          <Card title='Coming up' className="mt-3.5">
+          <Card title='Upcoming deadlines' className="mt-3.5">
             <div>
               {dueSoon.map(t => {
                 const tFiles = filesByTask[t.id] || [];
                 return (
-                  <div key={t.id} onClick={() => onOpenTask(t.id)} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-b border-border px-0.5 py-3">
+                  <div key={t.id} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpenTask(t.id); } }} onClick={() => onOpenTask(t.id)} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-b border-border px-0.5 py-3">
                     <Avatar id={t.assignee} size={isMobile ? 28 : 26} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13.5px] font-semibold">{t.name}</div>
                       <div className="mt-0.5 flex items-center gap-2">
-                        <span className={cn('text-muted-foreground', isMobile ? 'text-[11px]' : 'text-xs')}>{fmtRange(t.start, t.duration)}</span>
+                        <span className={cn('text-muted-foreground', isMobile ? 'text-[11px]' : 'text-xs')}>{`Due ${fmtDate(t.dueDate || '')}`}</span>
                         {tFiles.length > 0 && <FileThumbnailGrid files={tFiles} max={2} />}
                       </div>
                     </div>
@@ -400,7 +398,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
                     <input type='date' value={editEnd} onChange={e => setEditEnd(e.target.value)} className={SOFT_INPUT} />
                   </label>
                 </div>
-                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date after the start date.</div>}
+                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date on or after the start date.</div>}
                 <div>
                   <div className="mb-2 text-[11.5px] font-bold uppercase tracking-[0.8px] text-muted-foreground">Project colour</div>
                   <div className="flex flex-wrap gap-2">
@@ -410,7 +408,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
               </div>
               <div className="mt-3 flex gap-2.5">
                 <button onClick={() => setShowEditProject(false)} className={SHEET_CANCEL}>Cancel</button>
-                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim() || undefined, color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('flex-2 rounded-xl border-0 py-3.5 text-[15px] font-bold text-white', editValid ? 'cursor-pointer bg-primary shadow-[0_1px_3px_rgba(254,128,41,0.2)]' : 'cursor-not-allowed bg-border')}>Save changes</button>
+                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim(), color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('flex-2 rounded-xl border-0 py-3.5 text-[15px] font-bold text-white', editValid ? 'cursor-pointer bg-primary shadow-[0_1px_3px_rgba(254,128,41,0.2)]' : 'cursor-not-allowed bg-border')}>Save changes</button>
               </div>
             </div>
           </div>
@@ -441,7 +439,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
                     <input type='date' value={editEnd} onChange={e => setEditEnd(e.target.value)} className="mt-[5px] block w-full rounded-btn border-[1.5px] border-border px-3 py-2.5 text-[13px] outline-none" />
                   </label>
                 </div>
-                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date after the start date.</div>}
+                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date on or after the start date.</div>}
                 <div>
                   <div className="mb-[7px] text-xs font-semibold text-muted-foreground">Project colour</div>
                   <div className="flex flex-wrap gap-2">
@@ -451,7 +449,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
               </div>
               <div className="mt-[22px] flex justify-end gap-2">
                 <button onClick={() => setShowEditProject(false)} className={DIALOG_CANCEL}>Cancel</button>
-                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim() || undefined, color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('rounded-btn border-0 px-[18px] py-2 text-[13px] font-semibold text-white', editValid ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border')}>Save changes</button>
+                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim(), color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('rounded-btn border-0 px-[18px] py-2 text-[13px] font-semibold text-white', editValid ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border')}>Save changes</button>
               </div>
             </div>
           </>

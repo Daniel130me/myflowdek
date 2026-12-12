@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
-import type { Task, TaskStatus, TaskPriority } from '@/features/flowdeck/model';
+import type { Task, TaskStatus, TaskPriority, Tag } from '@/features/flowdeck/model';
 import { apiUpdateTask } from '@/lib/api-client';
 import { toDateInputValue } from '@/shared/utils/date-only';
 import { invalidateMyTasksBadge } from './useMyTasksBadge';
@@ -16,7 +16,9 @@ import { invalidateMyTasksBadge } from './useMyTasksBadge';
  */
 interface ApiMyTask {
   id: string;
-  projectId: { id: string; name: string; color: string };
+  project: { id: string; name: string; color: string; members?: { role: string }[] };
+  tags?: { tag: Tag }[];
+  assigneeId: string | null;
   name: string;
   description: string | null;
   status: string;
@@ -42,19 +44,19 @@ export interface MyTaskItem extends Task {
   projectId: string;
   /** Embedded project info so the view can render the project label. */
   project: { id: string; name: string; color: string };
+  completedAt?: string | null;
+  tagDetails?: Tag[];
+  canEdit?: boolean;
 }
 
 function mapMyTask(api: ApiMyTask): MyTaskItem {
   return {
     id: api.id,
-    projectId: api.projectId.id,
+    projectId: api.project.id,
     name: api.name,
     description: api.description ?? undefined,
     status: api.status as TaskStatus,
-    // `assignee` is the current user (the API only returns tasks where
-    // assigneeId === session.user.id). We leave it blank here — the view
-    // resolves the current user's avatar via MemberDirectory + state.currentUserId.
-    assignee: '',
+    assignee: api.assigneeId ?? '',
     start: toDateInputValue(api.startDate),
     duration: api.duration,
     dueDate: api.dueDate ? toDateInputValue(api.dueDate) : undefined,
@@ -68,7 +70,11 @@ function mapMyTask(api: ApiMyTask): MyTaskItem {
     level: api.level ?? 0,
     sectionId: api.sectionId ?? null,
     createdAt: api.createdAt ?? undefined,
-    project: api.projectId,
+    project: { id: api.project.id, name: api.project.name, color: api.project.color },
+    tags: (api.tags ?? []).map(t => t.tag.id),
+    tagDetails: (api.tags ?? []).map(t => t.tag),
+    canEdit: ['OWNER', 'ADMIN', 'MEMBER'].includes(api.project.members?.[0]?.role ?? ''),
+    completedAt: api.completedAt,
   };
 }
 
@@ -90,12 +96,13 @@ function mapMyTask(api: ApiMyTask): MyTaskItem {
  */
 export function useMyTasks(status?: string, limit?: number) {
   const [tasks, setTasks] = useState<MyTaskItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Track the latest fetch token so an in-flight refetch can be ignored if
   // a newer one supersedes it (prevents races when status/limit change
   // quickly).
   const fetchTokenRef = useRef(0);
+  const pendingRef = useRef(new Set<string>());
 
   const refetch = useCallback(async () => {
     const token = ++fetchTokenRef.current;
@@ -104,15 +111,20 @@ export function useMyTasks(status?: string, limit?: number) {
     try {
       const params = new URLSearchParams();
       if (status) params.set('status', status);
-      if (limit) params.set('limit', String(limit));
-      const qs = params.toString();
-      const url = `/api/tasks/my${qs ? `?${qs}` : ''}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Failed to load your tasks');
-      const data = await res.json();
-      // Ignore stale responses — a newer refetch may have already started.
-      if (token !== fetchTokenRef.current) return;
-      setTasks((data.tasks ?? []).map(mapMyTask));
+      params.set('limit', String(limit ?? 200));
+      const all = new Map<string, MyTaskItem>();
+      let offset = 0;
+      do {
+        params.set('offset', String(offset));
+        const res = await fetch(`/api/tasks/my?${params}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('Failed to load your tasks');
+        const data = await res.json();
+        if (token !== fetchTokenRef.current) return;
+        for (const row of (data.tasks ?? []) as ApiMyTask[]) all.set(row.id, mapMyTask(row));
+        if (limit || data.nextOffset == null || data.nextOffset <= offset) break;
+        offset = data.nextOffset;
+      } while (true);
+      setTasks([...all.values()]);
     } catch (err) {
       if (token !== fetchTokenRef.current) return;
       setError(err instanceof Error ? err.message : 'Unknown error');
@@ -123,6 +135,7 @@ export function useMyTasks(status?: string, limit?: number) {
 
   useEffect(() => {
     refetch();
+    return () => { fetchTokenRef.current++; };
   }, [refetch]);
 
   /**
@@ -131,34 +144,25 @@ export function useMyTasks(status?: string, limit?: number) {
    * server's canonical state.
    */
   const toggleComplete = useCallback(async (taskId: string) => {
-    let reverted = false;
-    setTasks(prev => prev.map(t => {
-      if (t.id !== taskId) return t;
-      const newStatus = t.status === 'done' ? 'in_progress' : 'done';
-      return {
-        ...t,
-        status: newStatus,
-        progress: newStatus === 'done' ? 100 : 0,
-      };
-    }));
-    // Read the (pre-update) task to compute the new status for the API call.
     const before = tasks.find(t => t.id === taskId);
-    const newStatus: TaskStatus = before?.status === 'done' ? 'in_progress' : 'done';
-    const res = await apiUpdateTask(taskId, {
-      status: newStatus,
-      progress: newStatus === 'done' ? 100 : 0,
-    });
-    if (!res.ok) {
-      reverted = true;
-      toast.error('Failed to update task', { description: res.error });
-      // Refetch to restore the server's view of this task.
-      void refetch();
-    } else {
-      // The open-task set changed, so the sidebar badge must refetch too.
+    if (!before || before.canEdit === false || pendingRef.current.has(taskId)) return false;
+    pendingRef.current.add(taskId);
+    const newStatus: TaskStatus = before.status === 'done' ? 'in_progress' : 'done';
+    const patch = { status: newStatus, progress: newStatus === 'done' ? 100 : 0 };
+    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, ...patch, completedAt: newStatus === 'done' ? new Date().toISOString() : null } : t));
+    try {
+      const res = await apiUpdateTask(taskId, patch);
+      if (!res.ok) throw new Error(res.error || 'Unable to save task');
       invalidateMyTasksBadge();
+      return true;
+    } catch (err) {
+      setTasks(prev => prev.map(t => t.id === taskId ? before : t));
+      toast.error('Failed to update task', { description: err instanceof Error ? err.message : 'Please try again' });
+      return false;
+    } finally {
+      pendingRef.current.delete(taskId);
     }
-    return !reverted;
-  }, [tasks, refetch]);
+  }, [tasks]);
 
   return { tasks, loading, error, refetch, toggleComplete };
 }

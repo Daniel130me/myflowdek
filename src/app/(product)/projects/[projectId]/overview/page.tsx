@@ -11,6 +11,7 @@ import { useProjectMembers } from '@/features/flowdeck/hooks/useProjectMembers';
 import { useProjectStatusUpdates } from '@/features/flowdeck/hooks/useProjectStatusUpdates';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
+import { TaskLoadError } from '@/components/ui/task-load-error';
 import { ProjectOverviewSkeleton } from '@/components/ui/skeleton';
 
 /**
@@ -29,7 +30,7 @@ export default function ProjectOverviewPage() {
   // Fetch real tasks, comments, files, members, and status updates from the
   // API and sync into the store. The project itself is hydrated once at the
   // project layout level so this page does not make a redundant request.
-  useProjectTasks(projectId);
+  const { loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
   useProjectComments(projectId);
   useProjectFiles(projectId);
   useProjectMembers(projectId);
@@ -45,8 +46,13 @@ export default function ProjectOverviewPage() {
     return <ProjectOverviewSkeleton />;
   }
 
+  if (tasksLoading) return <ProjectOverviewSkeleton />;
+  if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
+
   const project = projectFromStore;
 
+  const canManage = project.role === 'OWNER' || project.role === 'ADMIN';
+  const canPost = canManage || project.role === 'MEMBER';
   const tasks = state.tasksByProject[projectId!] ?? [];
   const files = state.filesByProject[projectId!] ?? [];
   const statusUpdates = state.statusUpdatesByProject[projectId!] ?? [];
@@ -57,13 +63,13 @@ export default function ProjectOverviewPage() {
       tasks={tasks}
       files={files}
       statusUpdates={statusUpdates}
-      onUpdateProject={state.updateProject}
+      onUpdateProject={canManage ? state.updateProject : undefined}
       onToggleFavorite={state.toggleProjectFavorite}
-      onArchive={state.archiveProject}
-      onSetMembers={state.setProjectMembers}
-      onAddStatusUpdate={(text, color) => state.addProjectStatusUpdate(projectId!, text, color)}
-      onDeleteStatusUpdate={(updateId) => state.deleteProjectStatusUpdate(projectId!, updateId)}
-      onSaveAsTemplate={(name, includeTasks) => state.saveProjectAsTemplate(projectId!, name, includeTasks)}
+      onArchive={canManage ? state.archiveProject : undefined}
+      onSetMembers={canManage ? state.setProjectMembers : undefined}
+      onAddStatusUpdate={canPost ? (text, color) => state.addProjectStatusUpdate(projectId!, text, color) : undefined}
+      onDeleteStatusUpdate={canManage ? (updateId) => state.deleteProjectStatusUpdate(projectId!, updateId) : undefined}
+      onSaveAsTemplate={canManage ? (name, includeTasks) => state.saveProjectAsTemplate(projectId!, name, includeTasks) : undefined}
       onOpenTask={taskId => router.push(routes.task(projectId!, taskId))}
     />
   );

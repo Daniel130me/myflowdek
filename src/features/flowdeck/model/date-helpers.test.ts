@@ -7,7 +7,6 @@ import {
   fmtRange,
   getDueDateStatus,
   offsetDays,
-  TODAY,
 } from './helpers';
 import { localDateString } from '@/shared/utils/date-only';
 
@@ -37,14 +36,14 @@ describe('timezone-safe Flowdek task date helpers', () => {
   });
 
   test('due-date status and labels compare calendar days, not timestamp milliseconds', () => {
-    const today = localDateString(TODAY);
+    const today = localDateString();
     const tomorrow = addDays(today, 1);
     const yesterday = addDays(today, -1);
     const nextWeek = addDays(today, 7);
 
     assert.equal(getDueDateStatus(today, 'in_progress'), 'today');
     assert.equal(getDueDateStatus(yesterday.toISOString().slice(0, 10), 'in_progress'), 'overdue');
-    assert.equal(getDueDateStatus(tomorrow.toISOString().slice(0, 10), 'in_progress'), 'soon');
+    assert.equal(getDueDateStatus(tomorrow.toISOString().slice(0, 10), 'in_progress'), 'tomorrow');
     assert.equal(getDueDateStatus(nextWeek.toISOString().slice(0, 10), 'in_progress'), 'normal');
     assert.equal(dueDateOffsetLabel(today, 'in_progress'), 'Due today');
     assert.equal(dueDateOffsetLabel(tomorrow.toISOString().slice(0, 10), 'in_progress'), 'Due tomorrow');

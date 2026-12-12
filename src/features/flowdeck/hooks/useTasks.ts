@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Task, TaskStatus, TaskPriority } from '@/features/flowdeck/model';
 import { toDateInputValue } from '@/shared/utils/date-only';
 
@@ -98,9 +98,11 @@ export function useTasks(projectId: string | null) {
   const [loading, setLoading] = useState(Boolean(projectId));
   const [requestedProjectId, setRequestedProjectId] = useState<string | null>(projectId);
   const [error, setError] = useState<string | null>(null);
+  const requestId = useRef(0);
 
   const refetch = useCallback(async () => {
     if (!projectId) return;
+    const token = ++requestId.current;
     setRequestedProjectId(projectId);
     setLoading(true);
     setError(null);
@@ -108,16 +110,17 @@ export function useTasks(projectId: string | null) {
       const res = await fetch(`/api/projects/${projectId}/tasks`);
       if (!res.ok) throw new Error('Failed to load tasks');
       const data = await res.json();
-      setTasks((data.tasks ?? []).map(mapApiTask));
+      if (token === requestId.current) setTasks((data.tasks ?? []).map(mapApiTask));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      if (token === requestId.current) setError(err instanceof Error ? err.message : 'Unknown error');
     } finally {
-      setLoading(false);
+      if (token === requestId.current) setLoading(false);
     }
   }, [projectId]);
 
   useEffect(() => {
     refetch();
+    return () => { requestId.current++; };
   }, [refetch]);
 
   const createTask = useCallback(

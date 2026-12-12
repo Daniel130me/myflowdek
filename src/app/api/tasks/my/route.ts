@@ -34,22 +34,25 @@ export async function GET(request: Request) {
         : undefined;
 
     const limitParam = url.searchParams.get('limit');
-    const limit = limitParam ? Math.min(parseInt(limitParam, 10) || 100, 200) : 100;
+    const limit = Math.max(1, Math.min(parseInt(limitParam ?? '', 10) || 100, 200));
+    const offset = Math.max(0, parseInt(url.searchParams.get('offset') ?? '', 10) || 0);
+    const access = { assigneeId: user.id, project: { members: { some: { userId: user.id } }, isArchived: false } };
+    if (url.searchParams.get('count') === 'open') {
+      const count = await db.task.count({ where: { ...access, status: { not: 'done' } } });
+      return NextResponse.json({ count });
+    }
 
     // Single query: join tasks → projects where the user is a member of the
     // task's project. The ProjectMember join enforces access — tasks in
     // projects the user can't see are never returned.
     const tasks = await db.task.findMany({
       where: {
-        assigneeId: user.id,
+        ...access,
         ...(status ? { status } : {}),
-        project: {
-          members: { some: { userId: user.id } },
-          isArchived: false,
-        },
       },
       select: {
         id: true,
+        assigneeId: true,
         name: true,
         description: true,
         status: true,
@@ -64,15 +67,17 @@ export async function GET(request: Request) {
         sectionId: true,
         createdAt: true,
         updatedAt: true,
+        tags: { select: { tag: { select: { id: true, name: true, color: true } } } },
         project: {
-          select: { id: true, name: true, color: true },
+          select: { id: true, name: true, color: true, members: { where: { userId: user.id }, select: { role: true } } },
         },
       },
-      orderBy: [{ completedAt: 'desc' }, { dueDate: 'asc' }, { createdAt: 'desc' }],
-      take: limit,
+      orderBy: [{ id: 'asc' }],
+      skip: offset,
+      take: limit + 1,
     });
 
-    return NextResponse.json({ tasks });
+    return NextResponse.json({ tasks: tasks.slice(0, limit), nextOffset: tasks.length > limit ? offset + limit : null });
   } catch (error) {
     return authErrorResponse(error);
   }

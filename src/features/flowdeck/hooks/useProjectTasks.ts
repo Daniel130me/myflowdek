@@ -19,10 +19,10 @@ export function useProjectTasks(projectId: string | null) {
 
   // Sync API tasks into the store whenever they change.
   useEffect(() => {
-    if (projectId) {
+    if (projectId && !loading && !error && tasks.every(t => t.projectId === projectId)) {
       syncProjectTasks(projectId, tasks);
     }
-  }, [projectId, tasks, syncProjectTasks]);
+  }, [projectId, tasks, loading, error, syncProjectTasks]);
 
   return { tasks, loading, error, refetch };
 }
