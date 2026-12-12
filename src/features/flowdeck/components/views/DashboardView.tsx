@@ -398,7 +398,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
                     <input type='date' value={editEnd} onChange={e => setEditEnd(e.target.value)} className={SOFT_INPUT} />
                   </label>
                 </div>
-                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date after the start date.</div>}
+                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date on or after the start date.</div>}
                 <div>
                   <div className="mb-2 text-[11.5px] font-bold uppercase tracking-[0.8px] text-muted-foreground">Project colour</div>
                   <div className="flex flex-wrap gap-2">
@@ -408,7 +408,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
               </div>
               <div className="mt-3 flex gap-2.5">
                 <button onClick={() => setShowEditProject(false)} className={SHEET_CANCEL}>Cancel</button>
-                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim() || undefined, color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('flex-2 rounded-xl border-0 py-3.5 text-[15px] font-bold text-white', editValid ? 'cursor-pointer bg-primary shadow-[0_1px_3px_rgba(254,128,41,0.2)]' : 'cursor-not-allowed bg-border')}>Save changes</button>
+                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim(), color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('flex-2 rounded-xl border-0 py-3.5 text-[15px] font-bold text-white', editValid ? 'cursor-pointer bg-primary shadow-[0_1px_3px_rgba(254,128,41,0.2)]' : 'cursor-not-allowed bg-border')}>Save changes</button>
               </div>
             </div>
           </div>
@@ -439,7 +439,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
                     <input type='date' value={editEnd} onChange={e => setEditEnd(e.target.value)} className="mt-[5px] block w-full rounded-btn border-[1.5px] border-border px-3 py-2.5 text-[13px] outline-none" />
                   </label>
                 </div>
-                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date after the start date.</div>}
+                {editName.trim() && !editDatesValid && <div className="-mt-1.5 text-xs text-red">Choose an end date on or after the start date.</div>}
                 <div>
                   <div className="mb-[7px] text-xs font-semibold text-muted-foreground">Project colour</div>
                   <div className="flex flex-wrap gap-2">
@@ -449,7 +449,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
               </div>
               <div className="mt-[22px] flex justify-end gap-2">
                 <button onClick={() => setShowEditProject(false)} className={DIALOG_CANCEL}>Cancel</button>
-                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim() || undefined, color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('rounded-btn border-0 px-[18px] py-2 text-[13px] font-semibold text-white', editValid ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border')}>Save changes</button>
+                <button onClick={() => { if (!editValid) return; onUpdateProject(project.id, { name: editName.trim(), description: editDescription.trim(), color: editColor, start: editStart, end: editEnd }); setShowEditProject(false); }} disabled={!editValid} className={cn('rounded-btn border-0 px-[18px] py-2 text-[13px] font-semibold text-white', editValid ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border')}>Save changes</button>
               </div>
             </div>
           </>
