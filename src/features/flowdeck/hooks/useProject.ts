@@ -12,6 +12,8 @@ interface ApiProject {
   startDate: string | null;
   endDate: string | null;
   isArchived: boolean;
+  role?: string;
+  isFavorite?: boolean;
   ownerId: string;
   workspaceId: string;
   _count: { members: number; tasks: number };
@@ -27,6 +29,8 @@ function mapProject(api: ApiProject): Project {
     end: api.endDate ?? '',
     description: api.description ?? undefined,
     isArchived: api.isArchived,
+    role: api.role,
+    isFavorite: api.isFavorite,
   };
 }
 
