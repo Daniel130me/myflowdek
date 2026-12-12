@@ -25,7 +25,7 @@ import { TaskLoadError } from '@/components/ui/task-load-error';
 export default function MyTasksRoutePage() {
   const router = useRouter();
   const state = useFlowDeck();
-  const { tasks, loading, error, refetch, toggleComplete, updateTask } = useMyTasks();
+  const { tasks, loading, error, refetch, toggleComplete, updateTask, pendingIds } = useMyTasks();
 
   if (loading && tasks.length === 0) {
     return <TableSkeleton />;
@@ -47,6 +47,7 @@ export default function MyTasksRoutePage() {
         router.push(routes.task(projectId, taskId));
       }}
       onUpdateTask={updateTask}
+      pendingIds={pendingIds}
       onToggleComplete={(taskId) => {
         // Fire-and-forget — the hook handles optimistic update + rollback.
         void toggleComplete(taskId);
