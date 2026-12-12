@@ -198,7 +198,7 @@ export interface FlowDeckState {
   createProjectFromTemplate: (templateId: string, name: string, color: string, start: string, end: string) => void;
   deleteProject: (id: string) => void;
   updateTask: (projectId: string, taskId: string, patch: Partial<Task>) => void;
-  addTask: (projectId: string, input: CreateTaskInput | Task) => void;
+  addTask: (projectId: string, input: CreateTaskInput | Task) => Promise<string | null>;
   removeTask: (projectId: string, taskId: string) => void;
   removeTasksBulk: (projectId: string, ids: Set<string>) => void;
   moveStatus: (projectId: string, taskId: string, status: string) => void;
@@ -951,7 +951,7 @@ export function useFlowDeckStore(): FlowDeckState {
     }
   }, [tasksByProject, commit]);
 
-  const addTask = useCallback((projectId: string, input: CreateTaskInput | Task) => {
+  const addTask = useCallback(async (projectId: string, input: CreateTaskInput | Task): Promise<string | null> => {
     const projectTasks = tasksByProject[projectId] || [];
     const tempId = ('id' in input && input.id) ? input.id : defaultIdGenerator.generate('t');
     const createdAt = ('createdAt' in input && input.createdAt) ? input.createdAt : localDateString(new Date());
@@ -961,11 +961,11 @@ export function useFlowDeckStore(): FlowDeckState {
       name: input.name,
       description: input.description,
       status: (input.status || 'backlog') as TaskStatus,
-      assignee: input.assignee || userIdRef.current,
-      start: input.start || localDateString(TODAY),
+      assignee: input.assignee ?? '',
+      start: input.start ?? '',
       duration: input.duration ?? 3,
       dueDate: input.dueDate,
-      progress: ('progress' in input && typeof input.progress === 'number') ? input.progress : 0,
+      progress: input.status === 'done' ? 100 : ('progress' in input && typeof input.progress === 'number') ? input.progress : 0,
       priority: (input.priority || 'medium') as TaskPriority,
       deps: ('deps' in input && Array.isArray(input.deps)) ? input.deps : [],
       tags: input.tags,
@@ -975,6 +975,7 @@ export function useFlowDeckStore(): FlowDeckState {
       storyPoints: input.storyPoints,
       color: input.color || null,
       milestone: input.milestone,
+      recurrence: input.recurrence,
       createdAt,
     };
     // Snapshot for rollback — captures the project task list before the
@@ -982,11 +983,10 @@ export function useFlowDeckStore(): FlowDeckState {
     // Optimistic local update.
     commit(projectId, [...projectTasks, newTask]);
     logActivity(projectId, tempId, 'created', `Task "${newTask.name}" was created`);
-    toast.success('Task created', { description: newTask.name });
     // Persist to PostgreSQL. The API returns the canonical server task — we
     // swap the temp id for the server id so subsequent edits target the
     // right row. On failure we roll back the optimistic insert.
-    apiCreateTask(projectId, taskToApiPayload({
+    return apiCreateTask(projectId, taskToApiPayload({
       name: input.name,
       description: input.description,
       status: input.status,
@@ -997,14 +997,17 @@ export function useFlowDeckStore(): FlowDeckState {
       dueDate: input.dueDate,
       start: input.start,
       duration: input.duration,
+      milestone: input.milestone,
+      recurrence: input.recurrence,
     })).then((res) => {
       if (!res.ok) {
         void resyncTasksFromServer(projectId);
         toast.error('Failed to create task on server', { description: res.error });
-        return;
+        return null;
       }
       const serverId = res.data?.task?.id;
-      if (!serverId || serverId === tempId) return;
+      if (!serverId) { void resyncTasksFromServer(projectId); return null; }
+      toast.success('Task created', { description: newTask.name });
       // Fan out tags picked at creation (audit H-05): the create payload
       // cannot carry them, so attach each against the server id now, with
       // per-tag rollback that drops only the failed tag locally.
@@ -1041,8 +1044,9 @@ export function useFlowDeckStore(): FlowDeckState {
         });
         return { ...prev, [projectId]: next };
       });
-    });
-  }, [tasksByProject, commit, logActivity]);
+      return serverId;
+    }).catch(() => { void resyncTasksFromServer(projectId); toast.error('Failed to create task'); return null; });
+  }, [tasksByProject, commit, logActivity, resyncTasksFromServer]);
   const addTasksBulk = useCallback((projectId: string, newTasks: Task[]) => {
     if (projectId) {
       const projectTasks = tasksByProject[projectId] || [];
