@@ -38,10 +38,10 @@ export default function ProjectLayout({ children }: { children: React.ReactNode 
   // When the API returns a real project, upsert it into the store so the
   // sidebar / panels render real data instead of the mock seed.
   useEffect(() => {
-    if (projectId && project && !projectExistsInStore) {
+    if (projectId && project?.id === projectId && !projectExistsInStore) {
       upsertProject(project);
     }
-  }, [projectId, project, upsertProject]);
+  }, [projectId, project, projectExistsInStore, upsertProject]);
 
   useEffect(() => {
     if (
