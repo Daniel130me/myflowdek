@@ -17,7 +17,7 @@ import { invalidateMyTasksBadge } from './useMyTasksBadge';
 interface ApiMyTask {
   id: string;
   project: { id: string; name: string; color: string };
-  assigneeId: string;
+  assigneeId: string | null;
   name: string;
   description: string | null;
   status: string;
@@ -53,10 +53,7 @@ function mapMyTask(api: ApiMyTask): MyTaskItem {
     name: api.name,
     description: api.description ?? undefined,
     status: api.status as TaskStatus,
-    // `assignee` is the current user (the API only returns tasks where
-    // assigneeId === session.user.id). We leave it blank here — the view
-    // resolves the current user's avatar via MemberDirectory + state.currentUserId.
-    assignee: api.assigneeId,
+    assignee: api.assigneeId ?? '',
     start: toDateInputValue(api.startDate),
     duration: api.duration,
     dueDate: api.dueDate ? toDateInputValue(api.dueDate) : undefined,
@@ -132,6 +129,7 @@ export function useMyTasks(status?: string, limit?: number) {
 
   useEffect(() => {
     refetch();
+    return () => { fetchTokenRef.current++; };
   }, [refetch]);
 
   /**
