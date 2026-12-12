@@ -3,9 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, TrendingUp, Users, Settings2, ChevronUp, ChevronDown } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { STATUS_ORDER, STATUS_META, fmtDate, type Project, type Task, type FileItem, type MemberInfo } from '@/features/flowdeck/model';
+import { STATUS_ORDER, STATUS_META, fmtDate, type Project, type Task, type TaskStatus, type FileItem, type MemberInfo } from '@/features/flowdeck/model';
 import { STATUS_FG_VAR } from '@/features/flowdeck/model/palette';
-import { localDateString } from '@/shared/utils/date-only';
+import { localDateString, toDateInputValue } from '@/shared/utils/date-only';
 import { formatDateTime } from '@/shared/utils/format';
 import { blockedTasks, deadline, isOverdue, plannedHours, projectHealth } from '../../model/productivity';
 import { useLocalPreferences } from '../../hooks/useLocalPreferences';
@@ -40,7 +40,7 @@ function RecentActivity({ projectId, onOpenTask }: { projectId: string; onOpenTa
   if (error) return <button className={control} onClick={() => { setError(false); setRetry(n => n + 1); }}>Could not load activity. Retry</button>;
   if (!rows) return <p className="text-sm text-muted-foreground">Loading activity…</p>;
   if (!rows.length) return <p className="text-sm text-muted-foreground">No task activity recorded yet.</p>;
-  return <div className="max-h-80 overflow-y-auto">{rows.map(row => <button key={row.id} className="block w-full border-b border-border py-2 text-left text-sm hover:bg-muted" onClick={() => onOpenTask(row.taskId)}><span className="font-semibold">{row.task.name}</span><span className="block text-muted-foreground">{row.author?.name || 'System or former member'} · {row.description}</span><span className="block text-xs text-muted-foreground">{formatDateTime(row.createdAt)}</span></button>)}</div>;
+  return <><div className="mb-2 flex justify-end"><button className={control} onClick={() => setRetry(n => n + 1)}>Refresh activity</button></div><div className="max-h-80 overflow-y-auto">{rows.map(row => <button key={row.id} className="block w-full border-b border-border py-2 text-left text-sm hover:bg-muted" onClick={() => onOpenTask(row.taskId)}><span className="font-semibold">{row.task.name}</span><span className="block text-muted-foreground">{row.author?.name || 'System or former member'} · {row.description}</span><span className="block text-xs text-muted-foreground">{formatDateTime(row.createdAt)}</span></button>)}</div></>;
 }
 
 export function DashboardWidgets({ project, tasks, files, members, onOpenTask }: { project: Project; tasks: Task[]; files: FileItem[]; members: MemberInfo[]; onOpenTask: (id: string) => void }) {
@@ -54,11 +54,12 @@ export function DashboardWidgets({ project, tasks, files, members, onOpenTask }:
   const overdue = open.filter(t => isOverdue(t, today));
   const blocked = blockedTasks(tasks);
   const upcoming = open.filter(t => deadline(t) && deadline(t) >= today).sort((a,b) => deadline(a).localeCompare(deadline(b)));
-  const milestones = upcoming.filter(t => t.milestone);
+  const milestoneDate = (t: Task) => deadline(t) || toDateInputValue(t.start);
+  const milestones = open.filter(t => t.milestone && milestoneDate(t) >= today && milestoneDate(t)).sort((a,b) => milestoneDate(a).localeCompare(milestoneDate(b)));
   const health = projectHealth(project, tasks, today);
   const progress = tasks.length ? Math.round(tasks.reduce((sum,t) => sum + t.progress, 0) / tasks.length) : 0;
-  const statusData = STATUS_ORDER.map(status => ({ status, name: STATUS_META[status].label, value: tasks.filter(t => t.status === status).length, color: STATUS_FG_VAR[status] }));
-  const filtered = filter === 'all' ? tasks : filter === 'overdue' ? overdue : filter === 'blocked' ? blocked : filter === 'open' ? open : filter === 'milestones' ? milestones : filter?.startsWith('member:') ? open.filter(t => t.assignee === filter.slice(7)) : tasks.filter(t => t.status === filter);
+  const statusData = STATUS_ORDER.map(status => ({ status, name: STATUS_META[status].label, value: tasks.filter(t => t.status === status).length, color: STATUS_FG_VAR[status as TaskStatus] }));
+  const filtered = filter === 'all' ? tasks : filter === 'overdue' ? overdue : filter === 'blocked' ? blocked : filter === 'open' ? open : filter === 'milestones' ? milestones : filter === 'upcoming' ? upcoming : filter?.startsWith('member:') ? open.filter(t => t.assignee === filter.slice(7)) : tasks.filter(t => t.status === filter);
   const memberIds = project.members ?? members.map(m => m.id);
   function move(id: Widget, by: number) {
     const order = [...layout.order], index = order.indexOf(id), target = index + by;
@@ -67,15 +68,15 @@ export function DashboardWidgets({ project, tasks, files, members, onOpenTask }:
     saveLayout({ ...layout, order });
   }
   function taskRows(items: Task[], empty: string, limit?: number) {
-    return items.length ? <div className="max-h-96 overflow-y-auto">{items.slice(0, limit ?? items.length).map(t => <button key={t.id} type="button" onClick={() => onOpenTask(t.id)} className="flex w-full items-center gap-2 border-b border-border py-3 text-left hover:bg-muted"><Avatar id={t.assignee} size={26}/><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{t.name}</span><span className="block text-xs text-muted-foreground">{deadline(t) ? 'Due ' + fmtDate(t.dueDate || '') : 'No due date'}</span></span><PriorityFlag priority={t.priority}/><StatusPill status={t.status}/></button>)}</div> : <p className="py-3 text-sm text-muted-foreground">{empty}</p>;
+    return items.length ? <div className="max-h-96 overflow-y-auto">{items.slice(0, limit ?? items.length).map(t => <button key={t.id} type="button" onClick={() => onOpenTask(t.id)} className="flex w-full items-center gap-2 border-b border-border py-3 text-left hover:bg-muted"><Avatar id={t.assignee} size={26}/><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{t.name}</span><span className="block text-xs text-muted-foreground">{deadline(t) ? 'Due ' + fmtDate(t.dueDate || '') : t.milestone && t.start ? 'Scheduled ' + fmtDate(t.start) : 'No due date'}</span></span><PriorityFlag priority={t.priority}/><StatusPill status={t.status}/></button>)}</div> : <p className="py-3 text-sm text-muted-foreground">{empty}</p>;
   }
   function render(id: Widget) {
     switch(id) {
-      case 'health': return <><div className="text-xl font-bold">{health.label}</div><p className="mt-1 text-sm text-muted-foreground">{health.reason}</p><p className="mt-2 text-xs text-muted-foreground">Automatic assessment based on project end date, completed tasks, overdue deadlines and dependencies.</p></>;
+      case 'health': return <><div className={'text-xl font-bold ' + (health.label === 'Off track' ? 'text-red' : health.label === 'At risk' ? 'text-amber' : health.label === 'On track' || health.label === 'Completed' ? 'text-green' : 'text-muted-foreground')}>{health.label}</div><p className="mt-1 text-sm text-muted-foreground">{health.reason}</p><p className="mt-2 text-xs text-muted-foreground">Automatic assessment based on project end date, completed tasks, overdue deadlines and dependencies.</p></>;
       case 'status': return <div className="flex flex-wrap items-center gap-4"><div className="h-36 w-36"><ResponsiveContainer><PieChart><Pie data={statusData} dataKey="value" nameKey="name" innerRadius={38} outerRadius={62}>{statusData.map(s => <Cell key={s.status} fill={s.color}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer></div><div className="flex flex-1 flex-col gap-1">{statusData.map(s => <button key={s.status} className="rounded px-2 py-1 text-left text-sm hover:bg-muted" onClick={() => setFilter(s.status)}>{s.name} ({s.value})</button>)}</div></div>;
-      case 'deadlines': return upcoming.length ? <div>{upcoming.slice(0, 8).map(t => <div key={t.id} className="border-b border-border py-2"><button className="w-full text-left text-sm font-semibold hover:underline" onClick={() => onOpenTask(t.id)}>{t.name}</button><div className="flex items-center gap-2 text-xs text-muted-foreground">Due {fmtDate(t.dueDate || '')}<FileThumbnailGrid files={files.filter(f => f.linkedTaskId === t.id || f.linkedTaskIds?.includes(t.id))} max={2}/></div></div>)}</div> : <p className="text-sm text-muted-foreground">No upcoming deadlines.</p>;
+      case 'deadlines': return upcoming.length ? <div>{upcoming.slice(0, 8).map(t => <div key={t.id} className="border-b border-border py-2"><button className="w-full text-left text-sm font-semibold hover:underline" onClick={() => onOpenTask(t.id)}>{t.name}</button><div className="flex items-center gap-2 text-xs text-muted-foreground">Due {fmtDate(t.dueDate || '')}<FileThumbnailGrid files={files.filter(f => f.linkedTaskId === t.id || f.linkedTaskIds?.includes(t.id))} max={2}/></div></div>)}{upcoming.length > 8 && <button className={control} onClick={() => setFilter('upcoming')}>Show all {upcoming.length}</button>}</div> : <p className="text-sm text-muted-foreground">No upcoming deadlines.</p>;
       case 'blocked': return <>{taskRows(blocked, 'No blocked tasks.', 8)}{blocked.length > 8 && <button className={control} onClick={() => setFilter('blocked')}>Show all {blocked.length}</button>}</>;
-      case 'milestones': return <>{taskRows(milestones, 'No upcoming dated milestones.', 8)}{milestones.length > 8 && <button className={control} onClick={() => setFilter('milestones')}>Show all {milestones.length}</button>}</>;
+      case 'milestones': return <>{taskRows(milestones, 'No upcoming scheduled milestones.', 8)}{milestones.length > 8 && <button className={control} onClick={() => setFilter('milestones')}>Show all {milestones.length}</button>}</>;
       case 'workload': return <><p className="mb-3 text-xs text-muted-foreground">Next 7 days · estimated 6h per scheduled weekday / 40h weekly capacity. Project only; not actual logged hours.</p>{memberIds.map(id => {const mine = open.filter(t => t.assignee === id);const hours = mine.reduce((sum,t) => sum + plannedHours(t,today),0);return <button key={id} className="block w-full border-b border-border py-2 text-left hover:bg-muted" onClick={() => setFilter('member:' + id)}><div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-semibold">{members.find(m => m.id === id)?.name || 'Project member'}</span><span>{mine.length} active · {hours}h / 40h</span></div><progress aria-label="Estimated weekly allocation" value={Math.min(hours,40)} max={40} className="h-2 w-full accent-primary"/><div className="text-xs text-muted-foreground">{Math.round(hours / 40 * 100)}% allocated{hours > 40 ? ' · Over capacity' : ''}{mine.some(t => !t.start) ? ' · Has unscheduled work' : ''}</div></button>})}<button onClick={() => setFilter('member:')} className="mt-2 text-xs font-semibold">{open.filter(t => !t.assignee).length} unassigned active tasks</button>{!memberIds.length && <p className="text-sm text-muted-foreground">No project members yet.</p>}</>;
       case 'activity': return <RecentActivity key={project.id} projectId={project.id} onOpenTask={onOpenTask}/>;
     }
