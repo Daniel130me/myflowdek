@@ -3,9 +3,8 @@
 import React, { useMemo } from 'react';
 import { Calendar, AlertTriangle, Clock, CheckCircle2 } from 'lucide-react';
 import {
-  TODAY,
   getDueDateStatus, dueDateOffsetLabel,
-  type Task, type Tag,
+  type Tag,
 } from '@/features/flowdeck/model';
 import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
@@ -38,7 +37,7 @@ export function MyTasksView({
 }: MyTasksViewProps) {
   const { isMobile } = useViewport();
   const { lookup } = useMemberDirectory();
-  const todayStr = localDateString(TODAY);
+  const todayStr = localDateString();
 
   // Back-compat: while we transition off the mock seed, mark the legacy
   // demo tasks (whose `assignee` is the mock user id 'u5') so the view
@@ -55,22 +54,15 @@ export function MyTasksView({
     return map;
   }, [tagsByProject]);
 
-  /* Categorize */
-  const overdue = myTasks.filter(t => t.status !== 'done' && t.dueDate && t.dueDate < todayStr);
-  const dueToday = myTasks.filter(t => t.status !== 'done' && (t.dueDate === todayStr || (!t.dueDate && t.start <= todayStr && t.start > addDateOnlyDays(todayStr, -7))));
-  const upcoming = myTasks.filter(t => {
-    if (t.status === 'done') return false;
-    if (overdue.some(o => o.id === t.id) || dueToday.some(d => d.id === t.id)) return false;
-    const due = t.dueDate || t.start;
-    const weekLater = addDateOnlyDays(todayStr, 14);
-    return due <= weekLater;
-  });
-  const later = myTasks.filter(t => {
-    if (t.status === 'done') return false;
-    if (overdue.some(o => o.id === t.id) || dueToday.some(d => d.id === t.id) || upcoming.some(u => u.id === t.id)) return false;
-    return true;
-  });
-  const completed = myTasks.filter(t => t.status === 'done').sort((a, b) => (b.dueDate || b.start).localeCompare(a.dueDate || a.start)).slice(0, 5);
+  /* Categorize by explicit due date; unscheduled work is never called due today. */
+  const pending = myTasks.filter(t => t.status !== 'done');
+  const byDeadline = (a: MyTaskItem, b: MyTaskItem) => (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31') || a.name.localeCompare(b.name);
+  const overdue = pending.filter(t => t.dueDate && t.dueDate < todayStr).sort(byDeadline);
+  const dueToday = pending.filter(t => t.dueDate === todayStr).sort(byDeadline);
+  const upcoming = pending.filter(t => t.dueDate && t.dueDate > todayStr && t.dueDate <= addDateOnlyDays(todayStr, 14)).sort(byDeadline);
+  const later = pending.filter(t => t.dueDate && t.dueDate > addDateOnlyDays(todayStr, 14)).sort(byDeadline);
+  const unscheduled = pending.filter(t => !t.dueDate).sort((a,b) => a.name.localeCompare(b.name));
+  const completed = myTasks.filter(t => t.status === 'done').sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
 
   function renderSection(title: string, icon: React.ReactNode, items: MyTaskItem[], _accentColor?: string) {
     if (items.length === 0) return null;
@@ -103,11 +95,11 @@ export function MyTasksView({
                 <TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id, t.projectId); }} size={20} />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={cn(
-                      'font-semibold leading-tight',
+                    <button type="button" onClick={e => { e.stopPropagation(); onOpenTask(t.id, t.projectId); }} className={cn(
+                      'text-left break-words font-semibold leading-tight',
                       isMobile ? 'text-sm' : 'text-[13.5px]',
                       t.status === 'done' ? 'line-through text-muted-foreground' : 'text-foreground',
-                    )}>{t.name}</span>
+                    )}>{t.name}</button>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     {projectName && (
@@ -173,7 +165,8 @@ export function MyTasksView({
       {renderSection('Today', <Calendar size={16} className="text-amber" />, dueToday, '#D97706')}
       {renderSection('Upcoming', <Clock size={16} className="text-teal" />, upcoming, '#0891B2')}
       {renderSection('Later', <Clock size={16} className="text-muted-foreground" />, later)}
-      {completed.length > 0 && renderSection('Recently completed', <CheckCircle2 size={16} className="text-green" />, completed)}
+      {renderSection('No due date', <Clock size={16} className="text-muted-foreground" />, unscheduled)}
+      {completed.length > 0 && renderSection('Completed', <CheckCircle2 size={16} className="text-green" />, completed)}
     </div>
   );
 }
