@@ -146,7 +146,7 @@ export async function createTask(
       description: input.description ?? null,
       status: input.status ?? 'backlog',
       completedAt: input.status === 'done' ? new Date() : null,
-      progress: input.status === 'done' ? 100 : 0,
+      progress: input.status === 'done' ? 100 : Math.min(input.progress ?? 0, 99),
       recurrence: input.recurrence ?? null,
       isMilestone: input.isMilestone ?? false,
       priority: input.priority ?? 'medium',
