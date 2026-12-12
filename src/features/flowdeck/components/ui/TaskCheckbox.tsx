@@ -22,12 +22,12 @@ export function TaskCheckbox({ done, onToggle, size = 18, disabled = false }: Ta
       style={{ width: size, height: size, minWidth: size }} // dynamic value from props
       className={cn(
         'flex shrink-0 cursor-pointer items-center justify-center rounded-full border-2 p-0 transition-colors duration-150',
-        done ? 'border-green bg-green' : 'border-border bg-transparent',
-        disabled && 'cursor-not-allowed opacity-60',
+        done ? 'border-green bg-green' : 'border-muted-foreground bg-transparent',
+        disabled && 'cursor-not-allowed',
       )}
       title={done ? 'Mark incomplete' : 'Mark complete'}
     >
-      {done && <Check size={size * 0.6} className="text-white" strokeWidth={3} />}
+      {done && <Check size={size * 0.6} className="text-white dark:text-background" strokeWidth={3} />}
     </button>
   );
 }
