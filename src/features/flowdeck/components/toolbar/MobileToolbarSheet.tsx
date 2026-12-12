@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import { COLOR_SWATCHES, type MemberInfo } from '@/features/flowdeck/model';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
-import { useViewport } from '../../hooks/useViewport';
 import { Avatar } from '../ui/Avatar';
 import { cn } from '@/lib/utils';
 import type { GridActions } from './types';
@@ -16,7 +15,7 @@ import type { GridActions } from './types';
 export function MobileToolbarSheet({ projectId, grid, hasSelection, onClose, members = [] }: {
   projectId: string; grid: GridActions; hasSelection: boolean; onClose: () => void; members?: MemberInfo[];
 }) {
-  const { isMobile } = useViewport();
+  
   const [colorPicker, setColorPicker] = React.useState(false);
   const [assignPicker, setAssignPicker] = React.useState(false);
   const [triggerImport, setTriggerImport] = React.useState(0);
@@ -42,9 +41,9 @@ export function MobileToolbarSheet({ projectId, grid, hasSelection, onClose, mem
       disabled={disabled}
       className={cn(
         'flex w-full items-center gap-3.5 rounded-xl border-0 bg-transparent px-3.5 py-3 text-left text-sm font-medium',
-        color ? 'text-(--data-color)' : disabled ? 'cursor-not-allowed text-border opacity-40' : 'cursor-pointer text-foreground',
+        disabled ? 'cursor-not-allowed text-muted-foreground' : color ? 'cursor-pointer text-red-deep' : 'cursor-pointer text-foreground hover:bg-muted',
       )}
-      style={color ? dataColorStyle(color) : undefined}
+      
     >
       <Icon size={18} strokeWidth={1.8} />
       {label}
@@ -56,12 +55,13 @@ export function MobileToolbarSheet({ projectId, grid, hasSelection, onClose, mem
       <div onClick={onClose} className="absolute inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]" />
       <input ref={localImportRef} type="file" accept=".csv" className="hidden" onChange={e => { if (e.target.files?.[0]) grid.onImportCSV(projectId, e.target.files[0]); e.target.value = ''; }} />
       <input ref={localAttachRef} type="file" multiple className="hidden" onChange={e => { if (e.target.files?.length) grid.onAttachFiles(projectId, e.target.files); e.target.value = ''; }} />
-      <div className="relative max-h-[75vh] overflow-y-auto rounded-t-[20px] bg-card px-4 pt-2 pb-7 shadow-[0_-4px_20px_rgba(0,0,0,0.12)]">
+      <div className="relative max-h-[75vh] overflow-y-auto rounded-t-[20px] bg-card text-card-foreground px-4 pt-2 pb-7 shadow-[0_-4px_20px_rgba(0,0,0,0.12)]">
         <div className="mx-auto mt-1 mb-2 h-1 w-9 rounded-[2px] bg-border" />
 
         {!assignPicker && !colorPicker && (
           <>
             {sectionTitle('SELECTION')}
+            {!hasSelection && <p className="mb-2 px-2 text-xs text-muted-foreground">Select a task to enable task actions.</p>}
             {actionRow(UserPlus, 'Assign to\u2026', () => setAssignPicker(true), !hasSelection)}
             {actionRow(Repeat, 'Set recurrence', () => {
               const freqs: [string, string][] = [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
@@ -97,7 +97,7 @@ export function MobileToolbarSheet({ projectId, grid, hasSelection, onClose, mem
           <>
             <button onClick={() => setAssignPicker(false)} className="flex min-h-11 cursor-pointer items-center gap-1.5 border-0 bg-transparent py-2 text-sm font-semibold text-muted-foreground"><ArrowLeft size={16} /> Assign to</button>
             {members.map(m => (
-              <button key={m.id} onClick={() => { grid.onBulkAssign(projectId, m.id); onClose(); }} className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-3.5 py-3 text-left text-sm">
+              <button key={m.id} onClick={() => { grid.onBulkAssign(projectId, m.id); onClose(); }} className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-3.5 py-3 text-left text-sm text-foreground">
                 <Avatar id={m.id} size={22} /> {m.name}
               </button>
             ))}
@@ -112,7 +112,7 @@ export function MobileToolbarSheet({ projectId, grid, hasSelection, onClose, mem
                 <button
                   key={i} onClick={() => { grid.onSetColor(projectId, c); onClose(); }}
                   title={c || 'No colour'}
-                  className={cn('h-9 w-9 cursor-pointer rounded-xl', c ? 'bg-(--data-color)' : 'border border-dashed border-muted-foreground bg-white')}
+                  className={cn('h-9 w-9 cursor-pointer rounded-xl', c ? 'bg-(--data-color)' : 'border border-dashed border-muted-foreground bg-card')}
                   style={c ? dataColorStyle(c) : undefined}
                 />
               ))}
