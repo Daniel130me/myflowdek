@@ -5,15 +5,14 @@ import { X, ArrowLeft, Calendar, Link2, Diamond, Repeat, Tag as TagIcon, Plus, T
 import { toast } from 'sonner';
 import { STATUS_META, PRIORITY_META, fmtRange, getDueDateStatus, dueDateOffsetLabel, type Task, type FileItem, type Tag, type Comment, type ActivityEntry, type TimeLog, type CustomColumn, type TaskStatus, type TaskPriority, type MemberInfo } from '@/features/flowdeck/model';
 import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
-import { useViewport } from '../../hooks/useViewport';
 import { StatusPill } from '../ui/StatusPill';
 import { FileThumbnail } from '../ui/FileThumbnail';
 import { Field } from '../ui/Field';
-import { Modal } from '../ui/Modal';
+import { TaskWorkspace, TaskWorkspaceSection } from './TaskWorkspace';
 import { SubtasksSection } from '../ui/SubtasksSection';
 import { TagPill, CommentsSection, FollowersSection, TimeTrackingSection, DuplicateTaskDialog, MarkdownDescription } from '../ui';
 import { selectClasses } from '../ui/styles';
-import { toDateInputValue } from '@/shared/utils/date-only';
+import { toDateInputValue, differenceInDateOnlyDays } from '@/shared/utils/date-only';
 import { CloudFilePickerModal } from './CloudFilePickerModal';
 import { TaskTalentPanel } from '@/features/talent/TaskTalentPanel';
 import { PlatformDropdown } from '@/components/ui/platform-dropdown';
@@ -21,6 +20,7 @@ import { cn } from '@/lib/utils';
 
 interface TaskDetailPanelProps {
   task: Task;
+  projectName?: string;
   allTasks: Task[];
   files?: FileItem[];
   tags?: Tag[];
@@ -163,8 +163,7 @@ function TagPicker({ tags, taskTags, onToggle, onAddTag, onRemoveTag }: { tags: 
   );
 }
 
-export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comments = [], activity = [], parentTask, onClose, onUpdate, onAddSubtask, onNavigateToTask, onToggleTaskTag, onAddTag, onRemoveTag, onAddComment, onDeleteComment, onEditComment, onToggleReaction, onToggleFollower, timeLogs = [], onAddTimeLog, onDeleteTimeLog, currentUserId, customCols, onViewFile, onRemoveFile, onLinkFile, onAddFiles, onFileAttached, onDuplicateTaskWithOptions, onMoveToProject, projects, currentProjectId, onPromoteSubtask, onDemoteToSubtask, onSetTaskSection, sections = [], members = [] }: TaskDetailPanelProps) {
-  const { isMobile } = useViewport();
+export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags = [], comments = [], activity = [], parentTask, onClose, onUpdate, onAddSubtask, onNavigateToTask, onToggleTaskTag, onAddTag, onRemoveTag, onAddComment, onDeleteComment, onEditComment, onToggleReaction, onToggleFollower, timeLogs = [], onAddTimeLog, onDeleteTimeLog, currentUserId, customCols, onViewFile, onRemoveFile, onLinkFile, onAddFiles, onFileAttached, onDuplicateTaskWithOptions, onMoveToProject, projects, currentProjectId, onPromoteSubtask, onDemoteToSubtask, onSetTaskSection, sections = [], members = [] }: TaskDetailPanelProps) {
   const deps = task.deps.map(id => allTasks.find(t => t.id === id)).filter(Boolean) as Task[];
   const linkedTaskIdsFor = (file: FileItem) => file.linkedTaskIds ?? (file.linkedTaskId ? [file.linkedTaskId] : []);
   const taskFiles = files.filter(file => linkedTaskIdsFor(file).includes(task.id));
@@ -304,7 +303,7 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
   const dueDateField = (
     <Field label="Due date">
       <div className="flex items-center gap-2">
-        <input type="date" value={toDateInputValue(task.dueDate)} onChange={e => onUpdate({ dueDate: e.target.value || undefined })} className={cn(selectClasses, 'flex-1')} />
+        <input type="date" min={toDateInputValue(task.start)||undefined} value={toDateInputValue(task.dueDate)} onChange={e => { const value=e.target.value; if(value&&task.start&&differenceInDateOnlyDays(value,task.start)<0){toast.error("Due date cannot precede start date");return;} onUpdate({ dueDate:value }); }} className={cn(selectClasses, 'flex-1')} />
         {task.dueDate && dueStatus !== 'none' && (
           <span className={cn('whitespace-nowrap rounded-full px-2.5 py-[3px] text-[11px] font-bold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(task.dueDate, task.status)}</span>
         )}
@@ -381,7 +380,7 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
       <PlatformDropdown
         ariaLabel="Recurrence"
         value={task.recurrence || ''}
-        onChange={value => onUpdate({ recurrence: (value || undefined) as string | undefined })}
+        onChange={value => onUpdate({ recurrence: value || null })}
         options={[{ value: '', label: 'None' }, { value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }]}
       />
     </Field>
@@ -439,7 +438,7 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
         />
       )}
       {/* #32: Move to project dropdown (desktop) */}
-      {showMoveProject && onMoveToProject && otherProjects.length > 0 && !isMobile && (
+      {showMoveProject && onMoveToProject && otherProjects.length > 0 && (
         <>
           <div onClick={() => setShowMoveProject(false)} className={CLICK_OFF} />
           <div className="fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 min-w-[220px] rounded-xl border border-border bg-card p-1.5 shadow-card-lg">
@@ -455,163 +454,54 @@ export function TaskDetailPanel({ task, allTasks, files = [], tags = [], comment
     </>
   );
 
-  /* Mobile: full-screen panel */
-  if (isMobile) {
-    return (
-      <Modal open onClose={onClose} label="Task details" variant="full" zIndex={70}>
-      <div className="flex min-h-full flex-col bg-card">
-        <div className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-4 py-3">
-          <button onClick={onClose} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-btn border-0 bg-transparent p-1.5 text-foreground"><ArrowLeft size={20} /></button>
-          <span className="min-w-0 flex-1 truncate text-[15px] font-bold">Task details</span>
-          <StatusPill status={task.status} />
-          {onDuplicateTaskWithOptions && (
-            <button onClick={(e) => { e.stopPropagation(); setShowDuplicateDialog(true); }} title="Duplicate" className={HEADER_GHOST_BTN}><Copy size={18} /></button>
-          )}
-          {onMoveToProject && otherProjects.length > 0 && (
-            <button onClick={(e) => { e.stopPropagation(); setShowMoveProject(o => !o); }} title="Move to project" className={HEADER_GHOST_BTN}><FolderInput size={18} /></button>
-          )}
+  return (
+    <TaskWorkspace title="Task details" subtitle={projectName || 'Task workspace'} onClose={onClose} actions={<>
+      <StatusPill status={task.status}/>
+      {onDuplicateTaskWithOptions && <button type="button" onClick={()=>setShowDuplicateDialog(true)} className={HEADER_GHOST_BTN} title="Duplicate" aria-label="Duplicate task"><Copy size={18}/></button>}
+      {onMoveToProject && otherProjects.length > 0 && <button type="button" onClick={()=>setShowMoveProject(o=>!o)} className={HEADER_GHOST_BTN} title="Move to project" aria-label="Move to project"><FolderInput size={18}/></button>}
+    </>} footer={<><p className="mr-auto text-xs text-muted-foreground">Changes to task properties are saved as you edit.</p><button type="button" onClick={onClose} className="min-h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground">Done</button></>}>
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5">
+          <TaskWorkspaceSection title="Task details">
+            <Field label="Task name"><input key={task.id+task.name} defaultValue={task.name} maxLength={200} className={cn(selectClasses,'text-base font-semibold text-foreground')} onBlur={e=>{const value=e.target.value.trim();if(value && value!==task.name)onUpdate({name:value});else e.target.value=task.name;}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur();}}}/></Field>
+            <MarkdownDescription value={task.description} onUpdate={desc=>onUpdate({description:desc || ''})}/>
+            {tagsSection}
+            {parentTaskField}
+            {subtasksSection}
+            {deps.length > 0 && <Field label="Dependencies"><div className="flex flex-col gap-2">{deps.map(d=><button key={d.id} type="button" onClick={()=>onNavigateToTask?.(d.id)} className="flex items-center gap-2 border-b border-border py-2 text-left text-sm text-foreground hover:text-primary"><Link2 size={14} className="text-muted-foreground"/>{d.name}<span className="ml-auto text-xs text-muted-foreground">{STATUS_META[d.status]?.label}</span></button>)}</div></Field>}
+            {task.parentId && onPromoteSubtask && <button type="button" onClick={()=>onPromoteSubtask(task.id)} className={cn(OUTLINE_ROW_BTN,'mb-2 text-foreground')}><ArrowUpCircle size={16} className="text-primary"/> Promote to top-level task</button>}
+            {!task.parentId && onDemoteToSubtask && topLevelTasks.length>0 && <div className="relative mb-2"><button type="button" onClick={()=>setShowDemotePicker(o=>!o)} className={cn(OUTLINE_ROW_BTN,'text-foreground')}><ArrowDownCircle size={16} className="text-primary"/> Convert to subtask</button>{showDemotePicker&&<><div onClick={()=>setShowDemotePicker(false)} className={CLICK_OFF}/><div className={POPOVER_PANEL}>{topLevelTasks.map(t=><button key={t.id} type="button" onClick={()=>{onDemoteToSubtask(task.id,t.id);setShowDemotePicker(false);}} className={cn(POPOVER_ROW,'text-foreground')}>{t.name}</button>)}</div></>}</div>}
+          </TaskWorkspaceSection>
+          <TaskWorkspaceSection title="Files and attachments">{filesSection}{cloudPickerSection}</TaskWorkspaceSection>
         </div>
-        <div className="flex-1 overflow-y-auto p-5">
-          {task.milestone && (<span className="mb-3 inline-flex items-center gap-1 rounded-full bg-accent px-3 py-[5px] text-[11px] font-bold text-primary"><Diamond size={10} /> Milestone</span>)}
-          {task.recurrence && (<span className="mb-3 ml-1.5 inline-flex items-center gap-1 rounded-full bg-teal-soft px-3 py-[5px] text-[11px] font-bold capitalize text-teal"><Repeat size={10} /> {task.recurrence}</span>)}
-          <h2 className={cn('mb-5 text-xl leading-tight tracking-[-0.3px]', task.bold ? 'font-extrabold' : 'font-bold')}>{task.name}</h2>
-          <MarkdownDescription value={task.description} onUpdate={desc => onUpdate({ description: desc })} />
-          {tagsSection}
-          {parentTaskField}
-          {subtasksSection}
-          <Field label="Status"><PlatformDropdown ariaLabel="Status" value={task.status} onChange={value => onUpdate({ status: value as TaskStatus, progress: value === 'done' ? 100 : task.progress })} options={['backlog', 'in_progress', 'review', 'done'].map(s => ({ value: s, label: STATUS_META[s]?.label || s }))} /></Field>
-          <Field label="Assignee"><PlatformDropdown ariaLabel="Assignee" value={task.assignee} onChange={value => onUpdate({ assignee: value })} searchable options={members.map(member => ({ value: member.id, label: member.name }))} /></Field>
-          <TaskTalentPanel taskId={task.id} taskTitle={task.name} projectId={currentProjectId ?? ''} />
-          <Field label="Priority"><PlatformDropdown ariaLabel="Priority" value={task.priority} onChange={value => onUpdate({ priority: value as TaskPriority })} options={Object.entries(PRIORITY_META).map(([value, option]) => ({ value, label: option.label }))} /></Field>
-          {dueDateField}
-          {recurrenceField}
-          {sectionField}
-          <Field label={`Progress \u2014 ${task.progress}%`}><input type="range" min={0} max={100} step={5} value={task.progress} onChange={e => { const val = Number(e.target.value); onUpdate({ progress: val, status: val === 100 ? 'done' : task.status === 'done' ? 'in_progress' : task.status }); }} className="w-full accent-primary" /></Field>
-          <Field label="Dates"><div className="flex items-center gap-2 text-sm text-foreground"><Calendar size={16} className="text-muted-foreground" /> {fmtRange(task.start, task.duration)} <span className="text-muted-foreground">({task.duration}d)</span></div></Field>
-          {storyPointsSection}
-          {customFieldsSection}
-          {deps.length > 0 && (<Field label="Dependencies"><div className="flex flex-col gap-2">{deps.map(d => (<div key={d.id} className="flex items-center gap-2 border-b border-border py-2 text-[13px]"><Link2 size={14} className="text-muted-foreground" /> {d.name}</div>))}</div></Field>)}
-          {/* #33: Promote / Demote actions */}
-          {task.parentId && onPromoteSubtask && (
-            <button onClick={() => onPromoteSubtask(task.id)} className={cn(OUTLINE_ROW_BTN, 'mb-2 text-foreground')}>
-              <ArrowUpCircle size={16} className="text-primary" /> Promote to top-level task
-            </button>
-          )}
-          {!task.parentId && onDemoteToSubtask && topLevelTasks.length > 0 && (
-            <div className="relative mb-2">
-              <button onClick={() => setShowDemotePicker(o => !o)} className={cn(OUTLINE_ROW_BTN, 'text-foreground')}>
-                <ArrowDownCircle size={16} className="text-primary" /> Convert to subtask
-              </button>
-              {showDemotePicker && (
-                <>
-                  <div onClick={() => setShowDemotePicker(false)} className={CLICK_OFF} />
-                  <div className={POPOVER_PANEL}>
-                    {topLevelTasks.map(t => (
-                      <button key={t.id} onClick={() => { onDemoteToSubtask(task.id, t.id); setShowDemotePicker(false); }} className={cn(POPOVER_ROW, 'text-foreground')}>{t.name}</button>
-                    ))}
-                  </div>
-                </>
-              )}
+        <div className="flex min-w-0 flex-col gap-5">
+          <TaskWorkspaceSection title="Properties">
+            <div className="grid gap-x-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+              <Field label="Status"><PlatformDropdown ariaLabel="Status" value={task.status} onChange={value=>onUpdate({status:value as TaskStatus,progress:value==='done'?100:task.status==='done'?0:task.progress})} options={['backlog','in_progress','review','done'].map(s=>({value:s,label:STATUS_META[s]?.label||s}))}/></Field>
+              <Field label="Priority"><PlatformDropdown ariaLabel="Priority" value={task.priority} onChange={value=>onUpdate({priority:value as TaskPriority})} options={Object.entries(PRIORITY_META).map(([value,option])=>({value,label:option.label}))}/></Field>
+              <Field label="Assignee"><PlatformDropdown ariaLabel="Assignee" value={task.assignee} onChange={value=>onUpdate({assignee:value})} searchable options={[{value:'',label:'Unassigned'},...members.map(member=>({value:member.id,label:member.name}))]}/></Field>
+              {recurrenceField}{sectionField}
             </div>
-          )}
-          {/* #32: Move to project (mobile) */}
-          {onMoveToProject && otherProjects.length > 0 && (
-            <div className="relative mb-2">
-              <button onClick={() => setShowMoveProject(o => !o)} className={cn(OUTLINE_ROW_BTN, 'text-foreground')}>
-                <FolderInput size={16} className="text-teal" /> Move to project
-              </button>
-              {showMoveProject && (
-                <>
-                  <div onClick={() => setShowMoveProject(false)} className={CLICK_OFF} />
-                  <div className={POPOVER_PANEL}>
-                    {otherProjects.map(p => (
-                      <button key={p.id} onClick={() => { onMoveToProject(task.id, p.id); setShowMoveProject(false); }} className={cn(POPOVER_ROW, 'text-foreground')}>
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-(--data-color)" style={dataColorStyle(p.color)} />{p.name}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
+            <label className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground"><input type="checkbox" checked={!!task.milestone} onChange={e=>onUpdate({milestone:e.target.checked})} className="size-4 accent-primary"/><Diamond size={15}/> Mark as milestone</label>
+            <Field label={'Progress — '+task.progress+'%'}><input type="range" min={0} max={100} step={5} value={task.progress} onChange={e=>{const val=Number(e.target.value);onUpdate({progress:val,status:val===100?'done':task.status==='done'?'in_progress':task.status});}} className="w-full accent-primary"/></Field>
+            {storyPointsSection}{customFieldsSection}
+          </TaskWorkspaceSection>
+          <TaskWorkspaceSection title="Schedule">
+            <div className="grid gap-x-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+              <Field label="Start date"><input type="date" value={toDateInputValue(task.start)} max={toDateInputValue(task.dueDate)||undefined} onChange={e=>{const value=e.target.value;if(value&&task.dueDate&&differenceInDateOnlyDays(task.dueDate,value)<0){toast.error('Start date cannot be after the due date');return;}onUpdate({start:value});}} className={selectClasses}/></Field>
+              {dueDateField}
+              <Field label="Duration (days)"><input key={task.id+String(task.duration)} type="number" min={1} step={1} defaultValue={Math.max(1,task.duration)} onBlur={e=>{const n=Number(e.target.value);if(Number.isSafeInteger(n)&&n>=1&&n!==task.duration)onUpdate({duration:n});else e.target.value=String(Math.max(1,task.duration));}} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} className={selectClasses}/></Field>
             </div>
-          )}
-          {filesSection}
-          {cloudPickerSection}
-          {timeTrackingSection}
-          {followersSection}
-          {commentsSection}
+            <div className="flex items-center gap-2 text-xs text-muted-foreground"><Calendar size={15}/>{task.start?fmtRange(task.start,task.duration):'No start date'}</div>
+          </TaskWorkspaceSection>
+          <TaskWorkspaceSection title="Talent"><TaskTalentPanel taskId={task.id} taskTitle={task.name} projectId={task.projectId}/></TaskWorkspaceSection>
+        </div>
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2 xl:col-span-1">
+          <TaskWorkspaceSection title="Collaboration">{followersSection}{commentsSection}</TaskWorkspaceSection>
+          {timeTrackingSection && <TaskWorkspaceSection title="Time tracking">{timeTrackingSection}</TaskWorkspaceSection>}
         </div>
       </div>
-    {actionDialogs}
-    </Modal>
-    );
-  }
-
-  /* Desktop: slide-over panel */
-  return (
-    <Modal open onClose={onClose} label="Task details" variant="right-panel" zIndex={70}>
-        <div className="mb-4 flex items-start justify-between">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <StatusPill status={task.status} />
-            {task.milestone && (<span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-primary"><Diamond size={10} /> Milestone</span>)}
-            {task.recurrence && (<span className="inline-flex items-center gap-1 rounded-full bg-teal-soft px-2.5 py-1 text-[11px] font-bold capitalize text-teal"><Repeat size={10} /> {task.recurrence}</span>)}
-            {task.color && <span className="h-3.5 w-3.5 rounded-[10px] bg-(--data-color)" style={dataColorStyle(task.color)} title="Colour tag" />}
-          </div>
-          <div className="flex items-center gap-0.5">
-            {onDuplicateTaskWithOptions && (
-              <button onClick={() => setShowDuplicateDialog(true)} title="Duplicate" className={HEADER_GHOST_BTN}><Copy size={16} /></button>
-            )}
-            {onMoveToProject && otherProjects.length > 0 && (
-              <button onClick={() => setShowMoveProject(o => !o)} title="Move to project" className={HEADER_GHOST_BTN}><FolderInput size={16} /></button>
-            )}
-            <button onClick={onClose} className="cursor-pointer border-0 bg-transparent p-1"><X size={18} /></button>
-          </div>
-        </div>
-        <h2 className={cn('mb-4 text-lg leading-tight', task.bold ? 'font-extrabold' : 'font-bold')}>{task.name}</h2>
-        <MarkdownDescription value={task.description} onUpdate={desc => onUpdate({ description: desc })} />
-        {tagsSection}
-        {parentTaskField}
-        {subtasksSection}
-        <Field label="Status"><PlatformDropdown ariaLabel="Status" value={task.status} onChange={value => onUpdate({ status: value as TaskStatus, progress: value === 'done' ? 100 : task.progress })} options={['backlog', 'in_progress', 'review', 'done'].map(s => ({ value: s, label: STATUS_META[s]?.label || s }))} /></Field>
-        <Field label="Assignee"><PlatformDropdown ariaLabel="Assignee" value={task.assignee} onChange={value => onUpdate({ assignee: value })} searchable options={members.map(member => ({ value: member.id, label: member.name }))} /></Field>
-        <TaskTalentPanel taskId={task.id} taskTitle={task.name} projectId={currentProjectId ?? ''} />
-        <Field label="Priority"><PlatformDropdown ariaLabel="Priority" value={task.priority} onChange={value => onUpdate({ priority: value as TaskPriority })} options={Object.entries(PRIORITY_META).map(([value, option]) => ({ value, label: option.label }))} /></Field>
-        {dueDateField}
-        {recurrenceField}
-        {sectionField}
-        <Field label={`Progress \u2014 ${task.progress}%`}><input type="range" min={0} max={100} step={5} value={task.progress} onChange={e => { const val = Number(e.target.value); onUpdate({ progress: val, status: val === 100 ? 'done' : task.status === 'done' ? 'in_progress' : task.status }); }} className="w-full accent-primary" /></Field>
-        <Field label="Dates"><div className="flex items-center gap-2 text-[13px] text-foreground"><Calendar size={14} className="text-muted-foreground" /> {fmtRange(task.start, task.duration)} <span className="text-muted-foreground">({task.duration}d)</span></div></Field>
-        {storyPointsSection}
-        {customFieldsSection}
-        {deps.length > 0 && (<Field label="Dependencies"><div className="flex flex-col gap-1.5">{deps.map(d => (<div key={d.id} className="flex items-center gap-1.5 text-xs"><Link2 size={12} className="text-muted-foreground" /> {d.name}</div>))}</div></Field>)}
-        {/* #33: Promote / Demote (desktop) */}
-        {task.parentId && onPromoteSubtask && (
-          <button onClick={() => onPromoteSubtask(task.id)} className={cn(OUTLINE_ROW_BTN, 'mb-2 text-foreground')}>
-            <ArrowUpCircle size={16} className="text-primary" /> Promote to top-level task
-          </button>
-        )}
-        {!task.parentId && onDemoteToSubtask && topLevelTasks.length > 0 && (
-          <div className="relative mb-2">
-            <button onClick={() => setShowDemotePicker(o => !o)} className={cn(OUTLINE_ROW_BTN, 'text-foreground')}>
-              <ArrowDownCircle size={16} className="text-primary" /> Convert to subtask
-            </button>
-            {showDemotePicker && (
-              <>
-                <div onClick={() => setShowDemotePicker(false)} className={CLICK_OFF} />
-                <div className={POPOVER_PANEL}>
-                  {topLevelTasks.map(t => (
-                    <button key={t.id} onClick={() => { onDemoteToSubtask(task.id, t.id); setShowDemotePicker(false); }} className={cn(POPOVER_ROW, 'text-foreground')}>{t.name}</button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        )}
-        {filesSection}
-        {cloudPickerSection}
-        {timeTrackingSection}
-        {followersSection}
-        {commentsSection}
-    {actionDialogs}
-    </Modal>
+      {actionDialogs}
+    </TaskWorkspace>
   );
 }
