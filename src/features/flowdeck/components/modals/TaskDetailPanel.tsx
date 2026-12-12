@@ -288,11 +288,26 @@ export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags 
   );
 
   /* Shared: parent task field */
-  const parentTaskField = parentTask ? (
+  const tasksById = new Map(allTasks.map(t => [t.id, t]));
+  const parentCandidates = allTasks.filter(candidate => {
+    const visited = new Set<string>([task.id]);
+    let current: Task | undefined = candidate;
+    while (current) {
+      if (visited.has(current.id)) return false;
+      visited.add(current.id);
+      current = current.parentId ? tasksById.get(current.parentId) : undefined;
+    }
+    return true;
+  });
+  const parentTaskField = (
     <Field label="Parent task">
-      <div onClick={() => onNavigateToTask && onNavigateToTask(parentTask.id)} className={cn('rounded-btn border-[1.5px] border-border px-3.5 py-2.5 text-[13.5px] font-medium text-teal', onNavigateToTask ? 'cursor-pointer' : 'cursor-default')}>{parentTask.name}</div>
+      <select value={task.parentId || ''} onChange={e => onUpdate({parentId:e.target.value || null})} className={selectClasses}>
+        <option value="">None (top-level task)</option>
+        {parentCandidates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+      </select>
+      {parentTask && onNavigateToTask && <button type="button" onClick={() => onNavigateToTask(parentTask.id)} className="mt-2 text-xs font-semibold text-primary">Open parent task</button>}
     </Field>
-  ) : null;
+  );
 
   /* Shared: subtasks section */
   const subtasksSection = (
