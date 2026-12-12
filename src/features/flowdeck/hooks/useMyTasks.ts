@@ -105,6 +105,7 @@ export function useMyTasks(status?: string, limit?: number) {
   // quickly).
   const fetchTokenRef = useRef(0);
   const pendingRef = useRef(new Set<string>());
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
 
   const refetch = useCallback(async () => {
     const token = ++fetchTokenRef.current;
@@ -149,6 +150,7 @@ export function useMyTasks(status?: string, limit?: number) {
     const before = tasks.find(t => t.id === taskId);
     if (!before || before.canEdit === false || pendingRef.current.has(taskId)) return false;
     pendingRef.current.add(taskId);
+    setPendingIds(prev => [...prev, taskId]);
     const newStatus = changes.status ?? before.status;
     const progress = newStatus === 'done' ? 100 : before.status === 'done' ? 0 : before.progress;
     const patch = { ...changes, ...(changes.status !== undefined ? { progress } : {}) };
@@ -165,6 +167,7 @@ export function useMyTasks(status?: string, limit?: number) {
       return false;
     } finally {
       pendingRef.current.delete(taskId);
+      setPendingIds(prev => prev.filter(id => id !== taskId));
     }
   }, [tasks]);
 
@@ -174,5 +177,5 @@ export function useMyTasks(status?: string, limit?: number) {
     return updateTask(taskId, { status: before.status === 'done' ? 'in_progress' : 'done' });
   }, [tasks, updateTask]);
 
-  return { tasks, loading, error, refetch, toggleComplete, updateTask };
+  return { tasks, loading, error, refetch, toggleComplete, updateTask, pendingIds };
 }
