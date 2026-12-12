@@ -1,7 +1,7 @@
 'use client';
 
 import React, { Suspense } from 'react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { NewTaskModal } from '@/features/flowdeck/components/modals';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { useProjectMembers } from '@/features/flowdeck/components/ui';
@@ -17,6 +17,7 @@ import { getSingleParam } from '@/shared/utils/routeParams';
  */
 function InterceptedNewTaskInner() {
   const params = useParams();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = getSingleParam(params.projectId);
   const state = useFlowDeck();
@@ -35,14 +36,17 @@ function InterceptedNewTaskInner() {
   return (
     <NewTaskModal
       projectStart={project?.start || ''}
+      projectName={project?.name}
+      sections={state.sectionsByProject[projectId] || []}
       tasks={tasks}
       tags={tags}
       members={members}
       defaultParentId={defaultParentId}
       onClose={close}
-      onCreate={input => {
-        state.addTask(projectId, input);
-        close();
+      onCreate={async input => {
+        const id = await state.addTask(projectId, input);
+        if (id) router.replace(routes.task(projectId, id));
+        return id;
       }}
     />
   );
