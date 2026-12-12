@@ -250,7 +250,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
               {dueSoon.map(t => {
                 const tFiles = filesByTask[t.id] || [];
                 return (
-                  <div key={t.id} onClick={() => onOpenTask(t.id)} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-b border-border px-0.5 py-3">
+                  <div key={t.id} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onOpenTask(t.id); } }} onClick={() => onOpenTask(t.id)} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-b border-border px-0.5 py-3">
                     <Avatar id={t.assignee} size={isMobile ? 28 : 26} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13.5px] font-semibold">{t.name}</div>
