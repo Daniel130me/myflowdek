@@ -101,12 +101,12 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
     setShowEditProject(true);
   }
 
-  const editDatesValid = Boolean(editStart && editEnd && new Date(editEnd) > new Date(editStart));
+  const editDatesValid = (!editStart || !editEnd || editEnd >= editStart);
   const editValid = Boolean(editName.trim() && editDatesValid);
 
   const filesByTask = useMemo(() => {
     const map: Record<string, FileItem[]> = {};
-    for (const f of files) { if (f.linkedTaskId) (map[f.linkedTaskId] ??= []).push(f); }
+    for (const f of files) { for (const id of new Set([...(f.linkedTaskIds ?? []), ...(f.linkedTaskId ? [f.linkedTaskId] : [])])) (map[id] ??= []).push(f); }
     return map;
   }, [files]);
 
@@ -150,7 +150,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
       <div className="mt-3 mb-4">
         {editingDesc ? (
           <div>
-            <textarea value={descDraft} onChange={e => setDescDraft(e.target.value)} onBlur={() => { onUpdateProject?.(project.id, { description: descDraft || undefined }); setEditingDesc(false); }} autoFocus rows={3} className="w-full rounded-btn border-[1.5px] border-primary bg-card px-3.5 py-2.5 text-[13.5px] leading-snug resize-y outline-none shadow-[0_0_0_3px_rgba(254,128,41,0.1)]" />
+            <textarea value={descDraft} onChange={e => setDescDraft(e.target.value)} onBlur={() => { onUpdateProject?.(project.id, { description: descDraft }); setEditingDesc(false); }} autoFocus rows={3} className="w-full rounded-btn border-[1.5px] border-primary bg-card px-3.5 py-2.5 text-[13.5px] leading-snug resize-y outline-none shadow-[0_0_0_3px_rgba(254,128,41,0.1)]" />
             <div className="mt-1 text-[11px] text-muted-foreground">Click outside to save</div>
           </div>
         ) : (
