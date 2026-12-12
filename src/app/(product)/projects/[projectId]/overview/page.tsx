@@ -11,6 +11,7 @@ import { useProjectMembers } from '@/features/flowdeck/hooks/useProjectMembers';
 import { useProjectStatusUpdates } from '@/features/flowdeck/hooks/useProjectStatusUpdates';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
+import { TaskLoadError } from '@/components/ui/task-load-error';
 import { ProjectOverviewSkeleton } from '@/components/ui/skeleton';
 
 /**
@@ -29,7 +30,7 @@ export default function ProjectOverviewPage() {
   // Fetch real tasks, comments, files, members, and status updates from the
   // API and sync into the store. The project itself is hydrated once at the
   // project layout level so this page does not make a redundant request.
-  useProjectTasks(projectId);
+  const { loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
   useProjectComments(projectId);
   useProjectFiles(projectId);
   useProjectMembers(projectId);
@@ -44,6 +45,9 @@ export default function ProjectOverviewPage() {
   if (!projectFromStore) {
     return <ProjectOverviewSkeleton />;
   }
+
+  if (tasksLoading) return <ProjectOverviewSkeleton />;
+  if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
 
   const project = projectFromStore;
 
