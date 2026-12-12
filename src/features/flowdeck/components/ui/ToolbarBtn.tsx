@@ -22,7 +22,7 @@ export function ToolbarBtn({ icon: Icon, label, onClick, active, title, compact 
         className={cn(
           'flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-btn border',
           active
-            ? 'border-foreground bg-foreground text-white'
+            ? 'border-foreground bg-foreground text-background'
             : 'border-border bg-muted text-foreground',
         )}
       >
@@ -40,7 +40,7 @@ export function ToolbarBtn({ icon: Icon, label, onClick, active, title, compact 
         'flex cursor-pointer items-center gap-1.5 rounded-btn border font-semibold',
         isMobile ? 'min-h-9 px-3 py-2 text-[13px]' : 'px-2.5 py-1.5 text-xs',
         active
-          ? 'border-foreground bg-foreground text-white'
+          ? 'border-foreground bg-foreground text-background'
           : 'border-border bg-muted text-foreground',
       )}
     >

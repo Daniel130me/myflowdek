@@ -16,7 +16,7 @@ const tools: Array<{ format: MarkdownFormat; label: string; icon: React.ElementT
 
 export function MarkdownToolbar({ onFormat }: { onFormat: (format: MarkdownFormat) => void }) {
   return (
-    <div role="toolbar" aria-label="Text formatting" className="flex items-center gap-0.5 rounded-t-[10px] border-b border-border bg-[#FAFAFA] px-1.5 py-1">
+    <div role="toolbar" aria-label="Text formatting" className="flex items-center gap-0.5 rounded-t-[10px] border-b border-border bg-muted px-1.5 py-1">
       {tools.map(({ format, label, icon: Icon }) => (
         <button
           key={format}

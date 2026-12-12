@@ -24,6 +24,9 @@ export const createTaskSchema = z.object({
   parentId: z.string().optional().nullable(),
   assigneeId: z.string().optional().nullable(),
   sectionId: z.string().optional().nullable(),
+  recurrence: z.enum(['daily', 'weekly', 'monthly']).nullable().optional(),
+  isMilestone: z.boolean().optional(),
+  progress: z.number().min(0).max(100).optional(),
 });
 
 export const updateTaskSchema = z.object({

@@ -13,7 +13,7 @@
  */
 
 export const selectClasses =
-  'w-full min-h-11 rounded-btn border border-border bg-muted px-3 py-2.5 text-sm ' +
+  'w-full min-h-11 rounded-btn border border-border bg-muted px-3 py-2.5 text-sm text-foreground ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 export const popoverRowClasses =

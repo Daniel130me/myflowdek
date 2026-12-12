@@ -2,6 +2,8 @@
 
 import React from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
+import { TaskWorkspace } from '@/features/flowdeck/components/modals/TaskWorkspace';
+import { useTaskTimeLogs } from '@/features/flowdeck/hooks/useTaskTimeLogs';
 import { TaskDetailPanel } from '@/features/flowdeck/components/modals';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { useProjectMembers } from '@/features/flowdeck/components/ui';
@@ -34,6 +36,7 @@ export default function InterceptedTaskDetailPage() {
   const cachedTask = getTaskForProject(state.tasksByProject, projectId, taskId);
   const { tasks: fetchedTasks, loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(cachedTask ? null : projectId);
   useProjectComments(projectId);
+  useTaskTimeLogs(projectId || null, taskId || null);
   const { activity: taskActivity } = useTaskActivity(taskId || null);
 
   const task = cachedTask ?? fetchedTasks.find(candidate => candidate.id === taskId) ?? null;
@@ -43,19 +46,7 @@ export default function InterceptedTaskDetailPage() {
 
   if (!task) {
     return (
-      <div className="fixed inset-0 z-[70] flex justify-end">
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close task details"
-          className="absolute inset-0 cursor-pointer border-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]"
-        />
-        <div className="relative h-full w-[min(650px,100%)] overflow-y-auto bg-card">
-          {tasksError
-            ? <TaskLoadError onRetry={() => void refetchTasks()} />
-            : <TaskDetailSkeleton />}
-        </div>
-      </div>
+      <TaskWorkspace title="Task details" onClose={close}>{tasksError ? <TaskLoadError onRetry={() => void refetchTasks()} /> : <TaskDetailSkeleton />}</TaskWorkspace>
     );
   }
 
@@ -77,7 +68,13 @@ export default function InterceptedTaskDetailPage() {
 
   return (
     <TaskDetailPanel
+      key={task.id}
       task={task}
+      projectName={state.projects[projectId]?.name}
+      projects={state.projects}
+      currentProjectId={projectId}
+      sections={state.sectionsByProject[projectId] || []}
+      onSetTaskSection={(id, sectionId) => state.updateTask(projectId, id, { sectionId })}
       allTasks={projectTasks}
       files={projectFiles}
       tags={projectTags}

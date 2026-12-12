@@ -136,6 +136,7 @@ export interface CreateTaskInput {
   name: string;
   description?: string;
   status?: TaskStatus;
+  progress?: number;
   assignee?: string;
   start?: string;
   duration?: number;
@@ -149,6 +150,7 @@ export interface CreateTaskInput {
   storyPoints?: number;
   color?: string | null;
   milestone?: boolean;
+  recurrence?: string | null;
 }
 
 export interface UpdateTaskInput {

@@ -283,3 +283,12 @@ describe('updateTaskSchema', () => {
     }
   });
 });
+
+test('create accepts and preserves milestone, recurrence and progress', () => {
+  const result = createTaskSchema.parse({ name: 'Milestone', isMilestone: true, recurrence: 'weekly', progress: 35 });
+  assert.equal(result.isMilestone,true);
+  assert.equal(result.recurrence,'weekly');
+  assert.equal(result.progress,35);
+  assert.equal(createTaskSchema.safeParse({name:'T',recurrence:'yearly'}).success,false);
+  assert.equal(createTaskSchema.safeParse({name:'T',progress:101}).success,false);
+});

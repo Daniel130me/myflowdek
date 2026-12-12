@@ -73,7 +73,13 @@ export default function TaskDetailRoutePage() {
     <>
       <ProjectTasksPage />
       <TaskDetailPanel
+        key={task.id}
         task={task}
+        projectName={state.projects[projectId]?.name}
+        projects={state.projects}
+        currentProjectId={projectId}
+        sections={state.sectionsByProject[projectId] || []}
+        onSetTaskSection={(id, sectionId) => state.updateTask(projectId, id, { sectionId })}
         allTasks={projectTasks}
         files={projectFiles}
         tags={projectTags}

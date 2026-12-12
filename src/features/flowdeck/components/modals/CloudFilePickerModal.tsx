@@ -454,7 +454,7 @@ export function CloudFilePickerModal({
               {/* Error State */}
               {connected && !loading && errorMessage && (
                 <div
-                  className="rounded-btn border border-[#FCA5A5] bg-[#FEF2F2] p-4 text-[13px] text-[#991B1B]"
+                  className="rounded-btn border border-red bg-red-soft p-4 text-[13px] text-red-deep"
                 >
                   <div className="mb-1 font-semibold">Connection Error</div>
                   <div>{errorMessage}</div>

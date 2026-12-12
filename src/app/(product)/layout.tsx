@@ -228,13 +228,16 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
         {state.showNewTask && routeProjectId && (
           <NewTaskModal
             projectStart={state.projects[routeProjectId]?.start || ''}
+            projectName={state.projects[routeProjectId]?.name}
+            sections={state.sectionsByProject[routeProjectId] || []}
             tasks={state.tasksByProject[routeProjectId] || []}
             tags={state.tagsByProject[routeProjectId] || []}
             members={routeProjectMembers}
             onClose={() => state.setShowNewTask(false)}
-            onCreate={(input) => {
-              state.addTask(routeProjectId, input);
-              state.setShowNewTask(false);
+            onCreate={async (input) => {
+              const id = await state.addTask(routeProjectId, input);
+              if (id) { state.setShowNewTask(false); router.push(routes.task(routeProjectId, id)); }
+              return id;
             }}
           />
         )}

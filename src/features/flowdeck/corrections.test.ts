@@ -107,7 +107,10 @@ test('task detail route keeps loading until the task fetch resolves and stays ab
   assert.ok(hook.includes('requestedProjectId !== projectId'));
   // H-23: the panel renders through the Radix-backed Modal primitive, which
   // carries the z-index that keeps it above the bottom nav.
-  assert.ok(panel.includes('zIndex={70}'));
+  const workspace = readFileSync(join(process.cwd(), 'src/features/flowdeck/components/modals/TaskWorkspace.tsx'), 'utf8');
+  assert.ok(panel.includes('<TaskWorkspace'));
+  assert.ok(workspace.includes('zIndex={70}'));
+  assert.ok(workspace.includes('variant="full"'));
 });
 
 test('intercepted task route waits for hydration instead of falling through to a full-page 404', () => {
@@ -201,4 +204,35 @@ test('both task detail routes load the real activity feed', () => {
   assert.ok(fullRoute.includes('useTaskActivity(taskId || null)'));
   assert.ok(modalRoute.includes('useTaskActivity(taskId || null)'));
   assert.ok(!modalRoute.includes('state.activityByProject'));
+});
+
+test('task creation and task details share a full screen workspace', () => {
+  const root = 'src/features/flowdeck/components/modals';
+  const create = readFileSync(join(process.cwd(),root,'NewTaskModal.tsx'),'utf8');
+  const detail = readFileSync(join(process.cwd(),root,'TaskDetailPanel.tsx'),'utf8');
+  const workspace = readFileSync(join(process.cwd(),root,'TaskWorkspace.tsx'),'utf8');
+  for (const source of [create,detail]) {
+    assert.ok(source.includes('<TaskWorkspace'));
+    assert.ok(source.includes('title="Properties"'));
+    assert.ok(source.includes('title="Schedule"'));
+    assert.ok(source.includes('label="Task name"'));
+    assert.ok(source.includes('label="Start date"'));
+    assert.ok(!source.includes('variant="right-panel"'));
+  }
+  assert.ok(workspace.includes('variant="full"'));
+  assert.ok(workspace.includes('shrink-0'));
+  assert.ok(create.includes('await onCreate('));
+});
+
+test('dark theme uses contrasting primary labels and readable muted text', () => {
+  const css = readFileSync(join(process.cwd(),'src/app/globals.css'),'utf8');
+  const dark = css.slice(css.indexOf('\n.dark {'),css.indexOf('\n* {',css.indexOf('\n.dark {')));
+  const vars = new Map([...dark.matchAll(/(--[a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)].map(m=>[m[1],m[2]]));
+  const luminance = (hex: string) => [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[0.2126,0.7152,0.0722][i],0);
+  for(const [foreground,background] of [['--primary-foreground','--primary'],['--muted-foreground','--card'],['--ink-faint','--card'],['--sidebar-dim','--sidebar'],['--teal','--card'],['--purple','--card'],['--red','--card']]) {
+    const a=vars.get(foreground), b=vars.get(background);
+    assert.ok(a && b);
+    const l1=luminance(a),l2=luminance(b);
+    assert.ok((Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05)>=4.5,foreground+' on '+background);
+  }
 });
