@@ -19,6 +19,7 @@ export interface MyTasksViewProps {
   onOpenTask: (id: string, projectId: string) => void;
   onToggleComplete: (id: string, projectId: string) => void;
   onUpdateTask: (id: string, patch: MyTaskPatch) => Promise<boolean>;
+  pendingIds?: string[];
 }
 const priorities: TaskPriority[] = ['urgent', 'high', 'medium', 'low'];
 const dateGroups = ['Overdue', 'Today', 'Upcoming', 'Later', 'No due date', 'Completed'];
@@ -34,7 +35,7 @@ function validPrefs(value: unknown): value is Prefs {
 const control = 'min-h-9 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-foreground disabled:opacity-40';
 const heading = 'mb-2 flex items-center gap-2 text-sm font-bold';
 
-export function MyTasksView({ tasks, tagsByProject, onOpenTask, onToggleComplete, onUpdateTask }: MyTasksViewProps) {
+export function MyTasksView({ tasks, tagsByProject, onOpenTask, onToggleComplete, onUpdateTask, pendingIds = [] }: MyTasksViewProps) {
   const { currentUserId } = useFlowDeck();
   const [prefs, savePrefs] = useLocalPreferences('flowdeck:my-tasks:' + currentUserId, defaultPrefs, validPrefs);
   const [query, setQuery] = useState('');
@@ -60,7 +61,7 @@ export function MyTasksView({ tasks, tagsByProject, onOpenTask, onToggleComplete
     return (!query.trim() || searchable.includes(query.trim().toLowerCase())) && (!projectFilter || t.projectId === projectFilter) && (!priorityFilter || t.priority === priorityFilter) && (!statusFilter || t.status === statusFilter) && (!dateFilter || taskDateGroup(t,today) === dateFilter);
   });
   const sorted = [...matches].sort((a,b) => Number(pinSet.has(b.id))-Number(pinSet.has(a.id)) || (a.status === 'done' && b.status === 'done' ? (b.completedAt || '').localeCompare(a.completedAt || '') : (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31')) || priorities.indexOf(a.priority)-priorities.indexOf(b.priority) || a.name.localeCompare(b.name));
-  const editableVisible = sorted.filter(t => t.canEdit !== false && (t.status !== 'done' || prefs.showCompleted || statusFilter === 'done' || dateFilter === 'Completed'));
+  const editableVisible = sorted.filter(t => t.canEdit !== false && !pendingIds.includes(t.id) && (t.status !== 'done' || prefs.showCompleted || statusFilter === 'done' || dateFilter === 'Completed'));
   const selectedIds = editableVisible.filter(t => selected.includes(t.id)).map(t => t.id);
   const pending = tasks.filter(t => t.status !== 'done');
   const completedCount = tasks.length - pending.length;
@@ -92,10 +93,11 @@ export function MyTasksView({ tasks, tagsByProject, onOpenTask, onToggleComplete
   }
   function taskCard(t: MyTaskItem, compact = false) {
     const dueStatus = getDueDateStatus(t.dueDate,t.status);
+    const saving = busy || pendingIds.includes(t.id);
     return <article key={t.id} className={cn('rounded-xl border border-border bg-card p-3', selected.includes(t.id) && 'border-primary')}>
       <div className="flex items-start gap-2">
-        <input type="checkbox" aria-label={'Select ' + t.name} checked={selected.includes(t.id)} disabled={t.canEdit === false || busy} onChange={() => toggleSelection(t.id)} className="mt-1 accent-primary"/>
-        <TaskCheckbox done={t.status === 'done'} disabled={t.canEdit === false || busy} onToggle={() => onToggleComplete(t.id,t.projectId)} size={20}/>
+        <input type="checkbox" aria-label={'Select ' + t.name} checked={selected.includes(t.id)} disabled={t.canEdit === false || saving} onChange={() => toggleSelection(t.id)} className="mt-1 accent-primary"/>
+        <TaskCheckbox done={t.status === 'done'} disabled={t.canEdit === false || saving} onToggle={() => onToggleComplete(t.id,t.projectId)} size={20}/>
         <div className="min-w-0 flex-1">
           <button className={cn('block break-words text-left text-sm font-semibold hover:underline',t.status==='done' && 'text-muted-foreground line-through')} onClick={() => onOpenTask(t.id,t.projectId)}>{t.name}</button>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -110,12 +112,12 @@ export function MyTasksView({ tasks, tagsByProject, onOpenTask, onToggleComplete
           </div>
         </div>
         <button type="button" aria-label={pinSet.has(t.id)?'Unpin '+t.name:'Pin '+t.name} aria-pressed={pinSet.has(t.id)} onClick={() => togglePin(t.id)} className={cn('rounded p-1',pinSet.has(t.id)?'text-primary':'text-muted-foreground')}><Pin size={16}/></button>
-        {t.canEdit !== false && !compact && <button className={control} disabled={busy} onClick={() => setEditing(editing === t.id ? null : t.id)}>{editing === t.id?'Close':'Edit'}</button>}
+        {t.canEdit !== false && !compact && <button className={control} disabled={saving} onClick={() => setEditing(editing === t.id ? null : t.id)}>{editing === t.id?'Close':'Edit'}</button>}
       </div>
       {editing === t.id && !compact && <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
-        <label className="flex flex-col gap-1 text-xs">Status<select className={control} value={t.status} disabled={busy} onChange={e=>void onUpdateTask(t.id,{status:e.target.value as TaskStatus})}>{STATUS_ORDER.map(s=><option key={s} value={s}>{STATUS_META[s].label}</option>)}</select></label>
-        <label className="flex flex-col gap-1 text-xs">Priority<select className={control} value={t.priority} disabled={busy} onChange={e=>void onUpdateTask(t.id,{priority:e.target.value as TaskPriority})}>{priorities.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
-        <label className="flex flex-col gap-1 text-xs">Due date<input type="date" className={control} value={t.dueDate || ''} disabled={busy} onChange={e=>void onUpdateTask(t.id,{dueDate:e.target.value || null})}/></label>
+        <label className="flex flex-col gap-1 text-xs">Status<select className={control} value={t.status} disabled={saving} onChange={e=>void onUpdateTask(t.id,{status:e.target.value as TaskStatus})}>{STATUS_ORDER.map(s=><option key={s} value={s}>{STATUS_META[s].label}</option>)}</select></label>
+        <label className="flex flex-col gap-1 text-xs">Priority<select className={control} value={t.priority} disabled={saving} onChange={e=>void onUpdateTask(t.id,{priority:e.target.value as TaskPriority})}>{priorities.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
+        <label className="flex flex-col gap-1 text-xs">Due date<input type="date" className={control} value={t.dueDate || ''} disabled={saving} onChange={e=>void onUpdateTask(t.id,{dueDate:e.target.value || null})}/></label>
       </div>}
     </article>;
   }
@@ -138,7 +140,7 @@ export function MyTasksView({ tasks, tagsByProject, onOpenTask, onToggleComplete
     const days = Array.from({length:Math.ceil((first.getDay()+count)/7)*7},(_,i)=>new Date(year,month,1-first.getDay()+i));
     const byDate = new Map<string,MyTaskItem[]>();
     for(const t of visible) if(t.dueDate) byDate.set(t.dueDate,[...(byDate.get(t.dueDate)??[]),t]);
-    return <><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold">{first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h3><div className="flex gap-2"><button className={control} aria-label="Previous month" onClick={()=>setMonthOffset(n=>n-1)}><ChevronLeft size={16}/></button><button className={control} onClick={()=>setMonthOffset(0)}>Today</button><button className={control} aria-label="Next month" onClick={()=>setMonthOffset(n=>n+1)}><ChevronRight size={16}/></button></div></div><div className="overflow-x-auto"><div className="grid min-w-[640px] grid-cols-7 gap-1">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=><div key={d} className="p-1 text-center text-xs font-semibold">{d}</div>)}{days.map(d=>{const day=localDateString(d);return <div key={day} className={cn('min-h-24 rounded-lg border border-border p-1.5',d.getMonth()!==month?'bg-muted text-muted-foreground':'bg-card',day===today&&'border-primary')}><div className="mb-1 text-xs font-bold">{d.getDate()}</div>{(byDate.get(day)??[]).map(t=><button key={t.id} className="mb-1 block w-full rounded bg-muted px-1.5 py-1 text-left text-xs hover:underline" onClick={()=>onOpenTask(t.id,t.projectId)} title={t.project.name+' · '+t.name}>{pinSet.has(t.id)&&'★ '}{t.name}</button>)}</div>})}</div></div><div className="mt-4">{listSection('No due date',visible.filter(t=>!t.dueDate))}</div></>;
+    return <><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold">{first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h3><div className="flex gap-2"><button className={control} aria-label="Previous month" onClick={()=>setMonthOffset(n=>Math.max(-120,n-1))}><ChevronLeft size={16}/></button><button className={control} onClick={()=>setMonthOffset(0)}>Today</button><button className={control} aria-label="Next month" onClick={()=>setMonthOffset(n=>Math.min(120,n+1))}><ChevronRight size={16}/></button></div></div><div className="overflow-x-auto"><div className="grid min-w-[640px] grid-cols-7 gap-1">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=><div key={d} className="p-1 text-center text-xs font-semibold">{d}</div>)}{days.map(d=>{const day=localDateString(d);return <div key={day} className={cn('min-h-24 rounded-lg border border-border p-1.5',d.getMonth()!==month?'bg-muted text-muted-foreground':'bg-card',day===today&&'border-primary')}><div className="mb-1 text-xs font-bold">{d.getDate()}</div>{(byDate.get(day)??[]).map(t=><button key={t.id} className="mb-1 block w-full rounded bg-muted px-1.5 py-1 text-left text-xs hover:underline" onClick={()=>onOpenTask(t.id,t.projectId)} title={t.project.name+' · '+t.name}>{pinSet.has(t.id)&&'★ '}{t.name}</button>)}</div>})}</div></div><div className="mt-4">{listSection('No due date',visible.filter(t=>!t.dueDate))}</div></>;
   }
   return <div>
     <SectionHeader title="My Tasks" subtitle={pending.length+' pending · '+completedCount+' completed'}/>
