@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authErrorResponse, requireAuthenticatedUser } from '@/server/auth/authorization';
+import { AuthError, requireAuthenticatedUser } from '@/server/auth/authorization';
 import { authorizationUrl, parseStorageProvider } from '@/server/storage/storage.service';
 
 export async function GET(
@@ -14,6 +14,11 @@ export async function GET(
       authorizationUrl(parseStorageProvider(slug), user.id, request, undefined, returnTo),
     );
   } catch (error) {
-    return authErrorResponse(error);
+    // Log configuration failures without disclosing credentials to the browser.
+    console.error('[storage authorize]', error instanceof Error ? error.message : 'Unknown error');
+    const detail = error instanceof AuthError ? error.message : 'Storage configuration is incomplete. Contact your administrator.';
+    const target = new URL('/settings', request.url);
+    target.searchParams.set('storage_error', detail);
+    return NextResponse.redirect(target);
   }
 }
