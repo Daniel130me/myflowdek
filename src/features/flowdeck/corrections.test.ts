@@ -38,7 +38,7 @@ test('project switching keeps safe subroutes and collapses foreign resource ids'
   assert.strictEqual(replaceProjectInPath('/projects/old-project', 'new-project'), '/projects/new-project/overview');
 });
 
-test('new task opens inline without navigating away from the current project page', () => {
+test('new task entry points use the canonical intercepted task workspace', () => {
   const layout = readFileSync(join(process.cwd(), 'src/app/(product)/layout.tsx'), 'utf8');
   const commandPalette = readFileSync(join(process.cwd(), 'src/app/(product)/@modal/(.)command/page.tsx'), 'utf8');
   const newTaskHandlers = layout
@@ -47,11 +47,12 @@ test('new task opens inline without navigating away from the current project pag
     .map((section) => section.slice(0, section.indexOf('onSearchFocus') >= 0 ? section.indexOf('onSearchFocus') : 450));
 
   assert.ok(newTaskHandlers.length >= 2, 'keyboard and top-bar handlers should both be present');
-  assert.ok(newTaskHandlers.every((handler) => handler.includes('setShowNewTask(true)')));
-  assert.ok(!newTaskHandlers.some((handler) => handler.includes('routes.newTask')));
-  assert.ok(layout.includes('<NewTaskModal'));
-  assert.ok(commandPalette.includes('state.setShowNewTask(true)'));
-  assert.ok(!commandPalette.includes('router.replace(routes.newTask(pid))'));
+  assert.ok(newTaskHandlers.every((handler) => handler.includes('routes.newTask(createProjectId)')));
+  assert.ok(!layout.includes('<NewTaskModal'));
+  assert.ok(layout.includes('if (!state.showNewTask) return;'));
+  assert.ok(commandPalette.includes('router.replace(routes.newTask(pid))'));
+  const intercepted = readFileSync(join(process.cwd(), 'src/app/(product)/@modal/(.)projects/[projectId]/tasks/new/page.tsx'), 'utf8');
+  assert.ok(intercepted.includes('<NewTaskModal'));
 
   const modal = readFileSync(join(process.cwd(), 'src/features/flowdeck/components/modals/NewTaskModal.tsx'), 'utf8');
   assert.ok(modal.includes('Cancel'));
