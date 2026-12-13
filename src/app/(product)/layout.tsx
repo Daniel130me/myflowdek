@@ -86,6 +86,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
   // Extract route parameters; keyboard shortcuts scope themselves via
   // pathname-derived flags (no view-id strings anywhere).
   const routeProjectId = getSingleParam(params?.projectId);
+  const createProjectId = routeProjectId || state.currentProjectId;
   const isTalentRoute = pathname.startsWith('/talent');
 
   // Fetch real project members for the current route so the BulkActionBar
@@ -104,7 +105,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
     onOutdent: () => routeProjectId && gridActions.onOutdent(routeProjectId),
     onDelete: () => routeProjectId && gridActions.onDeleteSelected(routeProjectId),
     onShowNewTask: () => {
-      if (routeProjectId) state.setShowNewTask(true);
+      if (createProjectId) router.push(routes.newTask(createProjectId)); else router.push(routes.newProject());
     },
     onSearchFocus: () => topBarRef.current?.focusSearch(),
     onShowShortcuts: () => router.push(routes.shortcuts()),
@@ -194,7 +195,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
           onToggleProjectMenu={() => state.setProjectMenuOpen(o => !o)}
           onOpenProject={handleOpenProject}
           onShowNewTask={() => {
-            if (routeProjectId) state.setShowNewTask(true);
+            if (createProjectId) router.push(routes.newTask(createProjectId)); else router.push(routes.newProject());
           }}
           onShowNewProject={() => router.push(routes.newProject())}
           onSearchChange={state.setSearchQuery}
@@ -224,7 +225,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
             (isTalentRoute
               ? ''
               : isMobile
-                ? 'px-3.5 pt-[18px] pb-0'
+                ? 'px-3 pt-3 pb-0'
                 : 'px-8 pt-7 pb-10')
           }
           style={isMobile ? { paddingBottom: state.selectedIds.size > 0 && routeProjectId ? 'calc(144px + env(safe-area-inset-bottom,0px))' : bottomNavHeight } : undefined}
