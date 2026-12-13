@@ -111,7 +111,7 @@ function clientCredentials(provider: StorageProvider) {
     : provider === 'ONEDRIVE' ? 'ONEDRIVE' : 'DROPBOX';
   const clientId = process.env[`${prefix}_CLIENT_ID`];
   const clientSecret = process.env[`${prefix}_CLIENT_SECRET`];
-  if (!clientId || !clientSecret) throw new Error(`${prefix} OAuth is not configured`);
+  if (!clientId || !clientSecret) throw new AuthError(`${prefix} OAuth is not configured on this deployment. Contact your administrator.`, 503);
   return { clientId, clientSecret };
 }
 
@@ -261,7 +261,13 @@ async function requestTokens(provider: StorageProvider, fields: Record<string, s
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...fields }),
   });
-  if (!response.ok) throw new AuthError('Storage provider authorization failed', 502);
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({})) as { error?: string };
+    if (fields.grant_type === 'refresh_token' && failure.error === 'invalid_grant') {
+      throw new AuthError('Google Drive access was revoked or expired. Reconnect your Google account.', 401);
+    }
+    throw new AuthError('Storage provider authorization failed', 502);
+  }
   return response.json() as Promise<TokenResponse>;
 }
 
@@ -308,6 +314,11 @@ export async function completeAuthorization(
     redirect_uri: redirectUri(provider, req, env),
   });
   const identity = await providerIdentity(provider, tokens.access_token);
+  const previous = await db.storageConnection.findUnique({ where: { userId_provider: { userId, provider } } });
+  const sameAccount = Boolean(identity.accountId && previous?.providerAccountId === identity.accountId);
+  if (!tokens.refresh_token && !sameAccount && provider === 'GOOGLE_DRIVE') {
+    throw new AuthError('Google did not grant offline access. Please reconnect and approve access.', 400);
+  }
   return db.storageConnection.upsert({
     where: { userId_provider: { userId, provider } },
     create: {
@@ -326,7 +337,7 @@ export async function completeAuthorization(
       encryptedAccessToken: encryptCredential(tokens.access_token),
       encryptedRefreshToken: tokens.refresh_token
         ? encryptCredential(tokens.refresh_token)
-        : undefined,
+        : sameAccount ? undefined : null,
       accessTokenExpiresAt: tokens.expires_in ? new Date(Date.now() + tokens.expires_in * 1000) : null,
       scope: tokens.scope ?? null,
     },
