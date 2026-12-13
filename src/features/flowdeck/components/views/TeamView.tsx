@@ -35,7 +35,7 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
       const loggedHours = Math.round(loggedMinutes / 60 * 10) / 10;
 
       /* Allocation: estimated hours / capacity ratio (capped) */
-      const allocation = Math.min(150, Math.round((estimatedHours / capacity) * 100));
+      const allocation = Math.round((estimatedHours / capacity) * 100);
 
       /* Overlapping tasks (tasks whose date ranges overlap with each other) */
       const todayStr = localDateString(TODAY);
@@ -62,8 +62,8 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
       <SectionHeader title="Team Workload" subtitle={`${members.length} members · ${totalCapacity}h weekly capacity`} />
 
       {/* Summary stats */}
-      <div className={cn('grid grid-cols-3', isMobile ? 'mb-4 gap-2' : 'mb-5 gap-3')}>
-        {[{ label: 'Total Allocated', value: `${totalAllocated}h`, sub: `${Math.round(totalAllocated / totalCapacity * 100)}% of capacity`, color: totalAllocated / totalCapacity > 0.8 ? 'text-red' : 'text-primary' },
+      <div className={cn('grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3', isMobile ? 'mb-4 gap-2' : 'mb-5 gap-3')}>
+        {[{ label: 'Total Allocated', value: `${totalAllocated}h`, sub: `${(totalCapacity ? Math.round(totalAllocated / totalCapacity * 100) : 0)}% of capacity`, color: totalAllocated / totalCapacity > 0.8 ? 'text-red' : 'text-primary' },
           { label: 'Total Logged', value: `${totalLogged}h`, sub: `${rows.reduce((s, r) => s + (r.count - r.active), 0)} tasks completed`, color: 'text-teal' },
           { label: 'Active This Week', value: `${rows.reduce((s, r) => s + r.thisWeek, 0)}`, sub: 'tasks in progress now', color: 'text-purple' },
         ].map(stat => (
@@ -84,12 +84,12 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
           const barBg = overAllocated ? 'bg-red' : r.allocation > 80 ? 'bg-amber' : 'bg-green';
 
           return (
-            <div key={r.id} className={cn('rounded-xl border bg-card transition-colors duration-150', isMobile ? 'p-3.5' : 'p-4', overAllocated ? 'border-red' : 'border-border')}>
+            <div key={r.id} className={cn('min-w-0 rounded-xl border bg-card transition-colors duration-150', isMobile ? 'p-3' : 'p-4', overAllocated ? 'border-red' : 'border-border')}>
               {/* Header */}
               <div className="flex items-center gap-2.5">
                 <Avatar id={r.id} size={isMobile ? 38 : 42} />
                 <div className="min-w-0 flex-1">
-                  <div className={cn('flex items-center gap-1.5 font-bold', isMobile ? 'text-sm' : 'text-[15px]')}>
+                  <div className={cn('flex flex-wrap items-center gap-1.5 break-words font-bold', isMobile ? 'text-sm' : 'text-[15px]')}>
                     {r.name}
                     {overAllocated && <AlertTriangle size={14} className="text-red" />}
                   </div>
@@ -103,7 +103,7 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
 
               {/* Allocation bar */}
               <div className="mt-3">
-                <div className="mb-[5px] flex justify-between text-[11.5px] text-muted-foreground">
+                <div className="mb-[5px] flex flex-wrap justify-between gap-1 text-[11.5px] text-muted-foreground">
                   <span>{r.active} active task{r.active !== 1 ? 's' : ''} · {r.estimatedHours}h estimated</span>
                   <span>{r.loggedHours}h logged</span>
                 </div>
@@ -127,7 +127,8 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
               {r.activeTasks.length > 0 && (
                 <button
                   onClick={() => setExpandedId(expanded ? null : r.id)}
-                  className="mt-2.5 flex cursor-pointer items-center gap-1 border-0 bg-transparent px-0 py-1 text-[11.5px] font-semibold text-teal"
+                  aria-expanded={expanded}
+                  className="mt-2.5 flex min-h-11 cursor-pointer items-center gap-1 border-0 bg-transparent px-0 py-1 text-[11.5px] font-semibold text-teal"
                 >
                   {expanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   {expanded ? 'Hide' : 'Show'} {r.activeTasks.length} task{r.activeTasks.length !== 1 ? 's' : ''}
@@ -141,7 +142,7 @@ export function TeamView({ tasks, timeLogs, projectId }: { tasks: Task[]; timeLo
                     return (
                       <div key={t.id} className="flex items-center gap-2 rounded-lg bg-muted px-2 py-1.5 text-xs">
                         <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                        <span className="min-w-0 flex-1 truncate font-medium text-foreground">{t.name}</span>
+                        <span className="min-w-0 flex-1 break-words font-medium text-foreground">{t.name}</span>
                         <span className="shrink-0 text-[11px] text-muted-foreground">{t.duration * 6}h est.</span>
                         {taskMins > 0 && (
                           <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-teal">
