@@ -187,6 +187,7 @@ export function TimesheetView({
 
     const key = `${taskId}::${dateKey}`;
     const existing = entryMap.get(key);
+    if (existing?.submitted) return;
 
     if (existing) {
       if (numVal === 0) {
@@ -466,7 +467,7 @@ export function TimesheetView({
                             step={0.5}
                             value={hours || ''}
                             placeholder="\u2014"
-                            readOnly={selectedUserId !== currentUserId} onChange={e => handleHourChange(task.id, dk, e.target.value)}
+                            readOnly={selectedUserId !== currentUserId || Boolean(entryMap.get(task.id + '::' + dk)?.submitted)} onChange={e => handleHourChange(task.id, dk, e.target.value)}
                             onFocus={ev => { setFocusedCell(cellKey); ev.target.select(); }}
                             onBlur={() => setFocusedCell(null)}
                             className={cellInputCls(focusedCell === cellKey)}
