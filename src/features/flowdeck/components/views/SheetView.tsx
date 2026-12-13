@@ -63,9 +63,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
     isMobile ? 'p-2 text-base' : 'px-2.5 py-2 text-[12.5px]',
   );
 
-  // Audit H-30: phones cannot carry all eight columns — auto-hide the
-  // schedule-detail trio (the ColumnManager can bring them back) so the
-  // important context fits in ~360px of horizontal space.
+  // Keep all schedule fields accessible via horizontal scrolling on phones.
 
   // Sticky left offsets for the frozen control columns + Task column, so row
   // identity survives horizontal scrolling. Cumulative widths of the fixed
@@ -209,14 +207,14 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
           const dueStatus = getDueDateStatus(t.dueDate, t.status);
           return (
             <div className="flex items-center gap-1.5">
-              <input type="date" className={inputCellClasses} value={toDateInputValue(t.dueDate)} onChange={e => onUpdate(t.id, { dueDate: e.target.value || undefined })} />
+              <input type="date" min={toDateInputValue(t.start) || undefined} className={inputCellClasses} value={toDateInputValue(t.dueDate)} onChange={e => { if (e.target.validity.valid) onUpdate(t.id, { dueDate: e.target.value }); }} />
               {t.dueDate && dueStatus !== 'none' && dueStatus !== 'normal' && (
                 <span className={cn('shrink-0 whitespace-nowrap rounded-full px-1.5 py-px text-[10px] font-bold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
               )}
             </div>
           );
         }
-        return <input type="date" className={inputCellClasses} value={toDateInputValue(t.start)} onChange={e => onUpdate(t.id, { start: e.target.value })} />;
+        return <input type="date" max={toDateInputValue(t.dueDate) || undefined} className={inputCellClasses} value={toDateInputValue(t.start)} onChange={e => { if (e.target.validity.valid) onUpdate(t.id, { start: e.target.value }); }} />;
       case 'duration':
         return grid.durationUnit === 'hours' ? <input type="number" min={1} className={inputCellClasses} value={t.duration * 8} onChange={e => onUpdate(t.id, { duration: Math.max(1, Math.round((Number(e.target.value) || 8) / 8)) })} /> : <input type="number" min={1} className={inputCellClasses} value={t.duration} onChange={e => onUpdate(t.id, { duration: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />;
       case 'progress':
