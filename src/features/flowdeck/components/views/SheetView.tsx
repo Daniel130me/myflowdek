@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Search, Diamond, GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { STATUS_META, PRIORITY_META, SHEET_COLUMNS, getDueDateStatus, dueDateOffsetLabel, type Task, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
 import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
@@ -59,22 +59,22 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   // Audit H-30: 12.5px inputs trigger iOS focus zoom; >= 14px keeps the
   // software keyboard from blowing the layout up.
   const inputCellClasses = cn(
-    'w-full min-h-[36px] border-0 bg-transparent outline-none box-border [font-family:inherit]',
-    isMobile ? 'p-2 text-sm' : 'px-2.5 py-2 text-[12.5px]',
+    'w-full min-h-[36px] border-0 bg-transparent text-foreground outline-none box-border [font-family:inherit]',
+    isMobile ? 'p-2 text-base' : 'px-2.5 py-2 text-[12.5px]',
   );
 
   // Audit H-30: phones cannot carry all eight columns — auto-hide the
   // schedule-detail trio (the ColumnManager can bring them back) so the
   // important context fits in ~360px of horizontal space.
-  const MOBILE_AUTO_HIDE_COLS = new Set(['start', 'duration', 'progress']);
+
   // Sticky left offsets for the frozen control columns + Task column, so row
   // identity survives horizontal scrolling. Cumulative widths of the fixed
   // columns: sel(34) + done(34) + grip(32) + num(36) = 136.
   const STICKY_LEFT_CLASS = { done: 'left-[34px]', grip: 'left-[68px]', num: 'left-[100px]', name: 'left-[136px]' } as const;
   const stickyCellClasses = (selected: boolean): string => (selected ? 'bg-accent' : 'bg-card');
 
-  const visibleCols = allColumns.filter(c => !hidden.has(c.key) && !(isMobile && MOBILE_AUTO_HIDE_COLS.has(c.key)));
-  const filtered = query.trim() ? tasks.filter(t => t.name.toLowerCase().includes(query.toLowerCase()) || (members.find(m => m.id === t.assignee)?.name || '').toLowerCase().includes(query.toLowerCase())) : tasks;
+  const visibleCols = allColumns.filter(c => !hidden.has(c.key));
+  const filtered = query.trim() ? tasks.filter(t => t.name.toLowerCase().includes(query.trim().toLowerCase()) || (members.find(m => m.id === t.assignee)?.name || '').toLowerCase().includes(query.toLowerCase())) : tasks;
   const isSearching = query.trim().length > 0;
 
   const dragState = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
@@ -118,7 +118,11 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
     setWidths(prev => ({ ...prev, [key]: Math.max(70, (prev[key] || 140) + delta) }));
   }, []);
   function toggleSelect(id: string) { grid.setSelectedIds(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; }); }
-  function toggleAll() { grid.setSelectedIds(prev => prev.size === filtered.length ? new Set() : new Set(filtered.map(t => t.id))); }
+  const allVisibleSelected = filtered.length > 0 && filtered.every(t => grid.selectedIds.has(t.id));
+  const visibleIds = new Set(filtered.map(t => t.id));
+  const visibleKey = JSON.stringify([...visibleIds]);
+  useEffect(() => { const ids = new Set<string>(JSON.parse(visibleKey)); grid.setSelectedIds(prev => [...prev].every(id => ids.has(id)) ? prev : new Set([...prev].filter(id => ids.has(id)))); }, [visibleKey, grid.setSelectedIds]);
+  function toggleAll() { grid.setSelectedIds(allVisibleSelected ? new Set() : new Set(filtered.map(t => t.id))); }
 
   // ── Drag-to-reorder handlers ──
   const handleDragStart = useCallback((e: React.DragEvent, idx: number) => {
@@ -141,12 +145,13 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
       setDragOverIdx(null);
       return;
     }
-    const taskId = filtered[dragIdx].id;
+    const taskId = filtered[dragIdx]?.id;
+    if (!taskId || !filtered[targetIdx]) { setDragIdx(null); setDragOverIdx(null); return; }
     // Anchor on the neighbour occupying the drop position (audit H-07):
     // `filtered` may be a search-filtered subset, so its index is meaningless
     // to the store's global order — the target task's id travels instead.
     const target = filtered[targetIdx];
-    onReorder(taskId, target ? { beforeTaskId: target.id } : null);
+    onReorder(taskId, dragIdx < targetIdx ? { afterTaskId: target.id } : { beforeTaskId: target.id });
     setDragIdx(null);
     setDragOverIdx(null);
   }, [dragIdx, filtered, onReorder]);
@@ -193,12 +198,12 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
         return <div className="flex items-center gap-1.5" style={{ paddingLeft: (t.level || 0) * 16 /* dynamic: indent depth */ }}>
           {t.color && <span className="h-1.5 w-1.5 shrink-0 rounded-[2px] bg-(--data-color)" style={dataColorStyle(t.color)} />}
           {t.milestone && <Diamond size={11} className="shrink-0 fill-primary text-primary" />}
-          <input className={cn(inputCellClasses, t.bold ? 'font-extrabold' : 'font-normal')} value={t.name} onChange={e => onUpdate(t.id, { name: e.target.value })} />
+          <input className={cn(inputCellClasses, t.bold ? 'font-extrabold' : 'font-normal')} key={t.id + t.name} defaultValue={t.name} maxLength={200} onBlur={e => { const value=e.target.value.trim(); if(value && value!==t.name) onUpdate(t.id,{name:value}); else e.target.value=t.name; }} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}} />
         </div>;
       case 'description':
-        return <input className={cn(inputCellClasses, t.description ? 'text-foreground' : 'text-ink-faint')} value={t.description || ''} placeholder="Add description…" onChange={e => onUpdate(t.id, { description: e.target.value || undefined })} />;
+        return <input className={cn(inputCellClasses, t.description ? 'text-foreground' : 'text-ink-faint')} value={t.description || ''} placeholder="Add description…" onChange={e => onUpdate(t.id, { description: e.target.value })} />;
       case 'select-assignee':
-        return <select className={inputCellClasses} value={t.assignee} onChange={e => onUpdate(t.id, { assignee: e.target.value })}>{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>;
+        return <select className={inputCellClasses} value={t.assignee} onChange={e => onUpdate(t.id, { assignee: e.target.value })}><option value="">Unassigned</option>{t.assignee && !members.some(m=>m.id===t.assignee) && <option value={t.assignee}>Former or unknown member</option>}{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>;
       case 'date':
         if (col.key === 'dueDate') {
           const dueStatus = getDueDateStatus(t.dueDate, t.status);
@@ -213,13 +218,13 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
         }
         return <input type="date" className={inputCellClasses} value={toDateInputValue(t.start)} onChange={e => onUpdate(t.id, { start: e.target.value })} />;
       case 'duration':
-        return grid.durationUnit === 'hours' ? <input type="number" min={1} className={inputCellClasses} value={t.duration * 8} onChange={e => onUpdate(t.id, { duration: Math.max(1, Math.round((Number(e.target.value) || 8) / 8)) })} /> : <input type="number" min={1} className={inputCellClasses} value={t.duration} onChange={e => onUpdate(t.id, { duration: Number(e.target.value) || 1 })} />;
+        return grid.durationUnit === 'hours' ? <input type="number" min={1} className={inputCellClasses} value={t.duration * 8} onChange={e => onUpdate(t.id, { duration: Math.max(1, Math.round((Number(e.target.value) || 8) / 8)) })} /> : <input type="number" min={1} className={inputCellClasses} value={t.duration} onChange={e => onUpdate(t.id, { duration: Math.max(1, Math.round(Number(e.target.value) || 1)) })} />;
       case 'progress':
         return <input type="number" min={0} max={100} step={5} className={inputCellClasses} value={t.progress} onChange={e => { const val = Math.max(0, Math.min(100, Number(e.target.value) || 0)); onUpdate(t.id, { progress: val, status: val === 100 ? 'done' : t.status === 'done' ? 'in_progress' : t.status }); }} />;
       case 'select-priority':
         return <select className={inputCellClasses} value={t.priority} onChange={e => onUpdate(t.id, { priority: e.target.value as TaskPriority })}>{Object.entries(PRIORITY_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>;
       case 'select-status':
-        return <select className={cn(inputCellClasses, 'font-semibold', STATUS_CELL_FG[t.status] ?? 'text-foreground')} value={t.status} onChange={e => onUpdate(t.id, { status: e.target.value as TaskStatus, progress: e.target.value === 'done' ? 100 : t.progress })}>{['backlog', 'in_progress', 'review', 'done'].map(s => <option key={s} value={s}>{STATUS_META[s]?.label || s}</option>)}</select>;
+        return <select className={cn(inputCellClasses, 'font-semibold', STATUS_CELL_FG[t.status] ?? 'text-foreground')} value={t.status} onChange={e => onUpdate(t.id, { status: e.target.value as TaskStatus, progress: e.target.value === 'done' ? 100 : t.status === 'done' ? 0 : t.progress })}>{['backlog', 'in_progress', 'review', 'done'].map(s => <option key={s} value={s}>{STATUS_META[s]?.label || s}</option>)}</select>;
       default: return null;
     }
   }
@@ -230,31 +235,31 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   return (
     <div>
       <style>{`
-        .fd-grip-handle { opacity: 0.25; transition: opacity 0.2s; cursor: grab; }
+        .fd-grip-handle { opacity: 1; transition: opacity 0.2s; cursor: grab; }
         .fd-row:hover .fd-grip-handle { opacity: 1; }
         .fd-row:hover .fd-grip-handle:active { cursor: grabbing; }
         /* Move buttons: visible-but-subtle so touch can tap them without a
            hover state; full strength on hover/keyboard focus. */
-        .fd-move-btns button { opacity: 0.4; transition: opacity 0.2s; }
+        .fd-move-btns button { opacity: 1; transition: opacity 0.2s; }
         .fd-row:hover .fd-move-btns button { opacity: 1; }
         .fd-move-btns button:focus-visible { opacity: 1; }
-        .fd-move-btns button:disabled { opacity: 0.1 !important; cursor: default; }
+        .fd-move-btns button:disabled { opacity: 0.65 !important; cursor: default; }
       `}</style>
       <GridToolbar projectId={projectId} tasks={tasks} grid={grid} members={members} />
       <SectionHeader title="Sheet" subtitle="Every cell is editable — drag column edges to resize, just like a spreadsheet" />
       <div className="mb-2 flex justify-end">
         <div className={cn('flex items-center gap-2 rounded-btn border border-border bg-background px-2.5 py-1.5', isMobile ? 'w-full' : 'w-[220px]')}>
           <Search size={13} className="text-muted-foreground" />
-          <input placeholder="Find in sheet…" value={query} onChange={e => setQuery(e.target.value)} className={cn('min-h-[36px] w-full border-0 bg-transparent outline-none', isMobile ? 'text-sm' : 'text-[12.5px]')} />
+          <input aria-label="Find in sheet" placeholder="Find in sheet…" value={query} onChange={e => setQuery(e.target.value)} className={cn('min-h-[36px] w-full border-0 bg-transparent outline-none', isMobile ? 'text-sm' : 'text-[12.5px]')} />
         </div>
       </div>
-      <div className="overflow-auto rounded-xl border border-border bg-card">
+      <div className="max-h-[70dvh] overflow-auto rounded-xl border border-border bg-card">
         {/* border-collapse: separate — collapsed borders belong to the table
             and stop following sticky cells once they start scrolling. */}
         <table className="w-max min-w-full border-separate border-spacing-0">
           <thead>
             <tr className="bg-gray-wash">{[
-              <th key="sel-all" className={cn(CELL_CLASSES, 'w-[34px] sticky left-0 top-0 z-[3] bg-gray-wash text-center')}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} checked={grid.selectedIds.size > 0 && grid.selectedIds.size === filtered.length} onChange={toggleAll} /></th>,
+              <th key="sel-all" className={cn(CELL_CLASSES, 'w-[34px] sticky left-0 top-0 z-[3] bg-gray-wash text-center')}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} aria-label="Select all visible tasks" checked={allVisibleSelected} onChange={toggleAll} /></th>,
               <th key="done-hdr" className={cn(CELL_CLASSES, 'w-[34px] sticky left-[34px] top-0 z-[3] bg-gray-wash text-center')}><span className="text-[11px] font-bold text-muted-foreground">DONE</span></th>,
               <th key="grip-hdr" className={cn(CELL_CLASSES, 'w-8 sticky left-[68px] top-0 z-[3] bg-gray-wash')} />,
               <th key="num-hdr" className={cn(CELL_CLASSES, 'w-9 sticky left-[100px] top-0 z-[3] bg-gray-wash text-center text-[11px] font-bold text-muted-foreground')}>#</th>,
@@ -285,7 +290,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
                 rowCells.push(<td key="drop-ind" colSpan={totalCols} className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-0.5 border-0 bg-primary p-0" />);
               }
               rowCells.push(
-                <td key="sel" className={cn(CELL_CLASSES, 'sticky left-0 z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} checked={grid.selectedIds.has(t.id)} onChange={() => toggleSelect(t.id)} /></td>,
+                <td key="sel" className={cn(CELL_CLASSES, 'sticky left-0 z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} aria-label={`Select ${t.name}`} checked={grid.selectedIds.has(t.id)} onChange={() => toggleSelect(t.id)} /></td>,
                 <td key="done" className={cn(CELL_CLASSES, 'w-[34px] sticky left-[34px] z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={isMobile ? 20 : 16} /></td>,
                 <td key="grip" className={cn(CELL_CLASSES, 'w-8 sticky left-[68px] z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}>
                   <span className="inline-flex flex-col items-center">
@@ -334,7 +339,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
                 ...visibleCols.map(c => (
                   <td key={c.key} className={cn(CELL_CLASSES, 'bg-card', c.key === 'name' && 'sticky left-[136px] z-[1]')} style={{ width: widthOf(c.key) }} // dynamic width from resize state
                   >
-                    {c.type === 'text' ? (
+                    {c.key === 'name' ? (
                       <input
                         ref={quickAddRef}
                         className={inputCellClasses}
