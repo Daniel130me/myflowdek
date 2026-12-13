@@ -106,7 +106,7 @@ export function TaskContextMenu({
               return (
                 <ContextMenuItem
                   key={s}
-                  onSelect={() => onUpdateTask(task.id, { status: s as TaskStatus, progress: s === 'done' ? 100 : s === 'backlog' ? 0 : task.progress })}
+                  onSelect={() => onUpdateTask(task.id, { status: s as TaskStatus, progress: s === 'done' ? 100 : s === 'backlog' || task.status === 'done' ? 0 : task.progress })}
                   disabled={task.status === s}
                 >
                   <span className={cn('mr-1 size-2 rounded-sm', STATUS_DOT_CLASSES[s as TaskStatus])} />

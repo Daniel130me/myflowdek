@@ -8,12 +8,14 @@ import {
   MouseSensor,
   TouchSensor,
   pointerWithin,
+  rectIntersection,
   useSensor,
   useSensors,
   useDraggable,
   useDroppable,
   type DragOverEvent,
   type DragEndEvent,
+  type CollisionDetection,
   type KeyboardCoordinateGetter,
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
@@ -60,6 +62,13 @@ function computeNextBoardDate(dateStr: string, recurrence: string): string {
  *   - also a drop target so cards above/below resolve precise insert indexes
  * The Radix context menu wrapping it remains as a no-drag fallback.
  */
+const boardCollision: CollisionDetection = args => args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
+
+function DroppableColumn({ columnKey, status, col, className, children }: { columnKey: string; status: string; col: Task[]; className: string; children: React.ReactNode }) {
+  const { setNodeRef } = useDroppable({ id: `col:${columnKey}:${status}`, data: { status, colLength: col.length, lastTaskId: col[col.length - 1]?.id } });
+  return <div ref={setNodeRef} className={className}>{children}</div>;
+}
+
 function DraggableCard({
   taskId,
   taskName,
@@ -94,6 +103,7 @@ function DraggableCard({
   // run, so compose it with ours instead of letting one clobber the other.
   const handleCardKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      if (e.target !== e.currentTarget) return;
       listeners?.onKeyDown?.(e);
       if (isDragged) return;
       if (e.key === 'Enter') {
@@ -237,7 +247,7 @@ export function BoardView({
   const filesByTask = useMemo(() => {
     const map: Record<string, FileItem[]> = {};
     for (const f of files) {
-      if (f.linkedTaskId) (map[f.linkedTaskId] ??= []).push(f);
+      for (const id of new Set([...(f.linkedTaskIds ?? []), ...(f.linkedTaskId ? [f.linkedTaskId] : [])])) (map[id] ??= []).push(f);
     }
     return map;
   }, [files]);
@@ -252,24 +262,30 @@ export function BoardView({
   /* ---------- swimlane groups ---------- */
   const swimlaneGroups = useMemo(() => {
     if (swimlaneBy === 'none') return null;
-    const groups = new Map<string, Task[]>();
+    const groups = new Map<string, { label: string; tasks: Task[] }>();
     filteredTasks.forEach(t => {
-      let key = 'Unassigned';
+      let key = 'unassigned';
+      let label = 'Unassigned';
       if (swimlaneBy === 'assignee') {
         const m = lookupMember(t.assignee);
-        key = m ? m.name : 'Unassigned';
+        key = 'assignee:' + t.assignee;
+        label = t.assignee ? m?.name ?? 'Unknown member' : 'Unassigned';
       } else if (swimlaneBy === 'priority') {
-        key = PRIORITY_META[t.priority]?.label || t.priority;
+        key = 'priority:' + t.priority;
+        label = PRIORITY_META[t.priority]?.label || t.priority;
       } else if (swimlaneBy === 'tag' && t.tags?.length) {
-        key = t.tags.join(', ');
+        const ids = [...new Set(t.tags)].sort();
+        key = JSON.stringify(ids);
+        label = ids.map(id => tagMap[id]?.name || 'Unknown tag').join(', ');
       } else {
-        return;
+        key = 'no-tags';
+        label = 'No tags';
       }
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(t);
+      if (!groups.has(key)) groups.set(key, { label, tasks: [] });
+      groups.get(key)!.tasks.push(t);
     });
     return groups;
-  }, [swimlaneBy, filteredTasks, lookupMember]);
+  }, [swimlaneBy, filteredTasks, lookupMember, tagMap]);
 
   const toggleSwimlaneCollapse = useCallback((key: string) => {
     setCollapsedSwimlanes(prev => {
@@ -299,7 +315,7 @@ export function BoardView({
       if (dragSourceCol && overStatus === dragSourceCol && typeof over.data.current.idx === 'number') {
         const activeRect = e.active.rect.current.translated;
         // dnd-kit doesn't give the over rect on the event; measure from DOM.
-        const overNode = document.querySelector(`[data-dnd-card="${String(over.id)}"]`);
+        const overNode = document.querySelector(`[data-dnd-card="${globalThis.CSS.escape(String(over.id).replace(/^card:/, ''))}"]`);
         if (activeRect && overNode) {
           const overRect = overNode.getBoundingClientRect();
           const overMid = overRect.top + overRect.height / 2;
@@ -320,7 +336,10 @@ export function BoardView({
       const over = e.over;
       if (dragId && over?.data.current) {
         const targetStatus = (over.data.current.status as string | undefined) ?? null;
-        if (targetStatus) {
+        const targetTaskId = String(over.id).startsWith('card:') ? String(over.id).slice(5) : over.data.current.lastTaskId;
+        const sourceGroup = swimlaneGroups && [...swimlaneGroups.entries()].find(([, group]) => group.tasks.some(t=>t.id===dragId))?.[0];
+        const targetGroup = swimlaneGroups && [...swimlaneGroups.entries()].find(([key, group]) => String(over.id) === `col:${key}:${targetStatus}` || group.tasks.some(t=>t.id===targetTaskId))?.[0];
+        if (targetStatus && (!swimlaneGroups || sourceGroup === targetGroup)) {
           if (dragSourceCol === targetStatus) {
             // Anchor-based reorder (audit H-07): the view's column index is
             // meaningless against the store's global, unfiltered array, so
@@ -333,7 +352,7 @@ export function BoardView({
             if (String(over.id).startsWith('card:')) {
               const overTaskId = String(over.id).replace(/^card:/, '');
               const activeRect = e.active.rect.current.translated;
-              const overNode = document.querySelector(`[data-dnd-card="${String(over.id)}"]`);
+              const overNode = document.querySelector(`[data-dnd-card="${globalThis.CSS.escape(String(over.id).replace(/^card:/, ''))}"]`);
               if (activeRect && overNode) {
                 const overRect = overNode.getBoundingClientRect();
                 const belowMid = (activeRect.top + activeRect.height / 2) > (overRect.top + overRect.height / 2);
@@ -346,7 +365,7 @@ export function BoardView({
               const lastTaskId = over.data.current.lastTaskId as string | undefined;
               anchor = lastTaskId ? { afterTaskId: lastTaskId } : null;
             }
-            onReorder(dragId, anchor);
+            if (anchor?.beforeTaskId !== dragId && anchor?.afterTaskId !== dragId) onReorder(dragId, anchor);
           } else {
             onMove(dragId, targetStatus);
           }
@@ -357,7 +376,7 @@ export function BoardView({
       setOverCol(null);
       setDragOverIdx(-1);
     },
-    [dragId, dragSourceCol, onReorder, onMove],
+    [dragId, dragSourceCol, onReorder, onMove, swimlaneGroups],
   );
 
   // Reset drag state on cancel (Escape during keyboard drag).
@@ -420,25 +439,23 @@ export function BoardView({
   /* ================================================================== */
   /*  ColumnCard — extracted so it can be reused per swimlane row        */
   /* ================================================================== */
-  function ColumnCard({ tasksToRender, status, columnKey }: { tasksToRender: Task[]; status: string; columnKey: string }) {
+  function renderColumn(tasksToRender: Task[], status: string, columnKey: string) {
     const col = tasksToRender.filter(t => t.status === status);
     const meta = STATUS_META[status];
     const isColumnHighlighted = overCol === status;
     const showLine = isReordering && isColumnHighlighted;
-    const isOverWip = !!(wipLimits[status] && col.length >= wipLimits[status]);
+    const statusCount = (allTasks.length ? allTasks : tasks).filter(t => t.status === status).length;
+    const isOverWip = !!(wipLimits[status] && statusCount > wipLimits[status]);
     // Drop target for a column's empty area (below the last card). Ids are
     // unique per swimlane group because a status can render once per group.
     // `lastTaskId` anchors the drop to the column's visible bottom card so
     // the store can insert in the right place of the GLOBAL order (H-07).
-    const { setNodeRef: setColDropRef } = useDroppable({
-      id: `col:${columnKey}:${status}`,
-      data: { status, colLength: col.length, lastTaskId: col.length ? col[col.length - 1].id : null },
-    });
+
 
     return (
-      <div
+      <DroppableColumn
         key={columnKey + '-' + status}
-        ref={setColDropRef}
+        columnKey={columnKey} status={status} col={col}
         className={cn(
           'min-h-[200px] rounded-xl p-2.5',
           isColumnHighlighted && !isReordering
@@ -458,13 +475,13 @@ export function BoardView({
             title="Click to set WIP limit"
             className={cn(
               'cursor-pointer px-1.5 py-px text-xs transition duration-150',
-              (wipLimits[status] && col.length >= wipLimits[status]) ? 'rounded-md bg-red-soft font-bold text-red' : 'bg-transparent font-normal text-muted-foreground',
+              (isOverWip) ? 'rounded-md bg-red-soft font-bold text-red' : 'bg-transparent font-normal text-muted-foreground',
             )}
-          >{wipLimits[status] ? `${col.length}/${wipLimits[status]}` : col.length}</span>
+          >{wipLimits[status] ? `${statusCount}/${wipLimits[status]}` : col.length}</span>
           {editingWip === status && (
             <input
               autoFocus type="number" min={1} defaultValue={wipLimits[status] || ''}
-              onBlur={e => { const val = Number(e.target.value); if (val > 0) { setProjectWip(prev => ({ ...prev, [status]: val })); } else { setProjectWip(prev => { const n = { ...prev }; delete n[status]; return n; }); } setEditingWip(null); }}
+              onBlur={e => { const val = Number(e.target.value); if (Number.isSafeInteger(val) && val > 0) { setProjectWip(prev => ({ ...prev, [status]: val })); } else { setProjectWip(prev => { const n = { ...prev }; delete n[status]; return n; }); } setEditingWip(null); }}
               onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setEditingWip(null); } }}
               className="w-12 rounded-md border-[1.5px] border-primary px-1.5 py-0.5 text-xs outline-none shadow-[0_0_0_3px_rgba(254,128,41,0.12)]"
             />
@@ -512,7 +529,7 @@ export function BoardView({
                     padding={isMobile ? 14 : 12}
                   >
                     <div className="flex items-start gap-2">
-                      <div onClick={e => { e.stopPropagation(); onToggleComplete(t.id); }} className="mt-px">
+                      <div onClick={e => e.stopPropagation()} className="mt-px">
                         <TaskCheckbox done={isDone} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={18} />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -531,7 +548,7 @@ export function BoardView({
                         )}
                         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                           {t.recurrence && (
-                            <span title={t.dueDate ? `Next: ${computeNextBoardDate(t.dueDate, t.recurrence)}` : 'Recurring task'} className="inline-flex items-center gap-[3px] rounded-full bg-teal-soft px-[7px] py-0.5 text-[10px] font-bold text-teal"><Repeat size={9} />{t.recurrence}</span>
+                            <span title={t.dueDate ? `Next: ${computeNextBoardDate(t.dueDate, t.recurrence)}` : 'Recurring task'} className="inline-flex items-center gap-[3px] rounded-full bg-teal-soft px-[7px] py-0.5 text-[10px] font-bold text-teal-deep"><Repeat size={9} />{t.recurrence}</span>
                           )}
                           {t.dueDate && dueStatus !== 'none' && (
                             <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
@@ -568,8 +585,8 @@ export function BoardView({
           {showLine && dragOverIdx === col.length && col.length > 0 && <div className={INSERT_LINE_CLASSES} />}
         </div>
 
-        {/* Quick Add */}
-        <div className="mt-2">
+        {/* Quick Add is ungrouped so the new task cannot silently land in a different lane. */}
+        {swimlaneBy === 'none' && <div className="mt-2">
           {quickAddOpen[status] ? (
             <input
               ref={el => { quickAddRefs.current[status] = el; }}
@@ -579,18 +596,17 @@ export function BoardView({
               className="w-full rounded-lg border-0 bg-transparent px-2 py-1.5 text-[13px] text-foreground shadow-none outline-none"
             />
           ) : (
-            <div
+            <button type="button"
               onClick={() => openQuickAdd(status)}
               className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] text-muted-foreground"
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0,0,0,0.04)'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+
             >
               <Plus size={14} />
               <span>Add task</span>
-            </div>
+            </button>
           )}
-        </div>
-      </div>
+        </div>}
+      </DroppableColumn>
     );
   }
 
@@ -605,7 +621,7 @@ export function BoardView({
     <div>
       <SectionHeader
         title="Board"
-        subtitle="Drag cards between columns to update status"
+        subtitle="Drag cards within a group to change status; switch to No grouping to quick-add"
         right={
           <div className="flex items-center gap-2">
             <select
@@ -631,7 +647,7 @@ export function BoardView({
       {/* Swimlane mode */}
       <DndContext
         sensors={sensors}
-        collisionDetection={pointerWithin}
+        collisionDetection={boardCollision}
         onDragStart={e => {
           const activeData = e.active.data.current as { status?: string } | undefined;
           setDragId(String(e.active.id));
@@ -643,7 +659,8 @@ export function BoardView({
       >
       {swimlaneGroups ? (
         <div className="flex flex-col gap-4">
-          {Array.from(swimlaneGroups.entries()).map(([groupKey, groupTasks]) => {
+          {Array.from(swimlaneGroups.entries()).map(([groupKey, group]) => {
+            const groupTasks = group.tasks;
             const collapsed = collapsedSwimlanes.has(groupKey);
             return (
               <div key={groupKey}>
@@ -652,14 +669,14 @@ export function BoardView({
                   className="flex cursor-pointer items-center gap-2 border-b border-border px-1 py-2"
                 >
                   <Layers size={14} className="text-muted-foreground" />
-                  <span className="text-[13px] font-bold text-foreground">{groupKey}</span>
+                  <span className="text-[13px] font-bold text-foreground">{group.label}</span>
                   <span className="text-[11.5px] text-muted-foreground">({groupTasks.length})</span>
                   <span className="text-[10px] text-muted-foreground">{collapsed ? '\u25B6' : '\u25BC'}</span>
                 </div>
                 {!collapsed && (
                   <div className={cn(columnGridClasses, 'mt-2.5')}>
                     {STATUS_ORDER.map(status => (
-                      <ColumnCard key={groupKey + '-' + status} tasksToRender={groupTasks} status={status} columnKey={groupKey} />
+                      renderColumn(groupTasks, status, groupKey)
                     ))}
                   </div>
                 )}
@@ -670,7 +687,7 @@ export function BoardView({
       ) : (
         <div className={columnGridClasses}>
           {STATUS_ORDER.map(status => (
-            <ColumnCard key={status} tasksToRender={filteredTasks} status={status} columnKey={status} />
+            renderColumn(filteredTasks, status, status)
           ))}
         </div>
       )}

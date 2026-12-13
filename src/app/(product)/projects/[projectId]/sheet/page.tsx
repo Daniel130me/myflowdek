@@ -4,7 +4,10 @@ import React from 'react';
 import { useParams, notFound } from 'next/navigation';
 import { SheetView } from '@/features/flowdeck/components/views';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { TaskLoadError } from '@/components/ui/task-load-error';
 import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
+import { useMemberDirectory } from '@/features/flowdeck/components/ui';
+import { toDateInputValue } from '@/shared/utils/date-only';
 import { getSingleParam } from '@/shared/utils/routeParams';
 
 export default function ProjectSheetPage() {
@@ -13,17 +16,29 @@ export default function ProjectSheetPage() {
   const state = useFlowDeck();
 
   // Fetch real tasks from the API and sync into the store.
-  useProjectTasks(projectId);
+  const { loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
 
+  const { lookup: lookupMember } = useMemberDirectory();
   if (!projectId) {
     notFound();
   }
 
   const tasks = state.tasksByProject[projectId] ?? [];
-  const filteredTasks = tasks.filter(t => 
-    t.name.toLowerCase().includes(state.searchQuery.toLowerCase()) ||
-    t.description?.toLowerCase().includes(state.searchQuery.toLowerCase())
-  );
+  const f = state.searchFilters;
+  const q = state.searchQuery.trim().toLowerCase();
+  const filteredTasks = tasks.filter(t => {
+    const due = toDateInputValue(t.dueDate);
+    return (!q || [t.name, t.description || '', lookupMember(t.assignee)?.name || ''].some(v=>v.toLowerCase().includes(q)))
+      && (!f.assignees.length || f.assignees.includes(t.assignee))
+      && (!f.statuses.length || f.statuses.includes(t.status))
+      && (!f.priorities.length || f.priorities.includes(t.priority))
+      && (!f.tags.length || (t.tags || []).some(id=>f.tags.includes(id)))
+      && (!f.dueBefore || Boolean(due && due <= f.dueBefore))
+      && (!f.dueAfter || Boolean(due && due >= f.dueAfter));
+  });
+
+  if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
+  if (tasksLoading) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading tasks…</p>;
 
   return (
     <SheetView

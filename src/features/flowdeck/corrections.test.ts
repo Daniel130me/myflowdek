@@ -250,3 +250,24 @@ test('Timeline toolbar labels remain readable when disabled and tasks are select
   assert.ok(!timeline.includes("t.progress > 45 ? 'text-white'"));
   assert.ok(timeline.includes('stroke="var(--muted-foreground)"'));
 });
+
+test('board swimlanes retain untagged tasks and support keyboard collision detection', () => {
+  const board = readFileSync(join(process.cwd(),'src/features/flowdeck/components/views/BoardView.tsx'),'utf8');
+  assert.ok(board.includes("label = 'No tags'"));
+  assert.ok(board.includes('rectIntersection(args)'));
+  assert.ok(board.includes('function DroppableColumn'));
+  assert.ok(!board.includes('function ColumnCard('));
+});
+test('sheet clears nullable fields and selects by visible row identity', () => {
+  const sheet = readFileSync(join(process.cwd(),'src/features/flowdeck/components/views/SheetView.tsx'),'utf8');
+  assert.ok(sheet.includes('dueDate: e.target.value'));
+  assert.ok(!sheet.includes('dueDate: e.target.value || undefined'));
+  assert.ok(sheet.includes('filtered.every(t => grid.selectedIds.has(t.id))'));
+  assert.ok(sheet.includes('<option value="">Unassigned</option>'));
+});
+test('task list manual reorder uses global row identity and theme-aware hover', () => {
+  const list = readFileSync(join(process.cwd(),'src/features/flowdeck/components/views/TaskListView.tsx'),'utf8');
+  assert.ok(list.includes("useState('manual')"));
+  assert.ok(list.includes('sorted.findIndex(row => row.id === t.id)'));
+  assert.ok(list.includes('background: var(--muted)'));
+});

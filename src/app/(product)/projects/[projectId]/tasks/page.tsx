@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { TaskListView } from '@/features/flowdeck/components/views';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { TaskLoadError } from '@/components/ui/task-load-error';
 import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
 import { useProjectTags } from '@/features/flowdeck/hooks/useProjectTags';
 import { routes } from '@/shared/navigation/routes';
@@ -18,7 +19,7 @@ export default function ProjectTasksPage() {
   const state = useFlowDeck();
 
   // Fetch real tasks and tags from the API and sync into the store.
-  useProjectTasks(projectId);
+  const { loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
   useProjectTags(projectId);
 
   const projectTasks = useMemo(() => state.tasksByProject[projectId] ?? [], [state.tasksByProject, projectId]);
@@ -30,7 +31,7 @@ export default function ProjectTasksPage() {
 
     /* Text search */
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
       result = result.filter(t =>
         t.name.toLowerCase().includes(q) ||
         (t.description || '').toLowerCase().includes(q) ||
@@ -59,6 +60,9 @@ export default function ProjectTasksPage() {
   const tags = useMemo(() => state.tagsByProject[projectId] ?? [], [state.tagsByProject, projectId]);
   const sections = useMemo(() => state.sectionsByProject[projectId] ?? [], [state.sectionsByProject, projectId]);
 
+  if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
+  if (tasksLoading) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading tasks…</p>;
+
   return (
     <TaskListView
       tasks={filteredTasks}
@@ -85,6 +89,8 @@ export default function ProjectTasksPage() {
       onMoveToProject={(taskId, targetProjectId) => state.moveTaskToProject(projectId, taskId, targetProjectId)}
       onPromoteSubtask={(id) => state.promoteSubtask(projectId, id)}
       onDemoteToSubtask={(id, parentId) => state.demoteToSubtask(projectId, id, parentId)}
+      onSetRecurrence={(id, recurrence) => state.updateTask(projectId, id, { recurrence: recurrence || null })}
+      onSetTaskSection={(id, sectionId) => state.updateTask(projectId, id, { sectionId })}
       onAddSection={(name) => state.addSection(projectId, name)}
       onDeleteSection={(id) => state.deleteSection(projectId, id)}
       // Audit Table 5.1: the collapse chevron and rename affordances were
