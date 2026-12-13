@@ -180,6 +180,11 @@ describe('onboarding idempotency', () => {
     assert.ok(result.workspace.id);
     assert.ok(result.project?.id);
 
+    const samples = await prisma.project.findMany({ where: { workspaceId: result.workspace.id, name: 'Sample project — Website launch' }, include: { tasks: true } });
+    assert.equal(samples.length, 1);
+    assert.equal(samples[0].tasks.length, 5);
+    assert.ok(samples[0].tasks.every(task => task.assigneeId === user.id));
+    assert.notEqual(samples[0].id, result.project?.id);
     // Verify OWNER membership.
     const membership = await prisma.workspaceMember.findUnique({
       where: { workspaceId_userId: { workspaceId: result.workspace.id, userId: user.id } },
