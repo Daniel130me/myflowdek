@@ -554,7 +554,7 @@ export function TimesheetView({
                         step={0.5}
                         value={hours || ''}
                         placeholder="\u2014"
-                        readOnly={selectedUserId !== currentUserId} onChange={e => handleHourChange(task.id, dk, e.target.value)}
+                        readOnly={selectedUserId !== currentUserId || Boolean(entryMap.get(task.id + '::' + dk)?.submitted)} onChange={e => handleHourChange(task.id, dk, e.target.value)}
                         onFocus={e => e.target.select()}
                         className="h-7 w-12 rounded-md border border-border bg-card p-0 text-center text-xs font-semibold text-foreground outline-none"
                       />
