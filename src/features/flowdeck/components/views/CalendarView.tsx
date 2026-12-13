@@ -11,7 +11,7 @@ import type { Task } from '@/features/flowdeck/model';
 import { cn } from '@/lib/utils';
 import { addDateOnlyDays, localDateString, parseDateTimeForCalendar, toDateInputValue } from '@/shared/utils/date-only';
 
-const ICON_BTN_CLASSES = 'flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-btn border border-border bg-muted';
+const ICON_BTN_CLASSES = 'flex h-10 w-10 text-foreground shrink-0 cursor-pointer items-center justify-center rounded-btn border border-border bg-muted';
 
 /** Static part of the week/day time-grid task pill; the vertical offset is dynamic. */
 const TASK_PILL_CLASSES = 'absolute inset-x-0.5 z-[2] cursor-pointer touch-none truncate rounded px-[5px] py-0.5 text-[10px] font-semibold';
@@ -56,6 +56,7 @@ function getWeekStart(cursor: Date): Date {
 
 export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDate }: { tasks: Task[]; onOpenTask: (id: string) => void; onQuickAdd?: (name: string, start: string) => void; onUpdateTaskDueDate?: (taskId: string, newDate: string) => void }) {
   const { isMobile } = useViewport();
+  const [mobileAgenda, setMobileAgenda] = useState(true);
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'day'>('month');
   const [cursor, setCursor] = useState(new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
   const [addingOnDate, setAddingOnDate] = useState<string | null>(null);
@@ -231,7 +232,7 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
         onClick={() => setViewMode(mode)}
         className={cn(
           'cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-[11.5px]',
-          active ? 'border-primary bg-primary font-bold text-white' : 'border-border bg-card font-medium text-foreground',
+          active ? 'border-primary bg-primary font-bold text-primary-foreground' : 'border-border bg-card font-medium text-foreground',
         )}
       >{label}</button>
     );
@@ -507,21 +508,29 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
   return (
     <div>
       <SectionHeader title="Calendar" subtitle={viewMode === 'month' ? 'Tasks plotted by their scheduled dates' : viewMode === 'week' ? 'Weekly hourly schedule' : 'Daily hourly schedule'} right={
-        <div className={cn('flex items-center', isMobile ? 'gap-1' : 'gap-2')}>
+        <div className={cn('flex min-w-0 max-w-full flex-wrap items-center', isMobile ? 'gap-1.5' : 'gap-2')}>
           {pillBtn('Month', 'month')}
           {pillBtn('Week', 'week')}
           {pillBtn('Day', 'day')}
+          {isMobile && <button type="button" aria-pressed={mobileAgenda} onClick={()=>setMobileAgenda(v=>!v)} className={cn('min-h-10 rounded-lg border px-3 text-xs font-bold',mobileAgenda?'border-primary bg-primary text-primary-foreground':'border-border bg-card text-foreground')}>{mobileAgenda?'Agenda':'Grid'}</button>}
           <div className="mx-0.5 h-5 w-px bg-border" />
           <button onClick={handlePrev} className={ICON_BTN_CLASSES}><ChevronLeft size={16} /></button>
-          <span className={cn('truncate text-center font-bold tracking-[-0.3px] whitespace-nowrap', isMobile ? 'min-w-[80px] text-[11.5px]' : 'min-w-[160px] text-[13.5px]')}>{getNavLabel()}</span>
+          <span className={cn('break-words text-center font-bold tracking-[-0.3px]', isMobile ? 'min-w-[80px] text-[11.5px]' : 'min-w-[160px] text-[13.5px]')}>{getNavLabel()}</span>
           <button onClick={handleNext} className={ICON_BTN_CLASSES}><ChevronRight size={16} /></button>
           <button onClick={handleToday} className={cn(ICON_BTN_CLASSES, 'w-auto px-3 text-xs font-semibold')}>Today</button>
         </div>
       } />
-      {viewMode === 'month' && renderMonthView()}
-      {viewMode === 'week' && renderWeekView()}
-      {viewMode === 'day' && renderDayView()}
-      {viewMode === 'month' && onQuickAdd && <div className="mt-2 text-center text-[11.5px] text-muted-foreground">Double-click a date or click + to create a task</div>}
+      {isMobile && mobileAgenda ? <div className="flex min-w-0 flex-col gap-3">
+        {(() => {
+          const start = viewMode==='month'?new Date(cursor.getFullYear(),cursor.getMonth(),1):viewMode==='week'?getWeekStart(cursor):cursor;
+          const count = viewMode==='month'?new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate():viewMode==='week'?7:1;
+          const days = Array.from({length:count},(_,i)=>addDays(getDateStr(start),i));
+          const scheduled = days.map(day=>({day,items:tasksOnDay(day)})).filter(d=>d.items.length>0);
+          return scheduled.length?scheduled.map(({day,items})=><section key={getDateStr(day)} className="rounded-xl border border-border bg-card p-3 text-card-foreground"><h3 className="mb-2 text-sm font-bold">{day.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</h3>{items.map(t=><button type="button" key={t.id} onClick={()=>onOpenTask(t.id)} className="mb-1 flex min-h-11 w-full flex-wrap items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-left"><span className="min-w-0 flex-1 basis-36 break-words text-sm font-semibold">{t.name}</span><span className={cn('rounded px-2 py-1 text-xs font-semibold',taskPillClasses(t.status))}>{STATUS_META[t.status].label}</span></button>)}</section>):<p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">No scheduled tasks in this period.</p>;
+        })()}
+        {onQuickAdd && <button type="button" onClick={()=>setDetailDate(getDateStr(cursor))} className="min-h-11 rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground">Open selected date</button>}
+      </div> : <div className="min-w-0 max-w-full overflow-x-auto"><div className={cn(isMobile && viewMode!=='day'?'min-w-[620px]':'min-w-0')}>{viewMode === 'month' && renderMonthView()}{viewMode === 'week' && renderWeekView()}{viewMode === 'day' && renderDayView()}</div></div>
+      {viewMode === 'month' && onQuickAdd && !(isMobile && mobileAgenda) && <div className="mt-2 text-center text-[11.5px] text-muted-foreground">Double-click a date or click + to create a task</div>}
       {/* Ghost drag pill */}
       {dragTask && dragPos && (
         <div
@@ -566,7 +575,7 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
                       className="flex w-full cursor-pointer items-center gap-2 rounded-btn border border-border bg-card px-3 py-2.5 text-left"
                     >
                       <span aria-hidden="true" className={cn('h-2.5 w-2.5 shrink-0 rounded-full', statusDotClasses(t.status))} />
-                      <span className="flex-1 truncate text-[13.5px] font-semibold">{t.name}</span>
+                      <span className="min-w-0 flex-1 break-words text-[13.5px] font-semibold">{t.name}</span>
                       <span className="shrink-0 text-[11.5px] text-muted-foreground">{STATUS_META[t.status]?.label || t.status}</span>
                     </button>
                   ))}
