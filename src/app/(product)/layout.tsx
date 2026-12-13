@@ -15,6 +15,7 @@ import {
   Sidebar, MobileSidebar, TopBar, MobileSearchRow, BottomNav, MoreMenu,
 } from '@/features/flowdeck/components/layout';
 import { BulkActionBar } from '@/features/flowdeck/components/ui';
+import { PageExample } from '@/features/flowdeck/components/ui/PageExample';
 import { NewTaskModal } from '@/features/flowdeck/components/modals';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { routes, replaceProjectInPath, isProjectSheetPath } from '@/shared/navigation/routes';
@@ -230,6 +231,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
           }
           style={isMobile ? { paddingBottom: state.selectedIds.size > 0 && routeProjectId ? 'calc(144px + env(safe-area-inset-bottom,0px))' : bottomNavHeight } : undefined}
         >
+          <PageExample />
           {children}
         </main>
         {state.showNewTask && routeProjectId && (
