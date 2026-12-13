@@ -24,17 +24,9 @@ export function MobileToolbarSheet({ projectId, grid, hasSelection, onClose, mem
   const [recurrencePicker, setRecurrencePicker] = React.useState(false);
   const [columnsOpen, setColumnsOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const [triggerImport, setTriggerImport] = React.useState(0);
-  const [triggerAttach, setTriggerAttach] = React.useState(0);
   const localImportRef = React.useRef<HTMLInputElement>(null);
   const localAttachRef = React.useRef<HTMLInputElement>(null);
 
-  React.useEffect(() => {
-    if (triggerImport > 0) localImportRef.current?.click();
-  }, [triggerImport]);
-  React.useEffect(() => {
-    if (triggerAttach > 0) localAttachRef.current?.click();
-  }, [triggerAttach]);
 
   const sectionTitle = (text: string) => (
     <div className="mt-1 pt-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.8px] text-muted-foreground">{text}</div>
@@ -88,10 +80,10 @@ export function MobileToolbarSheet({ projectId, grid, hasSelection, onClose, mem
             {actionRow(Scissors, 'Cut', () => grid.onCut(projectId), !hasSelection)}
             {actionRow(Copy, 'Copy', () => grid.onCopy(projectId), !hasSelection)}
             {actionRow(ClipboardPaste, 'Paste', () => grid.onPaste(projectId), !grid.canPaste)}
-            {actionRow(Paperclip, 'Attach files', () => setTriggerAttach(n => n + 1), !hasSelection)}
+            {actionRow(Paperclip, 'Attach files', () => localAttachRef.current?.click(), !hasSelection)}
 
             {sectionTitle('IMPORT / EXPORT')}
-            {actionRow(FileUp, 'Import CSV', () => setTriggerImport(n => n + 1))}
+            {actionRow(FileUp, 'Import CSV', () => localImportRef.current?.click())}
             {actionRow(FileDown, 'Export CSV', () => { grid.onExportCSV(projectId); onClose(); })}
             {actionRow(Printer, 'Print', grid.onPrint)}
             {actionRow(Share2, 'Share project', () => { grid.onOpenShare(projectId); onClose(); })}
