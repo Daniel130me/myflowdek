@@ -357,7 +357,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
               {t.dueDate && dueStatus !== 'none' && (
                 <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
               )}
-              <span className="text-xs text-muted-foreground">{t.start ? fmtRange(t.start, t.duration) : 'No due date'}</span>
+              <span className="text-xs text-muted-foreground">No due date</span>
             </div>
           </div>
           <div className="ml-[30px] mt-2.5 flex items-center justify-between">
