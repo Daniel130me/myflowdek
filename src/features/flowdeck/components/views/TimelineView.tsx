@@ -23,10 +23,10 @@ import { localDateString } from '@/shared/utils/date-only';
 
 /** Mobile task card + its recurring rows (matches the Sidebar NAV_ROW idiom). */
 const MOBILE_CARD = 'cursor-pointer rounded-xl border border-border bg-card text-card-foreground px-3.5 py-3';
-const MOBILE_CARD_ROW = 'mb-2 flex items-center gap-2';
-const MOBILE_CARD_META = 'mb-2 flex items-center gap-2';
-const MOBILE_CARD_RANGE = 'text-[11.5px] text-muted-foreground';
-const MOBILE_CARD_PROGRESS = 'ml-auto text-[11px] text-muted-foreground';
+const MOBILE_CARD_ROW = 'mb-2 flex min-w-0 flex-wrap items-center gap-2';
+const MOBILE_CARD_META = 'mb-2 flex min-w-0 flex-wrap items-center gap-2';
+const MOBILE_CARD_RANGE = 'break-words text-xs text-foreground';
+const MOBILE_CARD_PROGRESS = 'ml-auto text-xs font-semibold text-foreground';
 const MOBILE_TRACK = 'relative h-2 rounded bg-border';
 const MOBILE_FILL_SOFT = 'absolute left-0 top-0 h-full rounded bg-(--epic-bar)/20';
 const MOBILE_FILL = 'absolute left-0 top-0 h-full rounded bg-(--epic-bar)';
@@ -494,7 +494,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
         <SectionHeader title="Timeline" subtitle="Tap a task to view details" />
 
         {/* Group mode selector */}
-        <div className="mb-3 flex overflow-hidden rounded-btn border border-border">
+        <div className="mb-3 flex flex-wrap rounded-btn border border-border">
           {groupButtons.map(btn => {
             const Icon = btn.icon;
             return (
@@ -543,7 +543,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
                     key={child.id}
                     onClick={() => onOpenTask(child.id)}
                     style={epicPaletteStyle(EPIC_PALETTE[g.pIdx])}
-                    className={cn(MOBILE_CARD, 'mb-1.5 ml-4')}
+                    className={cn(MOBILE_CARD, 'mb-1.5 ml-1')}
                   >
                     <div className={MOBILE_CARD_ROW}>
                       {mobileSelection(child)}
