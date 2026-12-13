@@ -149,8 +149,6 @@ export function BulkActionBar({
   return (
     <div
       // Desktop actions wrap rather than clipping their menus.
- keeps every action (incl. Delete) reachable on
-      // phones instead of clipping them offscreen (audit H-24).
       className={cn(
         'fixed inset-x-0 mx-auto z-[45] flex flex-wrap items-center justify-center border border-border bg-card text-card-foreground shadow-card-lg max-w-[calc(100vw-32px)] w-max',
         'bottom-5 gap-1 rounded-2xl px-3 py-2',
