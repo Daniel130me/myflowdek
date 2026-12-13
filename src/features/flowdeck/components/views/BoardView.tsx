@@ -463,7 +463,7 @@ export function BoardView({
             : isOverWip
               ? 'border-[1.5px] border-solid border-red bg-red-soft/20'
               : 'border-[1.5px] border-dashed border-transparent bg-background',
-          stacked ? (isMobile ? 'w-[82vw] max-w-[320px] shrink-0' : 'w-[280px] max-w-[320px] shrink-0') : undefined,
+          isMobile ? 'w-full min-w-0' : stacked ? 'w-[280px] max-w-[320px] shrink-0' : undefined,
         )}
       >
         {/* Column header */}
@@ -536,7 +536,7 @@ export function BoardView({
                         <InlineTaskName
                           name={t.name}
                           isDone={isDone}
-                          className={cn('mb-1', isMobile ? 'text-sm' : 'text-[13px]', isDone ? 'line-through text-muted-foreground' : 'text-foreground')}
+                          className={cn('mb-1 min-w-0 break-words', isMobile ? 'text-sm' : 'text-[13px]', isDone ? 'line-through text-muted-foreground' : 'text-foreground')}
                           onSave={(newName) => onUpdateTask?.(t.id, { name: newName })}
                           onOpenTask={() => onOpenTask(t.id)}
                         />
@@ -563,9 +563,11 @@ export function BoardView({
 
                     <div className="ml-[26px] flex items-center justify-between">
                       <PriorityFlag priority={t.priority} />
-                      <Avatar id={t.assignee} size={22} />
+                      <div className="flex min-w-0 items-center gap-1.5"><Avatar id={t.assignee} size={22} /><span className="min-w-0 break-words text-xs text-foreground">{lookupMember(t.assignee)?.name || (t.assignee ? "Unknown member" : "Unassigned")}</span></div>
                     </div>
 
+                    {isMobile && <label className="mt-3 block text-xs font-semibold text-muted-foreground" onClick={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()}>Status<select aria-label={"Status of "+t.name} className="mt-1 min-h-11 w-full rounded-lg border border-border bg-card px-2 text-base text-foreground" value={t.status} onChange={e=>onMove(t.id,e.target.value)}>{STATUS_ORDER.map(s=><option key={s} value={s}>{STATUS_META[s].label}</option>)}</select></label>}
+                    <div className="ml-[26px] mt-2 flex justify-end text-xs font-semibold text-foreground">{t.progress}%</div>
                     <div className="ml-[26px] mt-2 h-1 rounded-[2px] bg-border">
                       <div className={cn('h-full rounded-[2px]', STATUS_DOT_CLASSES[status])} style={{ width: `${t.progress}%` }} // dynamic width from task progress
                       />
@@ -593,7 +595,7 @@ export function BoardView({
               onKeyDown={e => handleQuickAddKeyDown(e, status)}
               onBlur={() => handleQuickAddBlur(status)}
               placeholder="+ Add task"
-              className="w-full rounded-lg border-0 bg-transparent px-2 py-1.5 text-[13px] text-foreground shadow-none outline-none"
+              className="w-full rounded-lg border-0 bg-transparent px-2 py-1.5 text-base text-foreground shadow-none outline-none"
             />
           ) : (
             <button type="button"
@@ -613,7 +615,7 @@ export function BoardView({
   /* ================================================================== */
   /*  Render                                                             */
   /* ================================================================== */
-  const columnGridClasses = stacked
+  const columnGridClasses = isMobile ? 'flex min-w-0 flex-col gap-3' : stacked
     ? 'flex gap-3 overflow-x-auto pb-2 [-webkit-overflow-scrolling:touch]'
     : 'grid grid-cols-4 gap-3.5';
 
@@ -621,13 +623,13 @@ export function BoardView({
     <div>
       <SectionHeader
         title="Board"
-        subtitle="Drag cards within a group to change status; switch to No grouping to quick-add"
+        subtitle={isMobile?'All status columns are stacked. Change status directly on any card.':'Drag cards within a group to change status; switch to No grouping to quick-add'}
         right={
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <select
               value={swimlaneBy}
               onChange={e => { setSwimlaneBy(e.target.value); setCollapsedSwimlanes(new Set()); }}
-              className="cursor-pointer rounded-lg border border-border bg-gray-wash px-2 py-[5px] text-[11.5px] text-foreground outline-none"
+              className="cursor-pointer min-h-10 min-w-0 max-w-full rounded-lg border border-border bg-gray-wash px-2 py-[5px] text-xs text-foreground outline-none"
             >
               <option value="none">No grouping</option>
               <option value="assignee">Group by Assignee</option>
