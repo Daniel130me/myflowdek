@@ -26,14 +26,15 @@ export function MoreMenu({ project, onClose }: { project: Project | null; onClos
       <div className="grid grid-cols-1 gap-1 min-[400px]:grid-cols-2">
         {MORE_NAV.map(item => {
           const Icon = item.icon;
-          const active = isNavItemActive(item, pathname, projectId);
           const disabled = item.requiresProject && !project;
+          const active = !disabled && isNavItemActive(item, pathname, projectId);
           return (
             <Link
               key={item.id}
               href={item.href(projectId)}
               onClick={e => { if (disabled) e.preventDefault(); else onClose(); }}
               aria-disabled={disabled}
+              tabIndex={disabled ? -1 : undefined}
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm',
