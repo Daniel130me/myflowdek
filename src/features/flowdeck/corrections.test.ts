@@ -271,3 +271,26 @@ test('task list manual reorder uses global row identity and theme-aware hover', 
   assert.ok(list.includes('sorted.findIndex(row => row.id === t.id)'));
   assert.ok(list.includes('background: var(--muted)'));
 });
+
+test('mobile sheet offers all editable fields without frozen columns obscuring content', () => {
+  const sheet = readFileSync(join(process.cwd(),'src/features/flowdeck/components/views/SheetView.tsx'),'utf8');
+  assert.ok(sheet.includes("useState<'cards' | 'table'>('cards')"));
+  assert.ok(sheet.includes('visibleCols.map(c=>'));
+  assert.ok(sheet.includes('Open task details'));
+  assert.ok(sheet.includes('md:sticky md:left-[136px]'));
+});
+test('mobile task actions retain visible navigation and safe-area spacing', () => {
+  const base = 'src/features/flowdeck/components';
+  const nav = readFileSync(join(process.cwd(),base,'layout/BottomNav.tsx'),'utf8');
+  const more = readFileSync(join(process.cwd(),base,'layout/MoreMenu.tsx'),'utf8');
+  const bar = readFileSync(join(process.cwd(),base,'ui/BulkActionBar.tsx'),'utf8');
+  const tools = readFileSync(join(process.cwd(),base,'toolbar/MobileToolbarSheet.tsx'),'utf8');
+  assert.ok(nav.includes('grid-cols-5'));
+  assert.ok(nav.includes('h-[calc(64px+env(safe-area-inset-bottom,0px))]'));
+  assert.ok(more.includes('max-h-[85dvh]'));
+  assert.ok(bar.includes('label="Selected task actions"'));
+  assert.ok(!bar.includes('bg-secondary text-white'));
+  assert.ok(tools.includes('ConfirmDeleteDialog'));
+  assert.ok(tools.includes('Manage custom columns'));
+  assert.ok(tools.includes('recurrencePicker'));
+});
