@@ -220,7 +220,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
         <main
           id="main-content"
           className={
-            'flex min-w-0 max-w-full flex-1 flex-col overflow-y-auto overflow-x-hidden min-h-0 ' +
+            'flex min-w-0 max-w-full flex-1 flex-col overflow-y-auto overflow-x-auto min-h-0 ' +
             (isTalentRoute
               ? ''
               : isMobile
