@@ -1057,9 +1057,10 @@ export function useFlowDeckStore(): FlowDeckState {
 
   const moveStatus = useCallback((projectId: string, id: string, status: string) => {
     const s = status as TaskStatus;
-    const progress = s === 'done' ? 100 : s === 'backlog' ? 0 : undefined;
+    const current = (tasksByProject[projectId] || []).find(t => t.id === id);
+    const progress = s === 'done' ? 100 : s === 'backlog' || current?.status === 'done' ? 0 : undefined;
     updateTask(projectId, id, progress === undefined ? { status: s } : { status: s, progress });
-  }, [updateTask]);
+  }, [updateTask, tasksByProject]);
 
   const removeTask = useCallback((projectId: string, id: string) => {
     const projectTasks = tasksByProject[projectId] || [];
@@ -1836,7 +1837,7 @@ export function useFlowDeckStore(): FlowDeckState {
   const quickAddTask = useCallback((projectId: string, name: string, opts?: { status?: string; parentId?: string | null; startOverride?: string }) => {
     if (!name.trim()) return;
     const tempId = defaultIdGenerator.generate('t');
-    const todayStr = localDateString(TODAY);
+    const todayStr = localDateString();
     const newTask: Task = {
       id: tempId,
       projectId,
@@ -1845,7 +1846,7 @@ export function useFlowDeckStore(): FlowDeckState {
       assignee: userIdRef.current,
       start: opts?.startOverride || todayStr,
       duration: 3,
-      progress: 0,
+      progress: opts?.status === 'done' ? 100 : 0,
       priority: 'medium',
       deps: [],
       parentId: opts?.parentId || null,
@@ -1859,9 +1860,13 @@ export function useFlowDeckStore(): FlowDeckState {
     // id so subsequent edits target the right row. On failure we roll back.
     apiCreateTask(projectId, taskToApiPayload({
       name: name.trim(),
-      status: opts?.status as TaskStatus | undefined,
-      parentId: opts?.parentId,
-      start: opts?.startOverride,
+      status: newTask.status,
+      parentId: newTask.parentId,
+      start: newTask.start,
+      assignee: newTask.assignee,
+      duration: newTask.duration,
+      priority: newTask.priority,
+      progress: newTask.progress,
     })).then((res) => {
       if (!res.ok) {
         void resyncTasksFromServer(projectId);
