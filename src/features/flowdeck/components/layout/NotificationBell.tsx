@@ -7,6 +7,7 @@ import { routes } from '@/shared/navigation/routes';
 import { formatDate } from '@/shared/utils/format';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { cn } from '@/lib/utils';
+import { useViewport } from '../../hooks/useViewport';
 
 interface NotificationItem {
   id: string;
@@ -32,6 +33,7 @@ const POLL_INTERVAL_MS = 30_000;
 
 export function NotificationBell() {
   const router = useRouter();
+  const { isMobile } = useViewport();
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -106,13 +108,13 @@ export function NotificationBell() {
   }, [open, loadList]);
 
   const handleMarkRead = useCallback(async (id: string) => {
-    await fetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
+    try { const res = await fetch(`/api/notifications/${id}/read`, { method: 'PATCH' }); if (!res.ok) throw new Error(); } catch { setListError(true); return; }
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, readAt: new Date().toISOString() } : n));
     setUnreadCount(prev => Math.max(0, prev - 1));
   }, []);
 
   const handleMarkAllRead = useCallback(async () => {
-    await fetch('/api/notifications/read-all', { method: 'POST' });
+    try { const res = await fetch('/api/notifications/read-all', { method: 'POST' }); if (!res.ok) throw new Error(); } catch { setListError(true); return; }
     setNotifications(prev => prev.map(n => ({ ...n, readAt: new Date().toISOString() })));
     setUnreadCount(0);
   }, []);
@@ -135,7 +137,7 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Notifications"
-        className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-btn border-0 bg-transparent"
+        className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-btn border-0 bg-transparent"
       >
         <Bell size={18} className="text-muted-foreground" />
         {unreadCount > 0 && (
@@ -150,10 +152,10 @@ export function NotificationBell() {
           role="dialog"
           aria-modal="false"
           aria-label="Notifications"
-          className="absolute top-full right-0 z-[200] mt-2 max-h-[480px] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-xl border border-border bg-card shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
+          className={cn("z-[200] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card text-card-foreground shadow-[0_8px_32px_rgba(0,0,0,0.12)]", isMobile ? "fixed inset-x-3 top-[calc(56px+env(safe-area-inset-top,0px))] max-h-[calc(100dvh-136px)]" : "absolute top-full right-0 mt-2 max-h-[480px] w-[360px]")}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-4 py-2">
             <span className="text-sm font-bold text-foreground">
               Notifications {unreadCount > 0 && `(${unreadCount})`}
             </span>
@@ -163,7 +165,7 @@ export function NotificationBell() {
                   onClick={handleMarkAllRead}
                   title="Mark all as read"
                   aria-label="Mark all as read"
-                  className="cursor-pointer border-0 bg-transparent p-1"
+                  className="flex size-11 items-center justify-center rounded-lg text-foreground hover:bg-muted"
                 >
                   <CheckCheck size={16} className="text-primary" />
                 </button>
@@ -171,7 +173,7 @@ export function NotificationBell() {
               <button
                 onClick={closePanel}
                 aria-label="Close notifications"
-                className="cursor-pointer border-0 bg-transparent p-1"
+                className="flex size-11 items-center justify-center rounded-lg text-foreground hover:bg-muted"
               >
                 <X size={16} className="text-muted-foreground" />
               </button>
@@ -229,7 +231,7 @@ export function NotificationBell() {
                 </div>
                 {/* Content */}
                 <div className="min-w-0 flex-1">
-                  <div className={cn('text-[13px] text-foreground', n.readAt ? 'font-normal' : 'font-semibold')}>
+                  <div className={cn('break-words text-sm text-foreground', n.readAt ? 'font-normal' : 'font-semibold')}>
                     {n.message}
                   </div>
                   <div className="mt-0.5 text-[11px] text-muted-foreground">
