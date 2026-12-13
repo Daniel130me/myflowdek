@@ -330,37 +330,37 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
               onOpenTask(t.id);
             }
           }}
-          className="cursor-pointer rounded-xl border border-border bg-card px-4 py-3.5"
+          className="min-w-0 cursor-pointer rounded-xl border border-border bg-card px-3 py-3.5 text-card-foreground"
         >
           <div className={cn('flex items-start gap-2.5', t.description ? 'mb-1.5' : 'mb-2')}>
             <TaskCheckbox done={isDone} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={20} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <InlineTaskName name={t.name} isDone={isDone} className={cn('flex-1 text-sm', isDone ? 'line-through text-muted-foreground' : 'text-foreground')} onSave={(newName) => onUpdateTask?.(t.id, { name: newName })} onOpenTask={() => onOpenTask(t.id)} />
+              <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                <InlineTaskName name={t.name} isDone={isDone} className={cn('min-w-0 flex-1 basis-32 break-words text-sm', isDone ? 'line-through text-muted-foreground' : 'text-foreground')} onSave={(newName) => onUpdateTask?.(t.id, { name: newName })} onOpenTask={() => onOpenTask(t.id)} />
                 <PriorityFlag priority={t.priority} />
               </div>
             </div>
           </div>
           {t.description && (
-            <div className="mb-1.5 ml-[30px] line-clamp-2 text-xs leading-snug text-muted-foreground">{t.description}</div>
+            <div className="mb-1.5 ml-[30px] break-words whitespace-pre-wrap text-xs leading-snug text-muted-foreground">{t.description}</div>
           )}
           {t.tags && t.tags.length > 0 && <div className="mb-2 ml-[30px]"><TagPills tags={t.tags} tagMap={tagMap} /></div>}
-          <div className="ml-[30px] flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5">
               <Avatar id={t.assignee} size={22} />
-              <span className="text-xs text-muted-foreground">{lookupMember(t.assignee)?.name.split(' ')[0] || (t.assignee ? 'Unknown' : 'Unassigned')}</span>
+              <span className="text-xs text-muted-foreground">{lookupMember(t.assignee)?.name || (t.assignee ? 'Unknown' : 'Unassigned')}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {t.recurrence && (
                 <span title={t.dueDate ? `Next: ${computeNextDateStr(t.dueDate, t.recurrence)}` : 'Recurring task'} className={RECURRENCE_PILL}><Repeat size={9} />{t.recurrence}</span>
               )}
               {t.dueDate && dueStatus !== 'none' && (
                 <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
               )}
-              <span className="text-xs text-muted-foreground">No due date</span>
+              {!t.dueDate && <span className="text-xs text-muted-foreground">No due date</span>}
             </div>
           </div>
-          <div className="ml-[30px] mt-2.5 flex items-center justify-between">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
             <StatusPill status={t.status} />
             <div className="ml-3 h-1 max-w-[100px] flex-1 rounded-[2px] bg-border">
               {/* dynamic % width from task progress data */}
