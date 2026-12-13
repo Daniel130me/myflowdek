@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { BoardView } from '@/features/flowdeck/components/views';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { TaskLoadError } from '@/components/ui/task-load-error';
 import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
 import { useProjectTags } from '@/features/flowdeck/hooks/useProjectTags';
 import { useProjectFiles } from '@/features/flowdeck/hooks/useProjectFiles';
@@ -19,7 +20,7 @@ export default function ProjectBoardPage() {
   const state = useFlowDeck();
 
   // Fetch real tasks, tags, and files from the API and sync into the store.
-  useProjectTasks(projectId);
+  const { loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
   useProjectTags(projectId);
   useProjectFiles(projectId);
 
@@ -34,7 +35,7 @@ export default function ProjectBoardPage() {
 
     /* Text search */
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      const q = searchQuery.trim().toLowerCase();
       result = result.filter(t =>
         t.name.toLowerCase().includes(q) ||
         (t.description || '').toLowerCase().includes(q) ||
@@ -59,6 +60,9 @@ export default function ProjectBoardPage() {
     
     return result;
   }, [projectTasks, state.searchQuery, state.searchFilters, lookupMember]);
+
+  if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
+  if (tasksLoading) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading tasks…</p>;
 
   return (
     <BoardView
@@ -86,6 +90,7 @@ export default function ProjectBoardPage() {
       onMoveToProject={(taskId, targetProjectId) => state.moveTaskToProject(projectId, taskId, targetProjectId)}
       onPromoteSubtask={(id) => state.promoteSubtask(projectId, id)}
       onDemoteToSubtask={(id, parentId) => state.demoteToSubtask(projectId, id, parentId)}
+      onSetRecurrence={(id, recurrence) => state.updateTask(projectId, id, { recurrence: recurrence || null })}
     />
   );
 }
