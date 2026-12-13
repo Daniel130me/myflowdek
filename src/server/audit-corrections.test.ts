@@ -586,9 +586,11 @@ describe('Audit Remediation: Currency single source (H-20) + bulk bar mobile (H-
     assert.ok(service.includes('SUPPORTED_PAYMENT_CURRENCIES'), 'creation must validate currency up front');
   });
 
-  test('bulk action bar scrolls horizontally and its buttons are labelled', () => {
+  test('bulk action bar exposes every mobile action without clipping and labels its buttons', () => {
     const bar = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/ui/BulkActionBar.tsx'), 'utf-8');
-    assert.ok(bar.includes('overflow-x-auto'), 'the bar must scroll instead of clipping actions offscreen');
+    assert.ok(bar.includes('label="Selected task actions"'), 'mobile actions must open a scrollable labelled dialog');
+    assert.ok(bar.includes('flex-wrap'), 'desktop actions must wrap instead of clipping');
+    assert.ok(bar.includes('text-card-foreground'), 'the toolbar must use theme-aware foreground');
     assert.ok((bar.match(/aria-label=/g) || []).length >= 5, 'icon-only buttons must carry aria-labels');
   });
 });

@@ -41,7 +41,7 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
           </button>
           <div className="flex-1" />
           {hasSelection && <span className="mr-1 text-xs text-muted-foreground">{grid.selectedIds.size} selected</span>}
-          <button onClick={() => setMobileSheet(true)} aria-label="More task actions" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-btn border border-border bg-line-soft text-foreground"><MoreHorizontal size={18} /></button>
+          <button onClick={() => setMobileSheet(true)} aria-label="More task actions" className="flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-btn border border-border bg-card px-3 text-sm font-semibold text-foreground"><MoreHorizontal size={18} /> Tools</button>
         </div>
         {mobileSheet && <MobileToolbarSheet projectId={projectId} grid={grid} hasSelection={hasSelection} onClose={() => setMobileSheet(false)} members={members} />}
       </>

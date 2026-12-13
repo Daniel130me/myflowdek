@@ -147,7 +147,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
           whole nav chrome on every page (audit H-29). */}
       <a
         href="#main-content"
-        className="fixed top-[-48px] left-3 z-[10000] rounded-lg bg-foreground px-4 py-2.5 text-[13px] font-bold text-white no-underline transition-[top] duration-150 focus:top-3"
+        className="fixed top-[-48px] left-3 z-[10000] rounded-lg bg-foreground px-4 py-2.5 text-[13px] font-bold text-background no-underline transition-[top] duration-150 focus:top-3"
       >
         Skip to content
       </a>
@@ -208,20 +208,26 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
             project={project}
             searchQuery={searchQuery}
             onChange={state.setSearchQuery}
+            filters={searchFilters}
+            onFiltersChange={setSearchFilters}
+            onClearFilters={clearFilters}
+            activeFilterCount={activeFilterCount}
+            tags={state.tags}
+            members={routeProjectMembers}
           />
         )}
 
         <main
           id="main-content"
           className={
-            'flex flex-1 flex-col overflow-y-auto min-h-0 ' +
+            'flex min-w-0 max-w-full flex-1 flex-col overflow-y-auto overflow-x-auto min-h-0 ' +
             (isTalentRoute
               ? ''
               : isMobile
                 ? 'px-3.5 pt-[18px] pb-0'
                 : 'px-8 pt-7 pb-10')
           }
-          style={isMobile && !isTalentRoute ? { paddingBottom: bottomNavHeight } : undefined}
+          style={isMobile ? { paddingBottom: state.selectedIds.size > 0 && routeProjectId ? 'calc(144px + env(safe-area-inset-bottom,0px))' : bottomNavHeight } : undefined}
         >
           {children}
         </main>

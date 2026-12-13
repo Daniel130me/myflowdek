@@ -107,7 +107,7 @@ export const TopBar = forwardRef<TopBarHandle, {
             <ChevronDown size={14} className="shrink-0 text-muted-foreground" />
           </button>
           {projectMenuOpen && (
-            <div className="absolute top-10 left-0 z-20 w-[min(260px,84vw)] rounded-2xl border border-border bg-card p-1.5 shadow-card-lg">
+            <div className="absolute top-10 left-0 z-20 max-h-[65dvh] overflow-y-auto w-[min(260px,calc(100vw-80px))] rounded-2xl border border-border bg-card p-1.5 shadow-card-lg">
               {Object.values(projects).map(p => (
                 <button key={p.id} onClick={() => onOpenProject(p.id)} className={cn(
                   'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-btn border-0 text-left text-[13.5px] text-foreground',
@@ -118,7 +118,7 @@ export const TopBar = forwardRef<TopBarHandle, {
                 </button>
               ))}
               <div className="mx-1.5 my-1.5 h-px bg-border" />
-              <button onClick={() => { onToggleProjectMenu(); onShowNewProject(); }} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-btn border-0 bg-transparent text-left text-[13.5px] font-semibold text-accent-bright">
+              <button onClick={() => { onToggleProjectMenu(); onShowNewProject(); }} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-btn border-0 bg-transparent text-left text-[13.5px] font-semibold text-primary">
                 <Plus size={14} strokeWidth={2} /> New project
               </button>
               <div className="mx-1.5 my-1.5 h-px bg-border" />
@@ -147,7 +147,7 @@ export const TopBar = forwardRef<TopBarHandle, {
               )}>
                 <SlidersHorizontal size={15} strokeWidth={1.8} />
                 {activeFilterCount > 0 && (
-                  <span className="absolute -top-0.5 -right-1 flex h-[15px] w-[15px] items-center justify-center rounded-full bg-primary text-[9px] font-bold text-white">{activeFilterCount}</span>
+                  <span className="absolute -top-0.5 -right-1 flex h-[15px] w-[15px] items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">{activeFilterCount}</span>
                 )}
               </button>
               <SearchFilterPanel open={filterOpen} onClose={() => setFilterOpen(false)} filters={searchFilters} onChange={onSearchFiltersChange} onClear={onClearFilters} activeFilterCount={activeFilterCount} tags={tags} members={projectMembers} />
@@ -164,8 +164,8 @@ export const TopBar = forwardRef<TopBarHandle, {
             </div>
           ))}</div>
         )}
-        <button onClick={() => project ? onShowNewTask() : onShowNewProject()} className={cn(
-          'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary text-[13px] font-semibold text-white shadow-[0_1px_3px_rgba(254,128,41,0.3)] transition-colors hover:bg-accent-dark',
+        <button onClick={() => project ? onShowNewTask() : onShowNewProject()} aria-label={project ? 'New task' : 'New project'} className={cn(
+          'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_1px_3px_rgba(254,128,41,0.3)] transition-colors hover:bg-accent-dark',
           isMobile ? 'h-[38px] px-3' : 'px-4 py-2.5',
         )}>
           <Plus size={15} strokeWidth={2} /> {!isMobile && (project ? 'New Task' : 'New Project')}

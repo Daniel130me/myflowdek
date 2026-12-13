@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import { Search, Diamond, GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
+import { Search, Diamond, GripVertical, ChevronUp, ChevronDown, ExternalLink, LayoutList, Table2 } from 'lucide-react';
 import { STATUS_META, PRIORITY_META, SHEET_COLUMNS, getDueDateStatus, dueDateOffsetLabel, type Task, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
 import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
 import { SectionHeader, TaskCheckbox, useProjectMembers } from '../ui';
@@ -14,6 +14,7 @@ interface SheetViewProps {
   projectId: string;
   tasks: Task[];
   onUpdate: (id: string, patch: Partial<Task>) => void;
+  onOpenTask?: (id: string) => void;
   onAdd: (task: Task) => void;
   onRemove: (id: string) => void;
   grid: GridActions;
@@ -36,7 +37,7 @@ const STATUS_CELL_FG: Record<string, string> = {
   done: 'text-status-done-fg',
 };
 
-export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, onReorder, onQuickAdd, onToggleComplete }: SheetViewProps) {
+export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, onReorder, onQuickAdd, onToggleComplete, onOpenTask }: SheetViewProps) {
   const { isMobile } = useViewport();
   // Real project members for the assignee <select>. Registered into the
   // global MemberDirectory so Avatar + lookups resolve real users.
@@ -45,6 +46,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   const [widths, setWidths] = useState<Record<string, number>>(() => Object.fromEntries(allColumns.map(c => [c.key, c.width])));
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
+  const [mobileView, setMobileView] = useState<'cards' | 'table'>('cards');
 
   // Drag-to-reorder state (useState to avoid refs-during-render lint error)
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -206,7 +208,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
         if (col.key === 'dueDate') {
           const dueStatus = getDueDateStatus(t.dueDate, t.status);
           return (
-            <div className="flex items-center gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <input type="date" min={toDateInputValue(t.start) || undefined} className={inputCellClasses} value={toDateInputValue(t.dueDate)} onChange={e => { if (e.target.validity.valid) onUpdate(t.id, { dueDate: e.target.value }); }} />
               {t.dueDate && dueStatus !== 'none' && dueStatus !== 'normal' && (
                 <span className={cn('shrink-0 whitespace-nowrap rounded-full px-1.5 py-px text-[10px] font-bold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
@@ -231,7 +233,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   const totalCols = visibleCols.length + 4;
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <style>{`
         .fd-grip-handle { opacity: 1; transition: opacity 0.2s; cursor: grab; }
         .fd-row:hover .fd-grip-handle { opacity: 1; }
@@ -244,25 +246,47 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
         .fd-move-btns button:disabled { opacity: 0.65 !important; cursor: default; }
       `}</style>
       <GridToolbar projectId={projectId} tasks={tasks} grid={grid} members={members} />
-      <SectionHeader title="Sheet" subtitle="Every cell is editable — drag column edges to resize, just like a spreadsheet" />
+      <SectionHeader title="Sheet" subtitle={isMobile ? "Edit every field in cards or switch to the spreadsheet." : "Every cell is editable — drag column edges to resize, just like a spreadsheet"} />
+      {isMobile && <div className="mb-3 flex flex-wrap items-center gap-2"><button type="button" aria-pressed={mobileView==='cards'} onClick={()=>setMobileView('cards')} className={cn('flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold',mobileView==='cards'?'border-primary bg-primary text-primary-foreground':'border-border bg-card text-foreground')}><LayoutList size={17}/> Cards</button><button type="button" aria-pressed={mobileView==='table'} onClick={()=>setMobileView('table')} className={cn('flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold',mobileView==='table'?'border-primary bg-primary text-primary-foreground':'border-border bg-card text-foreground')}><Table2 size={17}/> Spreadsheet</button></div>}
       <div className="mb-2 flex justify-end">
         <div className={cn('flex items-center gap-2 rounded-btn border border-border bg-background px-2.5 py-1.5', isMobile ? 'w-full' : 'w-[220px]')}>
           <Search size={13} className="text-muted-foreground" />
           <input aria-label="Find in sheet" placeholder="Find in sheet…" value={query} onChange={e => setQuery(e.target.value)} className={cn('min-h-[36px] w-full border-0 bg-transparent outline-none', isMobile ? 'text-sm' : 'text-[12.5px]')} />
         </div>
       </div>
-      <div className="max-h-[70dvh] overflow-auto rounded-xl border border-border bg-card">
+      {isMobile && mobileView === 'cards' ? <div className="flex min-w-0 flex-col gap-3">
+        <label className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-semibold"><input type="checkbox" className="size-5 accent-primary" checked={allVisibleSelected} onChange={toggleAll}/> Select all {filtered.length} visible tasks</label>
+        {filtered.map((t,idx)=><article key={t.id} className={cn('min-w-0 rounded-xl border bg-card p-3 text-card-foreground',grid.selectedIds.has(t.id)?'border-primary ring-1 ring-primary':'border-border')}>
+          <div className="mb-3 flex items-center gap-2">
+            <input type="checkbox" className="size-5 shrink-0 accent-primary" aria-label={'Select '+t.name} checked={grid.selectedIds.has(t.id)} onChange={()=>toggleSelect(t.id)}/>
+            <TaskCheckbox done={t.status==='done'} size={24} onToggle={()=>onToggleComplete(t.id)}/>
+            <span className="min-w-0 flex-1 break-words text-sm font-bold">Task {idx+1}</span>
+            <button type="button" aria-label={'Move '+t.name+' up'} disabled={idx===0} onClick={()=>moveRow(idx,-1)} className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-foreground disabled:text-muted-foreground"><ChevronUp size={18}/></button>
+            <button type="button" aria-label={'Move '+t.name+' down'} disabled={idx===filtered.length-1} onClick={()=>moveRow(idx,1)} className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border text-foreground disabled:text-muted-foreground"><ChevronDown size={18}/></button>
+          </div>
+          <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+            {visibleCols.map(c=><label key={c.key} className={cn('block min-w-0',c.key==='name'||c.type==='date'||c.type==='text'?'col-span-full':'')}>
+              <span className="mb-1 block text-xs font-semibold text-muted-foreground">{c.key==='duration'?'Duration ('+(grid.durationUnit==='hours'?'h':'d')+')':c.label}</span>
+              <div className="min-w-0 rounded-lg border border-border bg-background [&_input]:min-w-0 [&_select]:min-w-0 [&_input]:min-h-11 [&_select]:min-h-11">{renderCell(t,c)}</div>
+            </label>)}
+          </div>
+          {onOpenTask && <button type="button" onClick={()=>onOpenTask(t.id)} className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-muted px-3 text-sm font-semibold text-foreground"><ExternalLink size={16}/> Open task details</button>}
+        </article>)}
+        {!filtered.length && <p className="rounded-lg border border-border p-4 text-center text-sm text-muted-foreground">No rows match your search.</p>}
+        {!isSearching && <form onSubmit={e=>{e.preventDefault();if(quickAddValue.trim()){onQuickAdd(quickAddValue.trim());setQuickAddValue('');}}} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3"><input aria-label="New task name" ref={quickAddRef} className="min-h-11 min-w-0 flex-1 basis-40 rounded-lg border border-border bg-background px-3 text-base" placeholder="New task name" value={quickAddValue} onChange={e=>setQuickAddValue(e.target.value)}/><button type="submit" disabled={!quickAddValue.trim()} className="min-h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:bg-muted disabled:text-muted-foreground">Add task</button></form>}
+      </div> : <><p className={cn('mb-2 text-xs text-muted-foreground',!isMobile&&'hidden')}>Swipe left or right to see all columns. Tap Cards for a phone-friendly editor.</p>
+      <div className="min-w-0 max-w-full max-h-[70dvh] overflow-auto rounded-xl border border-border bg-card">
         {/* border-collapse: separate — collapsed borders belong to the table
             and stop following sticky cells once they start scrolling. */}
         <table className="w-max min-w-full border-separate border-spacing-0">
           <thead>
             <tr className="bg-gray-wash">{[
-              <th key="sel-all" className={cn(CELL_CLASSES, 'w-[34px] sticky left-0 top-0 z-[3] bg-gray-wash text-center')}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} aria-label="Select all visible tasks" checked={allVisibleSelected} onChange={toggleAll} /></th>,
-              <th key="done-hdr" className={cn(CELL_CLASSES, 'w-[34px] sticky left-[34px] top-0 z-[3] bg-gray-wash text-center')}><span className="text-[11px] font-bold text-muted-foreground">DONE</span></th>,
-              <th key="grip-hdr" className={cn(CELL_CLASSES, 'w-8 sticky left-[68px] top-0 z-[3] bg-gray-wash')} />,
-              <th key="num-hdr" className={cn(CELL_CLASSES, 'w-9 sticky left-[100px] top-0 z-[3] bg-gray-wash text-center text-[11px] font-bold text-muted-foreground')}>#</th>,
+              <th key="sel-all" className={cn(CELL_CLASSES, 'w-[34px] sticky md:left-0 top-0 z-[3] bg-gray-wash text-center')}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} aria-label="Select all visible tasks" checked={allVisibleSelected} onChange={toggleAll} /></th>,
+              <th key="done-hdr" className={cn(CELL_CLASSES, 'w-[34px] sticky md:left-[34px] top-0 z-[3] bg-gray-wash text-center')}><span className="text-[11px] font-bold text-muted-foreground">DONE</span></th>,
+              <th key="grip-hdr" className={cn(CELL_CLASSES, 'w-8 sticky md:left-[68px] top-0 z-[3] bg-gray-wash')} />,
+              <th key="num-hdr" className={cn(CELL_CLASSES, 'w-9 sticky md:left-[100px] top-0 z-[3] bg-gray-wash text-center text-[11px] font-bold text-muted-foreground')}>#</th>,
               ...visibleCols.map(c => (
-                <th key={c.key} className={cn(CELL_CLASSES, 'sticky top-0 bg-gray-wash px-2.5 py-[9px] text-left text-[11px] font-bold text-muted-foreground', c.key === 'name' ? 'left-[136px] z-[3]' : 'z-[2]')} style={{ width: widthOf(c.key) }} // dynamic width from resize state
+                <th key={c.key} className={cn(CELL_CLASSES, 'sticky top-0 bg-gray-wash px-2.5 py-[9px] text-left text-[11px] font-bold text-muted-foreground', c.key === 'name' ? 'md:left-[136px] z-[3]' : 'z-[2]')} style={{ width: widthOf(c.key) }} // dynamic width from resize state
                 >
                   {c.key === 'duration' ? `Duration (${grid.durationUnit === 'hours' ? 'h' : 'd'})` : c.label}
                   {!isMobile && (
@@ -288,9 +312,9 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
                 rowCells.push(<td key="drop-ind" colSpan={totalCols} className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-0.5 border-0 bg-primary p-0" />);
               }
               rowCells.push(
-                <td key="sel" className={cn(CELL_CLASSES, 'sticky left-0 z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} aria-label={`Select ${t.name}`} checked={grid.selectedIds.has(t.id)} onChange={() => toggleSelect(t.id)} /></td>,
-                <td key="done" className={cn(CELL_CLASSES, 'w-[34px] sticky left-[34px] z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={isMobile ? 20 : 16} /></td>,
-                <td key="grip" className={cn(CELL_CLASSES, 'w-8 sticky left-[68px] z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}>
+                <td key="sel" className={cn(CELL_CLASSES, 'md:sticky md:left-0 z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><input type="checkbox" className={cn(isMobile && 'h-[18px] w-[18px]')} aria-label={`Select ${t.name}`} checked={grid.selectedIds.has(t.id)} onChange={() => toggleSelect(t.id)} /></td>,
+                <td key="done" className={cn(CELL_CLASSES, 'w-[34px] md:sticky md:left-[34px] z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}><TaskCheckbox done={t.status === 'done'} onToggle={e => { e.stopPropagation(); onToggleComplete(t.id); }} size={isMobile ? 20 : 16} /></td>,
+                <td key="grip" className={cn(CELL_CLASSES, 'w-8 md:sticky md:left-[68px] z-[1] text-center', stickyCellClasses(grid.selectedIds.has(t.id)))}>
                   <span className="inline-flex flex-col items-center">
                     <span className="fd-grip-handle inline-flex items-center"><GripVertical size={14} className="text-muted-foreground" /></span>
                     {/* Tap/keyboard reorder — HTML5 drag never fires on touch. */}
@@ -300,10 +324,10 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
                     </span>
                   </span>
                 </td>,
-                <td key="num" className={cn(CELL_CLASSES, 'sticky left-[100px] z-[1] text-center text-[11.5px] text-muted-foreground', stickyCellClasses(grid.selectedIds.has(t.id)))}>{idx + 1}</td>,
+                <td key="num" className={cn(CELL_CLASSES, 'md:sticky md:left-[100px] z-[1] text-center text-[11.5px] text-muted-foreground', stickyCellClasses(grid.selectedIds.has(t.id)))}>{idx + 1}</td>,
               );
               for (const c of visibleCols) {
-                rowCells.push(<td key={c.key} className={cn(CELL_CLASSES, c.key === 'status' ? (STATUS_CELL_BG[t.status] ?? 'bg-transparent') : 'bg-transparent', c.key === 'name' && cn('sticky left-[136px] z-[1]', stickyCellClasses(grid.selectedIds.has(t.id))))} style={{ width: widthOf(c.key) }} // dynamic width from resize state
+                rowCells.push(<td key={c.key} className={cn(CELL_CLASSES, c.key === 'status' ? (STATUS_CELL_BG[t.status] ?? 'bg-transparent') : 'bg-transparent', c.key === 'name' && cn('md:sticky md:left-[136px] z-[1]', stickyCellClasses(grid.selectedIds.has(t.id))))} style={{ width: widthOf(c.key) }} // dynamic width from resize state
                 >{renderCell(t, c)}</td>);
               }
               return (
@@ -330,12 +354,12 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
             {/* Quick Add Row — hidden when search is active */}
             {!isSearching && (
               <tr className="bg-transparent">{[
-                <td key="qa-sel" className={cn(CELL_CLASSES, 'sticky left-0 z-[1] bg-card text-center')} />,
-                <td key="qa-done" className={cn(CELL_CLASSES, 'w-[34px] sticky left-[34px] z-[1] bg-card text-center')} />,
-                <td key="qa-grip" className={cn(CELL_CLASSES, 'w-8 sticky left-[68px] z-[1] bg-card text-center')}><span className="inline-flex items-center opacity-20"><GripVertical size={14} className="text-muted-foreground" /></span></td>,
-                <td key="qa-num" className={cn(CELL_CLASSES, 'sticky left-[100px] z-[1] bg-card text-center text-[11.5px] font-semibold text-muted-foreground')}>+</td>,
+                <td key="qa-sel" className={cn(CELL_CLASSES, 'md:sticky md:left-0 z-[1] bg-card text-center')} />,
+                <td key="qa-done" className={cn(CELL_CLASSES, 'w-[34px] md:sticky md:left-[34px] z-[1] bg-card text-center')} />,
+                <td key="qa-grip" className={cn(CELL_CLASSES, 'w-8 md:sticky md:left-[68px] z-[1] bg-card text-center')}><span className="inline-flex items-center opacity-20"><GripVertical size={14} className="text-muted-foreground" /></span></td>,
+                <td key="qa-num" className={cn(CELL_CLASSES, 'md:sticky md:left-[100px] z-[1] bg-card text-center text-[11.5px] font-semibold text-muted-foreground')}>+</td>,
                 ...visibleCols.map(c => (
-                  <td key={c.key} className={cn(CELL_CLASSES, 'bg-card', c.key === 'name' && 'sticky left-[136px] z-[1]')} style={{ width: widthOf(c.key) }} // dynamic width from resize state
+                  <td key={c.key} className={cn(CELL_CLASSES, 'bg-card', c.key === 'name' && 'md:sticky md:left-[136px] z-[1]')} style={{ width: widthOf(c.key) }} // dynamic width from resize state
                   >
                     {c.key === 'name' ? (
                       <input
@@ -353,7 +377,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
             )}
           </tbody>
         </table>
-      </div>
+      </div></>}
     </div>
   );
 }

@@ -18,7 +18,7 @@ export function ColumnManager({ projectId, customCols, onAddColumn, onRemoveColu
   }
 
   return (
-    <div className="w-[220px]">
+    <div className="w-full min-w-0 max-w-[440px]">
       <div className="mb-1.5 text-[11px] font-bold text-muted-foreground">CUSTOM COLUMNS</div>
       {customCols.length === 0 && <div className="mb-2 text-xs text-muted-foreground">None yet.</div>}
       {customCols.map(c => (
@@ -41,8 +41,8 @@ export function ColumnManager({ projectId, customCols, onAddColumn, onRemoveColu
             <option value="date">Date</option>
           </select>
           <button onClick={submit} disabled={!label.trim()} className={cn(
-            'min-h-10 w-full rounded-btn border-0 py-2 text-[13px] font-bold text-white',
-            label.trim() ? 'cursor-pointer bg-primary' : 'cursor-not-allowed bg-border',
+            'min-h-10 w-full rounded-btn border-0 py-2 text-[13px] font-bold',
+            label.trim() ? 'cursor-pointer bg-primary text-primary-foreground' : 'cursor-not-allowed bg-muted text-muted-foreground',
           )}>
             Add
           </button>

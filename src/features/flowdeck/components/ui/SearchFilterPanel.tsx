@@ -10,12 +10,12 @@ import { cn } from '@/lib/utils';
 
 /* Shared panel idioms (each used by several sections below). */
 const PANEL_CLASSES =
-  'absolute top-full right-0 z-30 mt-2 w-[min(380px,calc(100vw-24px))] max-h-[calc(100dvh-110px)] ' +
+  'absolute top-full right-0 z-30 mt-2 w-[min(380px,calc(100vw-48px))] max-h-[calc(100dvh-110px)] ' +
   'overflow-y-auto rounded-2xl border border-border bg-card shadow-card-lg';
 const SECTION_CLASSES = 'border-b border-line-soft px-4 py-3.5';
 const LABEL_CLASSES = 'mb-2 text-[11px] font-bold tracking-[0.5px] text-muted-foreground uppercase';
 const PILL_CLASSES =
-  'inline-flex cursor-pointer items-center gap-[5px] rounded-lg border-[1.5px] px-2.5 py-[5px] text-xs transition-colors duration-150';
+  'inline-flex cursor-pointer items-center gap-[5px] rounded-lg border-[1.5px] px-2.5 py-[5px] min-h-10 text-xs transition-colors duration-150';
 const PILL_IDLE = 'border-border bg-card text-foreground';
 const PILL_ACTIVE = 'border-primary bg-accent font-semibold text-accent-dark';
 
@@ -68,7 +68,7 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
 
   return (
     <>
-      <div onClick={onClose} className="fixed inset-0 z-[29]" />
+      <div onClick={onClose} aria-label="Close filters" className="fixed inset-0 z-[29]" />
       <div className={PANEL_CLASSES}>
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -76,14 +76,14 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
             <SlidersHorizontal size={15} className="text-foreground" />
             <span className="text-sm font-bold text-foreground">Filters</span>
             {activeFilterCount > 0 && (
-              <span className="min-w-[18px] rounded-full bg-primary px-[7px] py-px text-center text-[11px] font-bold text-white">{activeFilterCount}</span>
+              <span className="min-w-[18px] rounded-full bg-primary px-[7px] py-px text-center text-[11px] font-bold text-primary-foreground">{activeFilterCount}</span>
             )}
           </div>
           <div className="flex items-center gap-1.5">
             {activeFilterCount > 0 && (
               <button onClick={onClear} className="cursor-pointer border-0 bg-none p-0 text-xs font-semibold text-primary">Clear all</button>
             )}
-            <button onClick={onClose} className="flex cursor-pointer items-center rounded-lg border-0 bg-none p-1 text-muted-foreground"><X size={16} /></button>
+            <button onClick={onClose} className="flex cursor-pointer items-center rounded-lg border-0 bg-none p-2.5 text-foreground"><X size={16} /></button>
           </div>
         </div>
 
@@ -196,7 +196,7 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-muted-foreground">After</span>
-              <input type="date" value={filters.dueAfter || ''} onChange={e => set('dueAfter', e.target.value || null)} className="rounded-lg border-[1.5px] border-border px-2 py-[5px] text-xs text-foreground outline-none" />
+              <input type="date" value={filters.dueAfter || ''} onChange={e => set('dueAfter', e.target.value || null)} className="rounded-lg border-[1.5px] border-border px-2 py-[5px] min-w-0 max-w-full text-xs text-foreground outline-none" />
             </div>
             <span className="text-xs text-ink-faint">–</span>
             <div className="flex items-center gap-1.5">
@@ -249,7 +249,7 @@ export function SearchFilterPanel({ open, onClose, filters, onChange, onClear, a
                     setShowSaveInput(false);
                   }
                 }}
-                className="flex-1 cursor-pointer rounded-btn border-0 bg-primary py-[7px] text-xs font-semibold text-white"
+                className="flex-1 cursor-pointer rounded-btn border-0 bg-primary py-[7px] text-xs font-semibold text-primary-foreground"
               >Save</button>
               <button
                 onClick={() => { setSaveName(''); setShowSaveInput(false); }}

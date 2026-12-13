@@ -1,16 +1,18 @@
 'use client';
 
 import React from 'react';
-import { useParams, notFound } from 'next/navigation';
+import { useParams, useRouter, notFound } from 'next/navigation';
 import { SheetView } from '@/features/flowdeck/components/views';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { TaskLoadError } from '@/components/ui/task-load-error';
 import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
 import { useMemberDirectory } from '@/features/flowdeck/components/ui';
 import { toDateInputValue } from '@/shared/utils/date-only';
+import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 
 export default function ProjectSheetPage() {
+  const router = useRouter();
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
   const state = useFlowDeck();
@@ -44,6 +46,7 @@ export default function ProjectSheetPage() {
     <SheetView
       projectId={projectId}
       tasks={filteredTasks}
+      onOpenTask={id=>router.push(routes.task(projectId,id))}
       onUpdate={(id, patch) => state.updateTask(projectId, id, patch)}
       onAdd={(task) => state.addTask(projectId, task)}
       onRemove={(id) => state.removeTask(projectId, id)}
