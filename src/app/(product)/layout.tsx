@@ -16,7 +16,6 @@ import {
 } from '@/features/flowdeck/components/layout';
 import { BulkActionBar } from '@/features/flowdeck/components/ui';
 import { PageExample } from '@/features/flowdeck/components/ui/PageExample';
-import { NewTaskModal } from '@/features/flowdeck/components/modals';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { routes, replaceProjectInPath, isProjectSheetPath } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
@@ -89,6 +88,12 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
   const routeProjectId = getSingleParam(params?.projectId);
   const createProjectId = routeProjectId || state.currentProjectId;
   const isTalentRoute = pathname.startsWith('/talent');
+  // Legacy grid commands use a store flag; route them to the canonical task workspace.
+  useEffect(() => {
+    if (!state.showNewTask) return;
+    state.setShowNewTask(false);
+    if (createProjectId) router.push(routes.newTask(createProjectId));
+  }, [state.showNewTask, state.setShowNewTask, createProjectId, router]);
 
   // Fetch real project members for the current route so the BulkActionBar
   // assign popover + the TopBar avatar stack + assignee selectors all see
@@ -234,22 +239,6 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
           <PageExample />
           {children}
         </main>
-        {state.showNewTask && routeProjectId && (
-          <NewTaskModal
-            projectStart={state.projects[routeProjectId]?.start || ''}
-            projectName={state.projects[routeProjectId]?.name}
-            sections={state.sectionsByProject[routeProjectId] || []}
-            tasks={state.tasksByProject[routeProjectId] || []}
-            tags={state.tagsByProject[routeProjectId] || []}
-            members={routeProjectMembers}
-            onClose={() => state.setShowNewTask(false)}
-            onCreate={async (input) => {
-              const id = await state.addTask(routeProjectId, input);
-              if (id) { state.setShowNewTask(false); router.push(routes.task(routeProjectId, id)); }
-              return id;
-            }}
-          />
-        )}
         {modal}
 
         {isMobile && (
