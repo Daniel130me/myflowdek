@@ -344,12 +344,18 @@ export async function completeAuthorization(
   });
 }
 
-export function listStorageConnections(userId: string) {
-  return db.storageConnection.findMany({
+export async function listStorageConnections(userId: string) {
+  const connections = await db.storageConnection.findMany({
     where: { userId, provider: 'GOOGLE_DRIVE' },
-    select: { id: true, provider: true, providerEmail: true, createdAt: true, updatedAt: true },
     orderBy: { createdAt: 'asc' },
   });
+  return Promise.all(connections.map(async connection => {
+    let status: 'connected' | 'reconnect_required' | 'unavailable' = 'connected';
+    try { await getValidAccessToken(connection); }
+    catch (error) { status = error instanceof AuthError && error.statusCode === 401 ? 'reconnect_required' : 'unavailable'; }
+    // Return only public metadata, never credentials or tokens.
+    return { id: connection.id, provider: connection.provider, providerEmail: connection.providerEmail, createdAt: connection.createdAt, updatedAt: connection.updatedAt, status };
+  }));
 }
 
 export type StorageDisconnectBlocker = {
