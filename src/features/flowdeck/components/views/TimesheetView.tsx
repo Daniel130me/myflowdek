@@ -2,11 +2,11 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import {
-  TODAY, TEAM, teamById, MEMBER_CAPACITY,
+  TODAY,
   type TimesheetEntry, type Task, type Project,
 } from '@/features/flowdeck/model';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
-import { SectionHeader, Avatar } from '../ui';
+import { SectionHeader, Avatar, useProjectMembers } from '../ui';
 import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
 import { toast } from 'sonner';
@@ -48,7 +48,7 @@ const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function getWeekDays(date: Date): Date[] {
   const d = new Date(date);
-  const diff = d.getDate() - d.getDay() + 1;
+  const diff = d.getDate() - ((d.getDay() + 6) % 7);
   const monday = new Date(d.setDate(diff));
   return Array.from({ length: 7 }, (_, i) => {
     const dd = new Date(monday);
@@ -116,8 +116,10 @@ export function TimesheetView({
   onAddEntry, onUpdateEntry, onDeleteEntry, onSubmit, onApprove,
 }: TimesheetViewProps) {
   const { isMobile } = useViewport();
+  const { members } = useProjectMembers(currentProjectId);
+  const [selectedMember, setSelectedMember] = useState(currentUserId);
+  const selectedUserId = members.some(m => m.id === selectedMember) ? selectedMember : currentUserId;
   const [weekOffset, setWeekOffset] = useState(0);
-  const [selectedUserId, setSelectedUserId] = useState(currentUserId);
   const [notePopover, setNotePopover] = useState<{ taskId: string; dateKey: string; entryId: string } | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -161,7 +163,7 @@ export function TimesheetView({
     return weekEntries.reduce((sum, e) => sum + e.hours, 0);
   }, [weekEntries]);
 
-  const capacity = MEMBER_CAPACITY[selectedUserId] || 40;
+  const capacity = 40;
   const utilization = capacity > 0 ? Math.round((totalHours / capacity) * 100) : 0;
   const isOvertime = totalHours > capacity;
 
@@ -179,6 +181,7 @@ export function TimesheetView({
 
   /* Handle hour input */
   const handleHourChange = useCallback((taskId: string, dateKey: string, value: string) => {
+    if (selectedUserId !== currentUserId) return;
     const numVal = value === '' ? 0 : parseFloat(value);
     if (isNaN(numVal) || numVal < 0 || numVal > 24) return;
 
@@ -206,7 +209,7 @@ export function TimesheetView({
       };
       onAddEntry(entry);
     }
-  }, [entryMap, selectedUserId, currentProjectId, onAddEntry, onUpdateEntry, onDeleteEntry]);
+  }, [entryMap, selectedUserId, currentUserId, currentProjectId, onAddEntry, onUpdateEntry, onDeleteEntry]);
 
   /* Note popover */
   const openNotePopover = useCallback((taskId: string, dateKey: string) => {
@@ -219,11 +222,11 @@ export function TimesheetView({
   }, [entryMap]);
 
   const saveNote = useCallback(() => {
-    if (!notePopover) return;
+    if (!notePopover || selectedUserId !== currentUserId) return;
     onUpdateEntry(notePopover.entryId, { note: noteDraft });
     setNotePopover(null);
     setNoteDraft('');
-  }, [notePopover, noteDraft, onUpdateEntry]);
+  }, [notePopover, noteDraft, onUpdateEntry, selectedUserId, currentUserId]);
 
   /* Submit for approval — uses the dedicated /api/timesheets/submit endpoint
    * when `onSubmit` is provided (the canonical path). Falls back to the
@@ -303,7 +306,7 @@ export function TimesheetView({
   }, [notePopover, saveNote]);
 
   /* ---- Render ---- */
-  const member = teamById[selectedUserId];
+  const member = members.find(m => m.id === selectedUserId);
   const projectName = currentProjectId ? projects[currentProjectId]?.name : '';
 
   const summaryBar = (
@@ -363,15 +366,15 @@ export function TimesheetView({
   const memberSelector = (
     <div className={cn('mb-2.5 flex flex-wrap items-center gap-1.5', isMobile ? 'mb-2.5' : 'mb-3.5')}>
       <span className="mr-0.5 text-xs font-semibold text-muted-foreground">Member:</span>
-      {TEAM.map(m => (
+      {members.map(m => (
         <button
           key={m.id}
-          onClick={() => setSelectedUserId(m.id)}
-          style={dataColorStyle(m.color)}
+          onClick={() => setSelectedMember(m.id)}
+          style={dataColorStyle(m.color || '#64748b')}
           className={cn(
             'flex cursor-pointer items-center gap-[5px] rounded-[20px] border-0 px-2.5 py-1 font-semibold transition-colors duration-150',
             isMobile ? 'text-[11px]' : 'text-xs',
-            selectedUserId === m.id ? 'bg-(--data-color)/10 text-(--data-color)' : 'bg-muted text-muted-foreground',
+            selectedUserId === m.id ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
           )}
         >
           <Avatar id={m.id} size={18} />
@@ -463,7 +466,7 @@ export function TimesheetView({
                             step={0.5}
                             value={hours || ''}
                             placeholder="\u2014"
-                            onChange={e => handleHourChange(task.id, dk, e.target.value)}
+                            readOnly={selectedUserId !== currentUserId} onChange={e => handleHourChange(task.id, dk, e.target.value)}
                             onFocus={ev => { setFocusedCell(cellKey); ev.target.select(); }}
                             onBlur={() => setFocusedCell(null)}
                             className={cellInputCls(focusedCell === cellKey)}
@@ -550,7 +553,7 @@ export function TimesheetView({
                         step={0.5}
                         value={hours || ''}
                         placeholder="\u2014"
-                        onChange={e => handleHourChange(task.id, dk, e.target.value)}
+                        readOnly={selectedUserId !== currentUserId} onChange={e => handleHourChange(task.id, dk, e.target.value)}
                         onFocus={e => e.target.select()}
                         className="h-7 w-12 rounded-md border border-border bg-card p-0 text-center text-xs font-semibold text-foreground outline-none"
                       />
@@ -573,7 +576,7 @@ export function TimesheetView({
   const submitBtn = weekEntries.length > 0 ? (
     <button
       onClick={handleSubmit}
-      disabled={allSubmitted}
+      disabled={allSubmitted || selectedUserId !== currentUserId}
       className={cn(
         'flex items-center gap-1.5 rounded-btn border-0 font-semibold transition-colors duration-150',
         isMobile ? 'px-3.5 py-2 text-xs' : 'px-4.5 py-[9px] text-[13px]',
