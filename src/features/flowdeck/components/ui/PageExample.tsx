@@ -45,7 +45,7 @@ export function PageExample() {
     <details key={key} className="mb-3 w-full shrink-0 rounded-xl border border-border bg-card text-card-foreground">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm font-semibold">
         <BookOpen size={16} className="shrink-0 text-primary" />
-        <span className="min-w-0 flex-1">How to use {example.title}</span>
+        <span className="min-w-0 flex-1">How to use {example.title}<span className="block truncate text-xs font-normal text-muted-foreground">{example.rows[0][0]} · {example.rows[0][1]}</span></span>
         <span className="shrink-0 text-xs font-normal text-muted-foreground">Example</span>
       </summary>
       <div className="border-t border-border px-3 py-3">
