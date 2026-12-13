@@ -154,6 +154,21 @@ export async function completeOnboarding(userId: string, input: OnboardingInput)
       });
     }
 
+    // A separate practice project never modifies the user's named project.
+    // The onboarding claim above ensures it is seeded exactly once.
+    const date = (offset: number) => { const d = new Date(); d.setUTCHours(0,0,0,0); d.setUTCDate(d.getUTCDate()+offset); return d; };
+    const sample = await tx.project.create({ data: { name: 'Sample project — Website launch', description: 'Practice project. Explore the views, edit the tasks or delete this project whenever you like.', color: '#0891B2', ownerId: userId, workspaceId: workspace.id, startDate: date(-3), endDate: date(14) }, select: { id: true, name: true } });
+    await tx.projectMember.create({ data: { projectId: sample.id, userId, role: 'OWNER' } });
+    const examples = [
+      { name: 'Define launch goals', status: 'done', priority: 'medium', progress: 100, from: -3, to: -1 },
+      { name: 'Design the homepage', status: 'in_progress', priority: 'high', progress: 50, from: -1, to: 3 },
+      { name: 'Review content and copy', status: 'review', priority: 'medium', progress: 75, from: 0, to: 4 },
+      { name: 'Test on mobile devices', status: 'backlog', priority: 'high', progress: 0, from: 4, to: 8 },
+      { name: 'Launch website', status: 'backlog', priority: 'urgent', progress: 0, from: 9, to: 9 },
+    ] as const;
+    await tx.task.createMany({ data: examples.map((task, index) => ({ projectId: sample.id, name: task.name, description: 'Example task for learning how FlowDeck works.', status: task.status, priority: task.priority, progress: task.progress, startDate: date(task.from), dueDate: date(task.to), duration: task.to - task.from + 1, sortOrder: index, isMilestone: index === 4, createdById: userId, assigneeId: userId })) });
+    if (!project) project = sample;
+
     // 4. Persist workspace preferences (do not silently discard user config).
     await tx.workspacePreference.create({
       data: {
