@@ -152,8 +152,8 @@ export function BulkActionBar({
  keeps every action (incl. Delete) reachable on
       // phones instead of clipping them offscreen (audit H-24).
       className={cn(
-        'fixed left-1/2 z-[45] flex -translate-x-1/2 flex-wrap items-center justify-center border border-border bg-card text-card-foreground shadow-card-lg max-w-[calc(100vw-32px)] w-max',
-        isMobile ? 'bottom-[76px] gap-[5px] rounded-2xl px-3.5 py-2.5' : 'bottom-5 gap-1 rounded-2xl px-3 py-2',
+        'fixed inset-x-0 mx-auto z-[45] flex flex-wrap items-center justify-center border border-border bg-card text-card-foreground shadow-card-lg max-w-[calc(100vw-32px)] w-max',
+        'bottom-5 gap-1 rounded-2xl px-3 py-2',
       )}
     >
       <span className="rounded-lg bg-primary px-2.5 py-1 text-xs font-bold whitespace-nowrap text-primary-foreground">{count} selected</span>
@@ -166,7 +166,7 @@ export function BulkActionBar({
 
       {/* Assign */}
       <div className="relative">
-        <button onClick={() => { const next = !showAssign; closeAll(); setShowAssign(next); }} title="Assign" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showAssign ? ACTION_ACTIVE : ACTION_IDLE)}>
+        <button onClick={() => { const next = !showAssign; closeAll(); setShowAssign(next); }} title="Assign" aria-label="Assign" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showAssign ? ACTION_ACTIVE : ACTION_IDLE)}>
           <UserPlus size={isMobile ? 17 : 15} />
         </button>
         {showAssign && (
@@ -188,7 +188,7 @@ export function BulkActionBar({
 
       {/* Priority */}
       <div className="relative">
-        <button onClick={() => { closeAll(); setShowPriority(true); }} title="Set priority" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showPriority ? ACTION_ACTIVE : ACTION_IDLE)}>
+        <button onClick={() => { closeAll(); setShowPriority(true); }} title="Set priority" aria-label="Set priority" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showPriority ? ACTION_ACTIVE : ACTION_IDLE)}>
           <Flag size={isMobile ? 17 : 15} />
         </button>
         {showPriority && (
@@ -209,7 +209,7 @@ export function BulkActionBar({
       {/* #34: Status */}
       {onBulkSetStatus && (
         <div className="relative">
-          <button onClick={() => { closeAll(); setShowStatus(true); }} title="Set status" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showStatus ? ACTION_ACTIVE : ACTION_IDLE)}>
+          <button onClick={() => { closeAll(); setShowStatus(true); }} title="Set status" aria-label="Set status" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showStatus ? ACTION_ACTIVE : ACTION_IDLE)}>
             <Play size={isMobile ? 17 : 15} />
           </button>
           {showStatus && (
@@ -231,7 +231,7 @@ export function BulkActionBar({
       {/* #34: Tag */}
       {onBulkAddTag && tags.length > 0 && (
         <div className="relative">
-          <button onClick={() => { closeAll(); setShowTag(true); }} title="Add/remove tag" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showTag ? ACTION_ACTIVE : ACTION_IDLE)}>
+          <button onClick={() => { closeAll(); setShowTag(true); }} title="Add/remove tag" aria-label="Add or remove tag" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showTag ? ACTION_ACTIVE : ACTION_IDLE)}>
             <TagIcon size={isMobile ? 17 : 15} />
           </button>
           {showTag && (
@@ -262,7 +262,7 @@ export function BulkActionBar({
       {/* #34: Due date */}
       {onBulkSetDueDate && (
         <div className="relative">
-          <button onClick={() => { closeAll(); setShowDueDate(true); }} title="Set due date" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showDueDate ? ACTION_ACTIVE : ACTION_IDLE)}>
+          <button onClick={() => { closeAll(); setShowDueDate(true); }} title="Set due date" aria-label="Set due date" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showDueDate ? ACTION_ACTIVE : ACTION_IDLE)}>
             <CalendarDays size={isMobile ? 17 : 15} />
           </button>
           {showDueDate && (
@@ -290,7 +290,7 @@ export function BulkActionBar({
       {/* #34: Move to project */}
       {onBulkMoveToProject && otherProjects.length > 0 && (
         <div className="relative">
-          <button onClick={() => { closeAll(); setShowProject(true); }} title="Move to project" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showProject ? ACTION_ACTIVE : ACTION_IDLE)}>
+          <button onClick={() => { closeAll(); setShowProject(true); }} title="Move to project" aria-label="Move to project" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', showProject ? ACTION_ACTIVE : ACTION_IDLE)}>
             <FolderInput size={isMobile ? 17 : 15} />
           </button>
           {showProject && (
@@ -355,7 +355,7 @@ export function BulkActionBar({
       />
 
       {/* Dismiss */}
-      <button onClick={onClearSelection} title="Clear selection" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', 'bg-muted text-foreground')}>
+      <button onClick={onClearSelection} title="Clear selection" aria-label="Clear selection" className={cn(ACTION_BTN, isMobile ? 'size-[38px]' : 'size-[34px]', 'bg-muted text-foreground')}>
         <X size={isMobile ? 17 : 15} />
       </button>
     </div>
