@@ -35,6 +35,7 @@ interface StorageConnection {
   id: string;
   provider: StorageProvider;
   providerEmail: string | null;
+  status?: 'connected' | 'reconnect_required' | 'unavailable';
 }
 
 const storageProviders = [
@@ -299,13 +300,14 @@ export default function WorkspaceSettingsPage() {
             const connection = storageConnections.find((item) => item.provider === provider);
             return (
               <div key={provider} className={cn(ROW_BASE, isMobile ? 'items-start' : 'items-center')}>
-                <div className={cn(AVATAR_CLASSES, 'rounded-lg', connection ? 'bg-green' : 'bg-ink-faint')}>
+                <div className={cn(AVATAR_CLASSES, 'rounded-lg', connection?.status === 'connected' ? 'bg-green' : 'bg-muted-foreground')}>
                   <HardDrive size={15} />
                 </div>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1 break-all">
                   <div className="text-[13px] font-semibold">{label}</div>
                   <div className="text-[11px] text-muted-foreground">
-                    {connection ? connection.providerEmail ?? 'Connected' : 'Not connected'}
+                    {connection ? connection.providerEmail ?? 'Saved account' : 'Not connected'}
+                    {connection && <span className="block text-xs font-semibold">{connection.status === 'connected' ? 'Connected' : connection.status === 'reconnect_required' ? 'Reconnect required' : 'Connection could not be verified'}</span>}
                   </div>
                 </div>
                 {connection ? (
