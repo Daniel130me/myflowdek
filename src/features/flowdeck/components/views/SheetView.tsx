@@ -59,7 +59,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   // Audit H-30: 12.5px inputs trigger iOS focus zoom; >= 14px keeps the
   // software keyboard from blowing the layout up.
   const inputCellClasses = cn(
-    'w-full min-h-[36px] border-0 bg-transparent text-foreground outline-none box-border [font-family:inherit]',
+    'w-full min-h-[36px] border-0 bg-transparent text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary box-border [font-family:inherit]',
     isMobile ? 'p-2 text-base' : 'px-2.5 py-2 text-[12.5px]',
   );
 
@@ -72,7 +72,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   const stickyCellClasses = (selected: boolean): string => (selected ? 'bg-accent' : 'bg-card');
 
   const visibleCols = allColumns.filter(c => !hidden.has(c.key));
-  const filtered = query.trim() ? tasks.filter(t => t.name.toLowerCase().includes(query.trim().toLowerCase()) || (members.find(m => m.id === t.assignee)?.name || '').toLowerCase().includes(query.toLowerCase())) : tasks;
+  const filtered = query.trim() ? tasks.filter(t => t.name.toLowerCase().includes(query.trim().toLowerCase()) || (members.find(m => m.id === t.assignee)?.name || '').toLowerCase().includes(query.trim().toLowerCase())) : tasks;
   const isSearching = query.trim().length > 0;
 
   const dragState = useRef<{ key: string; startX: number; startWidth: number } | null>(null);
