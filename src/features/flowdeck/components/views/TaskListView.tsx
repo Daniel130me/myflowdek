@@ -34,7 +34,7 @@ const SECTION_INPUT =
 
 /** Tiny ghost delete button on section rows. */
 const SECTION_DELETE_BTN =
-  'flex cursor-pointer rounded-md border-0 bg-transparent p-1 text-muted-foreground opacity-50';
+  'flex cursor-pointer rounded-md border-0 bg-transparent p-1 text-muted-foreground';
 
 /* ---- Section header row for desktop table ---- */
 function DesktopSectionRow({ section, collapsed, onToggle, onRename, onDelete }: {
@@ -222,7 +222,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
   const { isMobile } = useViewport();
   const confirmDialog = useConfirmDialog();
   const { lookup: lookupMember } = useMemberDirectory();
-  const [sortKey, setSortKey] = useState('start');
+  const [sortKey, setSortKey] = useState('manual');
   const [tagFilter, setTagFilter] = useState<Set<string>>(new Set());
   const tagMap = useMemo(() => Object.fromEntries(tags.map(t => [t.id, t])), [tags]);
   const filteredByTag = useMemo(() => {
@@ -231,7 +231,8 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
   }, [tasks, tagFilter]);
   const sorted = useMemo(() => {
     const arr = [...filteredByTag];
-    if (sortKey === 'start') return arr.sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+    if (sortKey === 'manual') return arr;
+    if (sortKey === 'start') return arr.sort((a, b) => (toDateInputValue(a.start) || '9999-12-31').localeCompare(toDateInputValue(b.start) || '9999-12-31'));
     if (sortKey === 'priority') return arr.sort((a, b) => ['urgent', 'high', 'medium', 'low'].indexOf(a.priority) - ['urgent', 'high', 'medium', 'low'].indexOf(b.priority));
     return arr.sort((a, b) => a.name.localeCompare(b.name));
   }, [filteredByTag, sortKey]);
@@ -244,7 +245,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
     const map = new Map<string, Task[]>();
     const unsectioned: Task[] = [];
     for (const t of sorted) {
-      if (t.sectionId) {
+      if (t.sectionId && sections.some(sec => sec.id === t.sectionId)) {
         const arr = map.get(t.sectionId) || [];
         arr.push(t);
         map.set(t.sectionId, arr);
@@ -253,7 +254,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
       }
     }
     return { map, unsectioned };
-  }, [sorted, hasSections]);
+  }, [sorted, hasSections, sections]);
 
   /* Desktop drag-to-reorder state (must be before conditional return) */
   const [dragIdx, setDragIdx] = useState<number | null>(null);
@@ -276,17 +277,17 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
 
   const handleDrop = useCallback((e: React.DragEvent, idx: number) => {
     e.preventDefault();
-    if (dragIdx !== null && dragIdx !== idx) {
+    if (dragIdx !== null && dragIdx !== idx && sorted[dragIdx] && sorted[idx] && sortKey === 'manual') {
       const taskId = sorted[dragIdx].id;
       // Anchor on the neighbour occupying the drop position (audit H-07):
       // `sorted` is filtered/sorted, so its index is meaningless to the
       // store's global order — the target task's id travels with the drop.
       const target = sorted[idx];
-      onReorder(taskId, target ? { beforeTaskId: target.id } : null);
+      if (target && (sorted[dragIdx].sectionId || null) === (target.sectionId || null)) onReorder(taskId, dragIdx < idx ? { afterTaskId: target.id } : { beforeTaskId: target.id });
     }
     setDragIdx(null);
     setOverIdx(null);
-  }, [sorted, dragIdx, onReorder]);
+  }, [sorted, dragIdx, onReorder, sortKey]);
 
   const handleDragEnd = useCallback(() => {
     setDragIdx(null);
@@ -347,7 +348,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
           <div className="ml-[30px] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <Avatar id={t.assignee} size={22} />
-              <span className="text-xs text-muted-foreground">{lookupMember(t.assignee)?.name.split(' ')[0]}</span>
+              <span className="text-xs text-muted-foreground">{lookupMember(t.assignee)?.name.split(' ')[0] || (t.assignee ? 'Unknown' : 'Unassigned')}</span>
             </div>
             <div className="flex items-center gap-2">
               {t.recurrence && (
@@ -356,7 +357,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
               {t.dueDate && dueStatus !== 'none' && (
                 <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-semibold', DUE_CHIP_CLASSES[dueStatus])}>{dueDateOffsetLabel(t.dueDate, t.status)}</span>
               )}
-              <span className="text-xs text-muted-foreground">{fmtRange(t.start, t.duration)}</span>
+              <span className="text-xs text-muted-foreground">{t.start ? fmtRange(t.start, t.duration) : 'No due date'}</span>
             </div>
           </div>
           <div className="ml-[30px] mt-2.5 flex items-center justify-between">
@@ -404,7 +405,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
             'relative cursor-default border-b border-border px-4 py-[11px] text-[13px]',
             dragIdx === idx && 'opacity-40',
           )}
-          draggable
+          draggable={sortKey === 'manual'}
           onDragStart={() => handleDragStart(idx)}
           onDragOver={e => handleDragOver(e, idx)}
           onDragLeave={handleDragLeave}
@@ -450,11 +451,11 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
     <div className={cn('flex w-full flex-wrap items-center gap-2', isMobile ? 'justify-start' : 'justify-end')}>
       {onAddSection && <AddSectionButton onAdd={onAddSection} />}
       <TagFilterBar tags={tags} selectedTagIds={tagFilter} onToggleTag={id => setTagFilter(prev => { const n = new Set(prev); if (n.has(id)) { n.delete(id); } else { n.add(id); } return n; })} onClearAll={() => setTagFilter(new Set())} />
-      {!hasSections && ['start', 'priority', 'name'].map(k => (
+      {!hasSections && ['manual', 'start', 'priority', 'name'].map(k => (
         <button key={k} onClick={() => setSortKey(k)} className={cn(
           'cursor-pointer rounded-btn border border-border px-2.5 py-1.5 font-semibold capitalize',
           isMobile ? 'min-h-9 text-[11px]' : 'text-xs',
-          sortKey === k ? 'bg-foreground text-white' : 'bg-muted text-foreground',
+          sortKey === k ? 'bg-foreground text-background' : 'bg-muted text-foreground',
         )}>{isMobile ? k : `Sort: ${k}`}</button>
       ))}
     </div>
@@ -500,7 +501,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
               onRename={(name) => onRenameSection?.(sec.id, name)}
               onDelete={() => { void confirmDialog({ title: `Delete section "${sec.name}"?`, description: 'Its tasks will be moved to unsectioned.', confirmLabel: 'Delete section' }).then(ok => { if (ok) onDeleteSection?.(sec.id); }); }}
             />
-            {!sec.collapsed && secTasks.map((t, idx) => renderDesktopRow(t, idx))}
+            {!sec.collapsed && secTasks.map(t => renderDesktopRow(t, sorted.findIndex(row => row.id === t.id)))}
           </React.Fragment>
         );
       })}
@@ -509,7 +510,7 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
           {sortedSections.length > 0 && (
             <div className={cn('grid grid-cols-[28px_36px_2.4fr_1fr_1fr_1fr_1.3fr_40px] border-b border-border bg-gray-wash px-4 py-1.5 text-[10px] font-bold tracking-[0.8px] text-muted-foreground uppercase')}><div /><div /><div>UNSECTIONED</div><div /><div /><div /><div /><div /></div>
           )}
-          {tasksBySection.unsectioned.map((t, idx) => renderDesktopRow(t, idx))}
+          {tasksBySection.unsectioned.map(t => renderDesktopRow(t, sorted.findIndex(row => row.id === t.id)))}
         </>
       )}
     </>
@@ -547,11 +548,11 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
           <QuickAddRow onQuickAdd={onQuickAdd} placeholder="Type a task name and press Enter..." isDesktop />
           <style>{`
             .fd-task-row:hover .fd-grip-handle { opacity: 1 !important; }
-            .fd-task-row .fd-grip-handle { opacity: 0.25; transition: opacity 0.15s; }
-            .fd-task-row:hover { background: ${'#F9FAFB'}; }
+            .fd-task-row .fd-grip-handle { opacity: 1; transition: opacity 0.15s; }
+            .fd-task-row:hover { background: var(--muted); }
             /* Pinned name cell follows the row hover tint (sticky bg is solid). */
-            .fd-task-row:hover .fd-sticky-name { background: #F9FAFB; }
-            .fd-section-row:hover { background: #F3F4F6 !important; }
+            .fd-task-row:hover .fd-sticky-name { background: var(--muted); }
+            .fd-section-row:hover { background: var(--muted) !important; }
           `}</style>
         </div>
       </div>
