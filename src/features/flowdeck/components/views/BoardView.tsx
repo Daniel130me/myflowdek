@@ -262,21 +262,27 @@ export function BoardView({
   /* ---------- swimlane groups ---------- */
   const swimlaneGroups = useMemo(() => {
     if (swimlaneBy === 'none') return null;
-    const groups = new Map<string, Task[]>();
+    const groups = new Map<string, { label: string; tasks: Task[] }>();
     filteredTasks.forEach(t => {
-      let key = 'Unassigned';
+      let key = 'unassigned';
+      let label = 'Unassigned';
       if (swimlaneBy === 'assignee') {
         const m = lookupMember(t.assignee);
-        key = t.assignee ? `${m?.name ?? 'Unknown member'} (${t.assignee})` : 'Unassigned';
+        key = 'assignee:' + t.assignee;
+        label = t.assignee ? m?.name ?? 'Unknown member' : 'Unassigned';
       } else if (swimlaneBy === 'priority') {
-        key = PRIORITY_META[t.priority]?.label || t.priority;
+        key = 'priority:' + t.priority;
+        label = PRIORITY_META[t.priority]?.label || t.priority;
       } else if (swimlaneBy === 'tag' && t.tags?.length) {
-        key = [...new Set(t.tags)].sort().map(id => tagMap[id]?.name || id).join(', ');
+        const ids = [...new Set(t.tags)].sort();
+        key = JSON.stringify(ids);
+        label = ids.map(id => tagMap[id]?.name || 'Unknown tag').join(', ');
       } else {
-        key = 'No tags';
+        key = 'no-tags';
+        label = 'No tags';
       }
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(t);
+      if (!groups.has(key)) groups.set(key, { label, tasks: [] });
+      groups.get(key)!.tasks.push(t);
     });
     return groups;
   }, [swimlaneBy, filteredTasks, lookupMember, tagMap]);
@@ -330,7 +336,10 @@ export function BoardView({
       const over = e.over;
       if (dragId && over?.data.current) {
         const targetStatus = (over.data.current.status as string | undefined) ?? null;
-        if (targetStatus) {
+        const targetTaskId = String(over.id).startsWith('card:') ? String(over.id).slice(5) : over.data.current.lastTaskId;
+        const sourceGroup = swimlaneGroups && [...swimlaneGroups.entries()].find(([, group]) => group.tasks.some(t=>t.id===dragId))?.[0];
+        const targetGroup = swimlaneGroups && [...swimlaneGroups.entries()].find(([key, group]) => String(over.id) === `col:${key}:${targetStatus}` || group.tasks.some(t=>t.id===targetTaskId))?.[0];
+        if (targetStatus && (!swimlaneGroups || sourceGroup === targetGroup)) {
           if (dragSourceCol === targetStatus) {
             // Anchor-based reorder (audit H-07): the view's column index is
             // meaningless against the store's global, unfiltered array, so
@@ -367,7 +376,7 @@ export function BoardView({
       setOverCol(null);
       setDragOverIdx(-1);
     },
-    [dragId, dragSourceCol, onReorder, onMove],
+    [dragId, dragSourceCol, onReorder, onMove, swimlaneGroups],
   );
 
   // Reset drag state on cancel (Escape during keyboard drag).
@@ -612,7 +621,7 @@ export function BoardView({
     <div>
       <SectionHeader
         title="Board"
-        subtitle="Drag cards between columns to update status; switch to No grouping to quick-add"
+        subtitle="Drag cards within a group to change status; switch to No grouping to quick-add"
         right={
           <div className="flex items-center gap-2">
             <select
@@ -650,7 +659,8 @@ export function BoardView({
       >
       {swimlaneGroups ? (
         <div className="flex flex-col gap-4">
-          {Array.from(swimlaneGroups.entries()).map(([groupKey, groupTasks]) => {
+          {Array.from(swimlaneGroups.entries()).map(([groupKey, group]) => {
+            const groupTasks = group.tasks;
             const collapsed = collapsedSwimlanes.has(groupKey);
             return (
               <div key={groupKey}>
@@ -659,7 +669,7 @@ export function BoardView({
                   className="flex cursor-pointer items-center gap-2 border-b border-border px-1 py-2"
                 >
                   <Layers size={14} className="text-muted-foreground" />
-                  <span className="text-[13px] font-bold text-foreground">{groupKey}</span>
+                  <span className="text-[13px] font-bold text-foreground">{group.label}</span>
                   <span className="text-[11.5px] text-muted-foreground">({groupTasks.length})</span>
                   <span className="text-[10px] text-muted-foreground">{collapsed ? '\u25B6' : '\u25BC'}</span>
                 </div>
