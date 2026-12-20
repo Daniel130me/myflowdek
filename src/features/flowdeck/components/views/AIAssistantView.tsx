@@ -89,18 +89,33 @@ function SkeletonBar({ pct, idx }: { pct: number; idx: number }) {
 /*  Simple markdown renderer                                                  */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Renders `**bold**` spans as React nodes. AI output can echo task names and
+ * other text written by workspace members, so it must never be injected as
+ * raw HTML (the previous dangerouslySetInnerHTML version allowed script
+ * injection through a crafted task name or model reply).
+ */
+function renderInline(text: string): React.ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') && part.length > 4
+      ? <strong key={i}>{part.slice(2, -2)}</strong>
+      : part,
+  );
+}
+
 function renderMd(text: string) {
   return text.split('\n').map((line, i) => {
-    const bold = (s: string) => s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    if (line.match(/^\s*[-*•]/)) {
-      return <div key={i} className="flex gap-1.5 py-0.5"><span className="shrink-0 text-primary">•</span><span dangerouslySetInnerHTML={{ __html: bold(line.replace(/^\s*[-*•]\s*/, '')) }} /></div>;
+    // A bullet needs whitespace after its marker, so a line that opens with
+    // **bold** text is not mistaken for a list item.
+    if (line.match(/^\s*[-*•]\s+/)) {
+      return <div key={i} className="flex gap-1.5 py-0.5"><span className="shrink-0 text-primary">•</span><span>{renderInline(line.replace(/^\s*[-*•]\s+/, ''))}</span></div>;
     }
     if (line.match(/^\s*\d+\./)) {
-      const num = line.match(/^(\d+)\./)?.[1] || '';
-      return <div key={i} className="flex gap-1.5 py-0.5"><span className="shrink-0 font-semibold text-primary">{num}.</span><span dangerouslySetInnerHTML={{ __html: bold(line.replace(/^\s*\d+\.\s*/, '')) }} /></div>;
+      const num = line.match(/^\s*(\d+)\./)?.[1] || '';
+      return <div key={i} className="flex gap-1.5 py-0.5"><span className="shrink-0 font-semibold text-primary">{num}.</span><span>{renderInline(line.replace(/^\s*\d+\.\s*/, ''))}</span></div>;
     }
     if (!line.trim()) return <div key={i} className="h-1.5" />;
-    return <div key={i} dangerouslySetInnerHTML={{ __html: bold(line) }} />;
+    return <div key={i}>{renderInline(line)}</div>;
   });
 }
 
