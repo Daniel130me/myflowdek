@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { aiRequestSchema } from "@/server/ai/schemas";
 import { generateAiResponse } from "@/server/ai/service";
+import { AiNotConfiguredError } from "@/server/ai/client";
+import { AI_NOT_CONFIGURED_MESSAGE } from "@/server/ai/messages";
 import {
   requireAuthenticatedUser,
   authErrorResponse,
@@ -47,6 +49,9 @@ export async function POST(request: Request) {
     // — raw provider messages must not leak to clients.
     if (error instanceof AuthError) {
       return authErrorResponse(error);
+    }
+    if (error instanceof AiNotConfiguredError) {
+      return NextResponse.json({ error: AI_NOT_CONFIGURED_MESSAGE }, { status: 503 });
     }
     console.error("AI API error:", error);
     return NextResponse.json(

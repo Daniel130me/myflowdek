@@ -9,6 +9,7 @@ import {
   DEFAULT_JOB_TITLE_FALLBACK,
   DEFAULT_AVATAR_COLOR,
   DEMO_CREDENTIALS,
+  DEMO_PASSWORD,
   IS_DEMO_ENV,
   BCRYPT_ROUNDS,
 } from '@/lib/auth.constants';
@@ -210,6 +211,15 @@ export const authOptions: NextAuthOptions = {
           if (!valid) {
             recordAuthFailure(email, RATE_LIMITS.login.windowMs);
             await audit({ userId: user.id, action: 'login_failed', ip, userAgent, meta: { reason: 'wrong_password' } });
+            return null;
+          }
+
+          // Seeded demo accounts share a password that is published in the
+          // repo and the client bundle. If such accounts exist in a
+          // production database, refuse that password so nobody can sign in
+          // as them; the owner can still reset the password by email.
+          if (!IS_DEMO_ENV && password === DEMO_PASSWORD) {
+            await audit({ userId: user.id, action: 'login_failed', ip, userAgent, meta: { reason: 'public_demo_password' } });
             return null;
           }
 
