@@ -126,7 +126,8 @@ export default function ProjectDocumentsPage() {
   }
 
   const drive = connections.find((item) => item.provider === 'GOOGLE_DRIVE');
-  return <main className={styles.page}>
+  // A <div>, not <main>: the product shell already provides the page's main landmark.
+  return <div className={styles.page}>
     <header className={styles.header}>
       <div><div className={styles.eyebrow}><BookOpen size={14} /> Project knowledge</div><h1>Documents</h1><p>Create project-ready Google Docs and Sheets from structured templates.</p></div>
       {drive ? <div className={styles.connected}><Cloud size={16} /> Google Drive · {drive.providerEmail ?? 'Connected'}</div> : <button className={styles.connect} onClick={() => router.push('/settings')}><Cloud size={16} /> Connect Google Drive</button>}
@@ -144,7 +145,7 @@ export default function ProjectDocumentsPage() {
       </div>
       {!filtered.length ? <div className={styles.state}>No templates match these filters.</div> : <div className={styles.grid}>{filtered.map((template) => <article className={styles.card} key={template.id}>
         <div className={styles.cardTop}><div className={styles.fileIcon}><DocumentIcon type={template.documentType} /></div><div className={styles.badges}><span className={styles.typeBadge}>{typeLabel(template.documentType)}</span><span className={styles.badge}>{phaseLabel(template.phase)}</span></div></div>
-        <h2>{template.name}</h2><p>{template.description}</p><div className={styles.tags}>{template.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}</div>
+        <h2>{template.name}</h2><p>{template.description}</p>{/* Tags are internal search keywords (e.g. "google-doc"); the badges above already show type and phase. */}
         <button className={styles.primary} onClick={() => setPreview(template)}>Preview & use</button>
       </article>)}</div>}
     </section> : !documents.length ? <div className={styles.empty}><div className={styles.emptyIcon}><BookOpen size={30} /></div><h2>No project documents yet</h2><p>Choose a template and Flowdek will create a native file in your Google Drive.</p><button className={styles.primary} onClick={() => setTab('templates')}>Browse templates</button></div> : <section className={styles.list}>
@@ -169,5 +170,5 @@ export default function ProjectDocumentsPage() {
 
     {sharing && <ShareFileModal fileId={sharing.id} fileName={sharing.name} isOpen shareEndpoint={`/api/projects/${projectId}/documents/${sharing.id}/share`} onClose={() => setSharing(null)} />}
     {viewer && projectId && <DocumentWorkspace projectId={projectId} document={viewer} onClose={() => setViewer(null)} />}
-  </main>;
+  </div>;
 }

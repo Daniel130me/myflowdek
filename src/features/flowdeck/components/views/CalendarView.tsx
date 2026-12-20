@@ -226,12 +226,17 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
   }
 
   // View mode toggle button
+  // On mobile the agenda list replaces the grid views, so it is one more
+  // mutually exclusive mode: only one pill may look selected at a time.
+  const agendaActive = isMobile && mobileAgenda;
   function pillBtn(label: string, mode: 'month' | 'week' | 'day') {
-    const active = viewMode === mode;
+    const active = !agendaActive && viewMode === mode;
     return (
       <button
         key={mode}
-        onClick={() => setViewMode(mode)}
+        type="button"
+        aria-pressed={active}
+        onClick={() => { setViewMode(mode); setMobileAgenda(false); }}
         className={cn(
           'cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-[11.5px]',
           active ? 'border-primary bg-primary font-bold text-primary-foreground' : 'border-border bg-card font-medium text-foreground',
@@ -514,11 +519,11 @@ export function CalendarView({ tasks, onOpenTask, onQuickAdd, onUpdateTaskDueDat
           {pillBtn('Month', 'month')}
           {pillBtn('Week', 'week')}
           {pillBtn('Day', 'day')}
-          {isMobile && <button type="button" aria-pressed={mobileAgenda} onClick={()=>setMobileAgenda(v=>!v)} className={cn('min-h-10 rounded-lg border px-3 text-xs font-bold',mobileAgenda?'border-primary bg-primary text-primary-foreground':'border-border bg-card text-foreground')}>{mobileAgenda?'Agenda':'Grid'}</button>}
+          {isMobile && <button type="button" aria-pressed={mobileAgenda} onClick={()=>setMobileAgenda(true)} className={cn('cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-[11.5px]',mobileAgenda?'border-primary bg-primary font-bold text-primary-foreground':'border-border bg-card font-medium text-foreground')}>Agenda</button>}
           <div className="mx-0.5 h-5 w-px bg-border" />
-          <button onClick={handlePrev} className={ICON_BTN_CLASSES}><ChevronLeft size={16} /></button>
+          <button type="button" onClick={handlePrev} aria-label="Previous period" className={ICON_BTN_CLASSES}><ChevronLeft size={16} aria-hidden="true" /></button>
           <span className={cn('break-words text-center font-bold tracking-[-0.3px]', isMobile ? 'min-w-[80px] text-[11.5px]' : 'min-w-[160px] text-[13.5px]')}>{getNavLabel()}</span>
-          <button onClick={handleNext} className={ICON_BTN_CLASSES}><ChevronRight size={16} /></button>
+          <button type="button" onClick={handleNext} aria-label="Next period" className={ICON_BTN_CLASSES}><ChevronRight size={16} aria-hidden="true" /></button>
           <button onClick={handleToday} className={cn(ICON_BTN_CLASSES, 'w-auto px-3 text-xs font-semibold')}>Today</button>
         </div>
       } />

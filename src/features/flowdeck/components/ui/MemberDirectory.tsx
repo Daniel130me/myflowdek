@@ -108,7 +108,9 @@ function mapMember(api: ApiProjectMember): MemberInfo {
 export function useProjectMembers(projectId: string | null) {
   const { registerMembers } = useFlowDeck();
   const [members, setMembers] = useState<MemberInfo[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Start as loading when a project is given, so the first render does not
+  // claim "no members" before the request has even started.
+  const [loading, setLoading] = useState(Boolean(projectId));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

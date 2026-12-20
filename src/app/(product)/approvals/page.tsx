@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ApprovalsView } from '@/features/flowdeck/components/views';
 import { useApprovals } from '@/features/flowdeck/hooks/useAdvancedFeatures';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
 import { fetchJson } from '@/lib/fetch-json';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
@@ -13,6 +14,10 @@ import type { ApprovalRequest } from '@/features/flowdeck/model';
 export default function ApprovalsRoutePage() {
   const state = useFlowDeck();
   const projectId = state.currentProjectId;
+  // This page reads the current project's tasks from the store, so it must
+  // load them itself: opening it directly showed no tasks until another
+  // project view had been visited.
+  useProjectTasks(projectId);
   const { data, loading, refetch } = useApprovals(projectId);
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
 

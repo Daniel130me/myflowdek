@@ -6,8 +6,9 @@ import { SessionProvider } from "@/components/providers/SessionProvider";
 
 export const metadata: Metadata = {
   title: "Flowdek - Workflow & Task Management",
-  description: "Modern workflow and task management application built with Next.js, TypeScript, and Tailwind CSS.",
-  keywords: ["Flowdek", "workflow", "task management", "Next.js", "TypeScript", "Tailwind CSS"],
+  // Search/social copy describes the product, not the tech stack it is built on.
+  description: "Plan projects, track tasks and collaborate with your team: boards, timelines, sheets, calendars, budgets and approvals in one workspace.",
+  keywords: ["Flowdek", "project management", "task management", "workflow", "team collaboration"],
   authors: [{ name: "Flowdek Team" }],
   openGraph: {
     title: "Flowdek",

@@ -139,7 +139,7 @@ export const PRIVACY_DOC: LegalDocumentData = {
     {
       heading: '4. Sharing and processors',
       paragraphs: [
-        'We share personal data only with the categories of providers needed to run the service, bound by contract to process it only on our instructions: hosting and database providers; transactional email delivery (currently SMTP via Google); payment processors where a paid plan is purchased; and file-integration providers you explicitly connect, such as Google Drive.',
+        'We share personal data only with the categories of providers needed to run the service, bound by contract to process it only on our instructions: hosting and database providers; transactional email delivery (currently Resend); payment processors where a paid plan is purchased; and file-integration providers you explicitly connect, such as Google Drive.',
         'We may also disclose data where required by law or to protect the rights, property, or safety of FlowDeck, our users, or the public, subject to applicable legal safeguards. A workspace owner\'s administrators can see Content and member details within their workspace, consistent with how the product works.',
       ],
     },

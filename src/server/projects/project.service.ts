@@ -199,7 +199,14 @@ export async function listProjectsForUser(
       project: {
         select: {
           ...projectSelect,
-          members: { select: { userId: true } },
+          // Member profiles ride along so project cards can render real
+          // names/colours without one extra request per project.
+          members: {
+            select: {
+              userId: true,
+              user: { select: { name: true, email: true, avatarColor: true, jobTitle: true } },
+            },
+          },
         },
       },
     },
@@ -252,6 +259,12 @@ export async function listProjectsForUser(
     return {
       ...publicProject,
       members: members.map(({ userId: memberId }) => memberId),
+      memberProfiles: members.map(({ userId: memberId, user }) => ({
+        id: memberId,
+        name: user.name ?? user.email,
+        avatarColor: user.avatarColor,
+        jobTitle: user.jobTitle,
+      })),
       role,
       isFavorite,
       portfolio: {

@@ -53,7 +53,8 @@ export function Avatar({ id, size = 26 }: { id: string; size?: number }) {
   const label = name ? initials(name) : hashInitials(id);
   return (
     <div
-      title={name || id}
+      // Never surface a raw database id as a tooltip.
+      title={name || 'Team member'}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ...dataColorStyle(color) /* dynamic: prop-driven size + data color */ }}
       className="flex shrink-0 items-center justify-center rounded-full bg-(--data-color) font-bold text-white shadow-sm"
     >

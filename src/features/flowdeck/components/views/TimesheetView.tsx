@@ -308,7 +308,7 @@ export function TimesheetView({
 
   /* ---- Render ---- */
   const member = members.find(m => m.id === selectedUserId);
-  const projectName = currentProjectId ? projects[currentProjectId]?.name : '';
+  const projectName = (currentProjectId && projects[currentProjectId]?.name) || '';
 
   const summaryBar = (
     <div className={cn('flex flex-wrap', isMobile ? 'mb-3.5 gap-2' : 'mb-4.5 gap-3.5')}>
@@ -389,7 +389,7 @@ export function TimesheetView({
   if (userTasks.length === 0) {
     return (
       <div>
-        <SectionHeader title="Timesheet" subtitle={`${member?.name || 'Team member'} \u2022 ${projectName}`} />
+        <SectionHeader title="Timesheet" subtitle={[member?.name || 'Team member', projectName].filter(Boolean).join(' • ')} />
         {weekNav}
         {memberSelector}
         <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card px-5 py-[60px]">
@@ -466,7 +466,7 @@ export function TimesheetView({
                             max={24}
                             step={0.5}
                             value={hours || ''}
-                            placeholder="\u2014"
+                            placeholder="—"
                             readOnly={selectedUserId !== currentUserId || Boolean(entryMap.get(task.id + '::' + dk)?.submitted)} onChange={e => handleHourChange(task.id, dk, e.target.value)}
                             onFocus={ev => { setFocusedCell(cellKey); ev.target.select(); }}
                             onBlur={() => setFocusedCell(null)}
@@ -553,7 +553,7 @@ export function TimesheetView({
                         max={24}
                         step={0.5}
                         value={hours || ''}
-                        placeholder="\u2014"
+                        placeholder="—"
                         readOnly={selectedUserId !== currentUserId || Boolean(entryMap.get(task.id + '::' + dk)?.submitted)} onChange={e => handleHourChange(task.id, dk, e.target.value)}
                         onFocus={e => e.target.select()}
                         className="h-7 w-12 rounded-md border border-border bg-card p-0 text-center text-xs font-semibold text-foreground outline-none"
@@ -672,7 +672,7 @@ export function TimesheetView({
     <div>
       <SectionHeader
         title="Timesheet"
-        subtitle={`${member?.name || 'Team member'} \u2022 ${projectName}`}
+        subtitle={[member?.name || 'Team member', projectName].filter(Boolean).join(' • ')}
         right={headerActions}
       />
       {weekNav}

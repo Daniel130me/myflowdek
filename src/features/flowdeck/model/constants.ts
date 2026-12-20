@@ -18,11 +18,12 @@ export const PRIORITY_META: Record<string, { label: string }> = {
   urgent: { label: "Urgent" },
 };
 
-export const RAID_META: Record<string, { label: string }> = {
-  risk: { label: "Risk" },
-  assumption: { label: "Assumption" },
-  issue: { label: "Issue" },
-  dependency: { label: "Dependency" },
+/** `pluralLabel` is spelled out because naive "+ s" pluralising gave "Dependencys". */
+export const RAID_META: Record<string, { label: string; pluralLabel: string }> = {
+  risk: { label: "Risk", pluralLabel: "Risks" },
+  assumption: { label: "Assumption", pluralLabel: "Assumptions" },
+  issue: { label: "Issue", pluralLabel: "Issues" },
+  dependency: { label: "Dependency", pluralLabel: "Dependencies" },
 };
 export const RAID_ORDER = ["risk", "assumption", "issue", "dependency"];
 

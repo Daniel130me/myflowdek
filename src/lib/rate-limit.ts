@@ -92,6 +92,10 @@ export function rateLimit(key: string, config: RateLimitConfig): { allowed: bool
   return { allowed: true };
 }
 
+/** Bucket used when no trustworthy client IP is available. */
+const SHARED_CLIENT_ID = 'unknown';
+let sharedBucketWarned = false;
+
 /** Extract a client identifier from a Request (IP address, with fallback).
  *
  * `x-forwarded-for` is client-spoofable when the request did NOT come
@@ -104,7 +108,25 @@ export function getClientId(request: Request): string {
     const forwarded = request.headers.get('x-forwarded-for');
     if (forwarded) return forwarded.split(',')[0].trim();
   }
-  return request.headers.get('x-real-ip') ?? 'unknown';
+  const realIp = request.headers.get('x-real-ip');
+  if (realIp) return realIp;
+  warnSharedBucketOnce();
+  return SHARED_CLIENT_ID;
+}
+
+/**
+ * In production, falling back to the shared bucket means EVERY anonymous
+ * visitor shares one limit (e.g. 5 sign-ups per minute site-wide). Log it
+ * once so a missing TRUST_PROXY setting is visible in the host's logs.
+ */
+function warnSharedBucketOnce(): void {
+  if (sharedBucketWarned || process.env.NODE_ENV !== 'production') return;
+  sharedBucketWarned = true;
+  console.warn(
+    '[rate-limit] No client IP available (TRUST_PROXY is not "true" and no x-real-ip header). ' +
+    'All anonymous requests share one rate-limit bucket. Set TRUST_PROXY=true when the app runs ' +
+    "behind your host's proxy (Render, Northflank, Vercel).",
+  );
 }
 
 /**

@@ -4,7 +4,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Search, Diamond, GripVertical, ChevronUp, ChevronDown, ExternalLink, LayoutList, Table2 } from 'lucide-react';
 import { STATUS_META, PRIORITY_META, SHEET_COLUMNS, getDueDateStatus, dueDateOffsetLabel, type Task, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
 import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
-import { SectionHeader, TaskCheckbox, useProjectMembers } from '../ui';
+import { SectionHeader, TaskCheckbox, useProjectMembers, useMemberDirectory } from '../ui';
 import { GridToolbar, type GridActions } from '../toolbar';
 import { useViewport } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
@@ -41,7 +41,12 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
   const { isMobile } = useViewport();
   // Real project members for the assignee <select>. Registered into the
   // global MemberDirectory so Avatar + lookups resolve real users.
-  const { members } = useProjectMembers(projectId);
+  const { members, loading: membersLoading } = useProjectMembers(projectId);
+  const { lookup: lookupMember } = useMemberDirectory();
+  /** Label for an assignee not in the loaded member list: a known name, a
+   *  loading hint while the list is still fetching, or a removed member. */
+  const offListAssigneeLabel = (userId: string) =>
+    lookupMember(userId)?.name ?? (membersLoading ? 'Loading…' : 'Former or unknown member');
   const allColumns = [...SHEET_COLUMNS, ...grid.customCols.map(c => ({ ...c, width: 140 } as const))];
   const [widths, setWidths] = useState<Record<string, number>>(() => Object.fromEntries(allColumns.map(c => [c.key, c.width])));
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -203,7 +208,7 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
       case 'description':
         return <input className={cn(inputCellClasses, t.description ? 'text-foreground' : 'text-ink-faint')} value={t.description || ''} placeholder="Add description…" onChange={e => onUpdate(t.id, { description: e.target.value })} />;
       case 'select-assignee':
-        return <select className={inputCellClasses} value={t.assignee} onChange={e => onUpdate(t.id, { assignee: e.target.value })}><option value="">Unassigned</option>{t.assignee && !members.some(m=>m.id===t.assignee) && <option value={t.assignee}>Former or unknown member</option>}{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>;
+        return <select className={inputCellClasses} value={t.assignee} onChange={e => onUpdate(t.id, { assignee: e.target.value })}><option value="">Unassigned</option>{t.assignee && !members.some(m=>m.id===t.assignee) && <option value={t.assignee}>{offListAssigneeLabel(t.assignee)}</option>}{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>;
       case 'date':
         if (col.key === 'dueDate') {
           const dueStatus = getDueDateStatus(t.dueDate, t.status);

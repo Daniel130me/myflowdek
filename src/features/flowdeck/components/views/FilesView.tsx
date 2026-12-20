@@ -71,7 +71,7 @@ export function FilesView({
         <div className="p-12 text-center text-sm text-muted-foreground">
           <Cloud size={36} className="mb-3 inline-block text-border" />
           <div className="mb-1 font-semibold text-foreground">No connected files yet</div>
-          <div>Attach files directly from Google Drive, OneDrive, or Dropbox.</div>
+          <div>Attach files directly from Google Drive.</div>
         </div>
       </div>
     );

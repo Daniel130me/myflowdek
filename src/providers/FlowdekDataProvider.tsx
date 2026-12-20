@@ -23,6 +23,21 @@ export function FlowdekDataProvider({ children }: { children: React.ReactNode })
     }
   }, [session?.user?.id, session?.user?.name, value]);
 
+  // Register the signed-in user in the member directory straight away, so
+  // their own avatar shows their initials and colour on every screen (it
+  // otherwise waited for a project's member list to load).
+  const { registerMembers } = value;
+  const sessionUser = session?.user;
+  useEffect(() => {
+    if (!sessionUser?.id) return;
+    registerMembers([{
+      id: sessionUser.id,
+      name: sessionUser.name ?? sessionUser.email ?? '',
+      role: sessionUser.jobTitle ?? undefined,
+      color: sessionUser.avatarColor ?? undefined,
+    }]);
+  }, [sessionUser?.id, sessionUser?.name, sessionUser?.email, sessionUser?.jobTitle, sessionUser?.avatarColor, registerMembers]);
+
   return (
     <FlowdekDataContext.Provider value={value}>
       {children}

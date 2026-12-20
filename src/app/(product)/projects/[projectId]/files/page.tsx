@@ -79,7 +79,7 @@ export default function ProjectFilesPage() {
             })}
           </select>
         ) : (
-          <button onClick={() => router.push('/settings')} className="cursor-pointer rounded-lg border-0 bg-primary px-2.5 py-[7px] text-white">
+          <button type="button" onClick={() => router.push(routes.settings())} className="cursor-pointer rounded-lg border border-border bg-card px-2.5 py-[7px] text-xs font-semibold text-foreground">
             Connect storage
           </button>
         )}

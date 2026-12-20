@@ -37,7 +37,7 @@ export function RaidView({ items, onAdd, onUpdate, onRemove, projectId }: { item
         } />
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
           {['all', ...RAID_ORDER].map(f => (
-            <button key={f} onClick={() => setFilter(f)} className={cn('min-h-9 cursor-pointer whitespace-nowrap rounded-full border border-border px-3.5 py-[7px] text-xs font-semibold capitalize', filter === f ? 'border-foreground bg-foreground text-white' : 'bg-muted text-foreground')}>{f === 'all' ? 'All' : RAID_META[f].label + 's'}</button>
+            <button key={f} onClick={() => setFilter(f)} className={cn('min-h-9 cursor-pointer whitespace-nowrap rounded-full border border-border px-3.5 py-[7px] text-xs font-semibold capitalize', filter === f ? 'border-foreground bg-foreground text-white' : 'bg-muted text-foreground')}>{f === 'all' ? 'All' : RAID_META[f].pluralLabel}</button>
           ))}
         </div>
         {showForm && (
@@ -90,7 +90,7 @@ export function RaidView({ items, onAdd, onUpdate, onRemove, projectId }: { item
       } />
       <div className="mb-3.5 flex flex-wrap gap-1.5">
         {['all', ...RAID_ORDER].map(f => (
-          <button key={f} onClick={() => setFilter(f)} className={cn('cursor-pointer whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-xs font-semibold capitalize', filter === f ? 'border-foreground bg-foreground text-white' : 'bg-muted text-foreground')}>{f === 'all' ? 'All' : RAID_META[f].label + 's'}</button>
+          <button key={f} onClick={() => setFilter(f)} className={cn('cursor-pointer whitespace-nowrap rounded-full border border-border px-3 py-1.5 text-xs font-semibold capitalize', filter === f ? 'border-foreground bg-foreground text-white' : 'bg-muted text-foreground')}>{f === 'all' ? 'All' : RAID_META[f].pluralLabel}</button>
         ))}
       </div>
       {showForm && (

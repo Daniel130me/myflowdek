@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, notFound } from 'next/navigation';
 import { Users, UserPlus, UserMinus, Crown } from 'lucide-react';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { useAuth } from '@/features/flowdeck/components/auth';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { toast } from 'sonner';
@@ -35,7 +34,6 @@ const BTN_CLASSES = 'min-h-11 w-full cursor-pointer rounded-lg border-0 bg-prima
 export default function ProjectTeamPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
   const auth = useAuth();
   const workspace = useOptionalWorkspaceContext();
 
@@ -72,7 +70,7 @@ export default function ProjectTeamPage() {
   useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
   // Determine current user's role for authorization.
-  const currentMember = members.find(m => m.user.email === auth.user?.email);
+  const currentMember = members.find(m => m.userId === auth.user?.id);
   const canManage = currentMember?.role === 'OWNER' || currentMember?.role === 'ADMIN';
 
   const handleChangeRole = async (userId: string, role: string) => {
@@ -113,8 +111,6 @@ export default function ProjectTeamPage() {
     fetchMembers();
   };
 
-  const tasks = state.tasksByProject[projectId!] ?? [];
-  const timeLogs = state.timeLogsByProject[projectId!] ?? [];
 
   if (loading) {
     return <TableSkeleton />;

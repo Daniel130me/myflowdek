@@ -137,6 +137,20 @@ backoff, and the general mutation rate limit is enforced centrally in
 sets the standard forwarding headers (`X-Forwarded-For` / `X-Real-IP`) so the
 IP axis sees real client addresses instead of the proxy IP.
 
+`X-Forwarded-For` is only read when **`TRUST_PROXY=true`** is set. Set it on
+Render, Northflank and Vercel. Without it (and without an `X-Real-IP` header)
+every anonymous visitor shares one rate-limit bucket, so the whole site gets
+5 sign-ups and 30 sign-in attempts per minute. The app logs a
+`[rate-limit] No client IP available` warning once when this happens.
+
+## 5.1 Scheduled jobs
+
+Recurring tasks only get their next copy when something calls
+`POST /api/cron/recurrence` with the header `x-cron-secret: <CRON_SECRET>`.
+Set `CRON_SECRET` and add an hourly cron job on your host (Render Cron Job,
+Northflank job, or any external scheduler). In production the endpoint
+refuses to run without the secret.
+
 ---
 
 ## 6. Post-deploy smoke checklist

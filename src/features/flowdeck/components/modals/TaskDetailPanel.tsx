@@ -113,7 +113,7 @@ function TagPicker({ tags, taskTags, onToggle, onAddTag, onRemoveTag }: { tags: 
               })}
             </div>
           ) : (
-            <span className="text-[13px] text-muted-foreground">Add tags\u2026</span>
+            <span className="text-[13px] text-muted-foreground">Add tags…</span>
           )}
         </button>
         {open && (
@@ -135,7 +135,7 @@ function TagPicker({ tags, taskTags, onToggle, onAddTag, onRemoveTag }: { tags: 
               {tags.length === 0 && !showCreate && <div className="px-3 py-2 text-center text-xs text-muted-foreground">No tags yet. Create one below.</div>}
               {showCreate ? (
                 <div className="mt-1 border-t border-border p-2">
-                  <input ref={inputRef} value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') { setShowCreate(false); setNewName(''); } }} placeholder="Tag name\u2026" className="mb-1.5 w-full rounded-lg border-[1.5px] border-primary px-2.5 py-[7px] text-xs outline-none" />
+                  <input ref={inputRef} value={newName} onChange={e => setNewName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') handleCreate(); if (e.key === 'Escape') { setShowCreate(false); setNewName(''); } }} placeholder="Tag name…" className="mb-1.5 w-full rounded-lg border-[1.5px] border-primary px-2.5 py-[7px] text-xs outline-none" />
                   <div className="flex items-center justify-between">
                     <div className="flex gap-1">
                       {TAG_CREATE_COLORS.map(c => (

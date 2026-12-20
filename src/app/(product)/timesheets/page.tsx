@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { TimesheetView } from '@/features/flowdeck/components/views';
 import { useTimesheets } from '@/features/flowdeck/hooks/useAdvancedFeatures';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { SelectProjectNotice } from '@/features/flowdeck/components/views';
@@ -18,6 +19,10 @@ import {
 export default function TimesheetsRoutePage() {
   const state = useFlowDeck();
   const projectId = state.currentProjectId;
+  // This page reads the current project's tasks from the store, so it must
+  // load them itself: opening it directly showed no tasks until another
+  // project view had been visited.
+  useProjectTasks(projectId);
   const { data, loading, refetch } = useTimesheets(projectId);
   const [entries, setEntries] = useState<TimesheetEntry[]>([]);
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import type { Project } from '@/features/flowdeck/model';
+import type { Project, MemberInfo } from '@/features/flowdeck/model';
 import { toDateInputValue } from '@/shared/utils/date-only';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import {
@@ -27,7 +27,33 @@ export interface ApiProject {
   updatedAt?: string;
   isFavorite: boolean;
   members?: string[];
+  /** Name/colour of each member, used to fill the shared member directory. */
+  memberProfiles?: ApiMemberProfile[];
   portfolio?: NonNullable<Project['portfolio']>;
+}
+
+/** Minimal member profile included with each project in the list response. */
+export interface ApiMemberProfile {
+  id: string;
+  name: string;
+  avatarColor: string | null;
+  jobTitle: string | null;
+}
+
+/** Map list-response member profiles to the member directory shape. */
+export function mapMemberProfiles(projects: ApiProject[]): MemberInfo[] {
+  const byId = new Map<string, MemberInfo>();
+  for (const project of projects) {
+    for (const profile of project.memberProfiles ?? []) {
+      byId.set(profile.id, {
+        id: profile.id,
+        name: profile.name,
+        role: profile.jobTitle ?? undefined,
+        color: profile.avatarColor ?? undefined,
+      });
+    }
+  }
+  return [...byId.values()];
 }
 
 export const PROJECT_CREATED_EVENT = 'flowdeck:project-created';
@@ -68,7 +94,7 @@ export function useProjects(workspaceId: string | null) {
   const [projects, setProjects] = useState<Record<string, Project>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { syncProjects, upsertProject, removeProjectFromCache } = useFlowDeck();
+  const { syncProjects, upsertProject, removeProjectFromCache, registerMembers } = useFlowDeck();
   const requestId = useRef(0);
   const activeWorkspace = useRef(workspaceId);
   activeWorkspace.current = workspaceId;
@@ -84,11 +110,15 @@ export function useProjects(workspaceId: string | null) {
       const res = await fetch(`/api/workspaces/${workspaceId}/projects?includeArchived=true`);
       if (!res.ok) throw new Error('Failed to load projects');
       const data = await res.json();
+      const apiProjects = (data.projects ?? []) as ApiProject[];
       const mapped: Record<string, Project> = {};
-      for (const p of (data.projects ?? []) as ApiProject[]) {
+      for (const p of apiProjects) {
         mapped[p.id] = mapProject(p);
       }
       if (!isCurrent()) return;
+      // Fill the member directory so avatars on project cards show names,
+      // not initials derived from raw user ids.
+      registerMembers(mapMemberProfiles(apiProjects));
       setProjects(mapped);
       setLoadedWorkspace(workspaceId);
       // Sync the API results into the shared store so every consumer (sidebar,
@@ -102,7 +132,7 @@ export function useProjects(workspaceId: string | null) {
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [workspaceId, syncProjects]);
+  }, [workspaceId, syncProjects, registerMembers]);
 
   useEffect(() => {
     setProjects({});
