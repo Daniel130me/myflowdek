@@ -74,25 +74,30 @@ test('project overview page does not re-fetch the project already loaded by the 
 });
 
 test('projects portfolio page reads the workspace list from the hook instead of the global store', () => {
-  const page = readFileSync(join(process.cwd(), 'src/app/(product)/projects/page.tsx'), 'utf8');
+  const page = readFileSync(join(process.cwd(), 'src/app/(product)/projects/(portfolio)/page.tsx'), 'utf8');
 
   assert.ok(page.includes('projects: workspaceProjects'));
   assert.ok(!page.includes('const projects = state.projects'));
 });
 
-test('post-login navigation keeps one projects-specific loading experience', () => {
+test('post-login navigation keeps one loading placeholder per page', () => {
+  const app = (path: string) => join(process.cwd(), 'src/app/(product)', path);
   const loginPage = readFileSync(join(process.cwd(), 'src/app/(auth)/login/page.tsx'), 'utf8');
-  const productLayout = readFileSync(join(process.cwd(), 'src/app/(product)/layout.tsx'), 'utf8');
-  const productLoadingPath = join(process.cwd(), 'src/app/(product)/loading.tsx');
-  const projectsLoadingPath = join(process.cwd(), 'src/app/(product)/projects/loading.tsx');
-  const projectsLoading = readFileSync(projectsLoadingPath, 'utf8');
+  const productLayout = readFileSync(app('layout.tsx'), 'utf8');
+  const portfolioLoading = readFileSync(app('projects/(portfolio)/loading.tsx'), 'utf8');
+  const projectLoading = readFileSync(app('projects/[projectId]/loading.tsx'), 'utf8');
+  const projectLayout = readFileSync(app('projects/[projectId]/layout.tsx'), 'utf8');
 
   assert.ok(loginPage.includes('router.replace(postLoginUrl)'));
   assert.ok(!loginPage.includes('window.location.href = postLoginUrl'));
-  assert.ok(!existsSync(productLoadingPath), 'product routes must not share an overview-specific fallback');
-  assert.ok(existsSync(projectsLoadingPath));
-  assert.ok(projectsLoading.includes('<ProjectListSkeleton />'));
-  assert.ok(productLayout.includes('pathname === routes.projects() ? <ProjectListSkeleton />'));
+  assert.ok(!existsSync(app('loading.tsx')), 'product routes must not share an overview-specific fallback');
+  // A loading.tsx directly under /projects would wrap every project page in the
+  // portfolio-list skeleton, which then swaps to a different skeleton.
+  assert.ok(!existsSync(app('projects/loading.tsx')), 'the portfolio skeleton must not wrap project pages');
+  assert.ok(portfolioLoading.includes('<ProjectListSkeleton />'));
+  assert.ok(projectLoading.includes('<RouteSkeleton />'));
+  assert.ok(projectLayout.includes('<RouteSkeleton />'));
+  assert.ok(productLayout.includes('skeletonForPath(pathname)'));
 });
 
 test('task detail route keeps loading until the task fetch resolves and stays above the bottom nav', () => {
