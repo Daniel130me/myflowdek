@@ -138,13 +138,18 @@ export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: Onboa
 
   const handleFinalSubmit = useCallback(() => {
     onComplete({
+      // Step 1's profile choices. They were only passed to a no-op local
+      // updater, so the name, role and avatar colour picked here were lost.
+      name: displayName.trim() || user.name,
+      jobTitle: resolvedRole,
+      avatarColor,
       projectName: projectName.trim() || 'My First Project',
       projectColor,
       projectDesc: projectDesc.trim(),
       invitedMembers: [...invitedMembers],
       preferences: { defaultView, enableNotifications: enableNotifs, theme: themeChoice },
     });
-  }, [projectName, projectColor, projectDesc, invitedMembers, defaultView, enableNotifs, themeChoice, onComplete]);
+  }, [displayName, user.name, resolvedRole, avatarColor, projectName, projectColor, projectDesc, invitedMembers, defaultView, enableNotifs, themeChoice, onComplete]);
 
   const canProceed = useMemo(() => {
     if (step === 0) {

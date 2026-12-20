@@ -122,7 +122,11 @@ export async function completeOnboarding(userId: string, input: OnboardingInput)
     });
 
     // 1. Create the workspace (tenant).
-    const workspaceName = input.projectName?.trim() || `${user.name ?? user.email}'s Workspace`;
+    // The workspace is named after the person, not their first project:
+    // naming it after the project made Settings show the project name as
+    // the workspace name. A profile name from step 1 takes priority.
+    const ownerName = input.name?.trim() || user.name || user.email;
+    const workspaceName = `${ownerName}'s Workspace`;
     const baseSlug = slugify(workspaceName);
     const slug = await uniqueSlug(tx, baseSlug, userId);
 

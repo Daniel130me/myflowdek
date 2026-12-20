@@ -19,6 +19,10 @@ export interface UserProfile {
 }
 
 export interface OnboardingData {
+  /** Profile from step 1 (persisted on the user by the onboarding API). */
+  name?: string;
+  jobTitle?: string;
+  avatarColor?: string;
   projectName: string;
   projectColor: string;
   projectDesc: string;

@@ -87,8 +87,10 @@ export async function executeAutomations(
   }
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
- * Scheduled processor for approaching due dates.
+ * Scheduled processor for approaching due dates. Run once per day.
  * Queries non-completed tasks matching enabled due_date_approaching automation rules.
  */
 export async function processDueDateAutomations(projectId?: string): Promise<number> {
@@ -106,21 +108,27 @@ export async function processDueDateAutomations(projectId?: string): Promise<num
 
   if (dueDateRules.length === 0) return 0;
 
-  const now = new Date();
+  // Due dates are calendar dates stored at UTC midnight. Each rule matches
+  // exactly ONE target day (today + daysBefore), so running this job once a
+  // day fires each task once. The old open-ended "due on or before" window
+  // also matched every overdue task, re-firing on every run.
+  const todayUtc = new Date();
+  todayUtc.setUTCHours(0, 0, 0, 0);
   let executedCount = 0;
 
   for (const rule of dueDateRules) {
     const trigger = rule.trigger as { type: string; daysBefore?: number };
     const daysBefore = typeof trigger.daysBefore === 'number' ? trigger.daysBefore : 1;
-    const windowEnd = new Date(now.getTime() + (daysBefore + 1) * 24 * 60 * 60 * 1000);
+    const targetDayStart = new Date(todayUtc.getTime() + daysBefore * DAY_MS);
+    const targetDayEnd = new Date(targetDayStart.getTime() + DAY_MS);
 
     const tasks = await db.task.findMany({
       where: {
         projectId: rule.projectId,
         status: { not: 'done' },
         dueDate: {
-          not: null,
-          lte: windowEnd,
+          gte: targetDayStart,
+          lt: targetDayEnd,
         },
       },
       select: {

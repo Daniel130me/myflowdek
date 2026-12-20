@@ -12,6 +12,8 @@ import { useConfirmDialog } from '@/features/flowdeck/components/ui';
 import { formatDate } from '@/shared/utils/format';
 import { dataColorStyle } from '@/features/flowdeck/model/palette';
 import { cn } from '@/lib/utils';
+import { SettingsSection } from '@/features/flowdeck/components/settings/SettingsSection';
+import { AccountSettings } from '@/features/flowdeck/components/settings/AccountSettings';
 
 interface WorkspaceMember {
   userId: string;
@@ -267,11 +269,14 @@ export default function WorkspaceSettingsPage() {
     <div className={cn('min-h-full bg-background text-foreground', isMobile ? 'pt-[18px]' : 'pt-1')}>
       <div className="mx-auto max-w-[800px] pb-[70px]">
         <h1 className={cn('flex items-center gap-2 font-extrabold', isMobile ? 'mb-5 text-xl' : 'mb-7 text-2xl')}>
-          <Settings size={24} className="text-primary" /> Workspace Settings
+          <Settings size={24} className="text-primary" /> Settings
         </h1>
 
+        {/* Personal account: profile + password (workspace settings follow). */}
+        <AccountSettings />
+
         {/* General */}
-        <Section title="General" icon={Building2}>
+        <SettingsSection title="General" icon={Building2}>
           <label className={LABEL_CLASSES}>Workspace name</label>
           <div className={cn('mb-4 flex gap-2', isMobile ? 'flex-col' : 'flex-row')}>
             <input
@@ -289,10 +294,10 @@ export default function WorkspaceSettingsPage() {
             </button>
           </div>
           <div className={META_CLASSES}>Slug: {selectedWs?.slug}</div>
-        </Section>
+        </SettingsSection>
 
         {/* Personal connected storage */}
-        <Section title={'Your Connected Storage'} icon={HardDrive}>
+        <SettingsSection title={'Your Connected Storage'} icon={HardDrive}>
           <div className="mb-3 text-xs leading-snug text-muted-foreground">
             Files you upload are saved in your own cloud account. Flowdek stores file metadata and encrypted access credentials, not file bytes.
           </div>
@@ -330,10 +335,10 @@ export default function WorkspaceSettingsPage() {
               </div>
             );
           })}
-        </Section>
+        </SettingsSection>
 
         {/* Members */}
-        <Section title={`Members (${members.length})`} icon={Users}>
+        <SettingsSection title={`Members (${members.length})`} icon={Users}>
           {loading ? (
             <div className="text-[13px] text-muted-foreground">Loading members…</div>
           ) : (
@@ -375,10 +380,10 @@ export default function WorkspaceSettingsPage() {
               </div>
             ))
           )}
-        </Section>
+        </SettingsSection>
 
         {/* Invitations */}
-        <Section title={`Pending Invitations (${invitations.filter(i => i.status === 'PENDING').length})`} icon={Mail}>
+        <SettingsSection title={`Pending Invitations (${invitations.filter(i => i.status === 'PENDING').length})`} icon={Mail}>
           {/* Invite form */}
           {canManageInvitations && (
             <div className="mb-4 flex flex-wrap gap-2">
@@ -422,11 +427,11 @@ export default function WorkspaceSettingsPage() {
           {!loading && invitations.filter(i => i.status === 'PENDING').length === 0 && (
             <div className="text-[13px] text-muted-foreground">No pending invitations.</div>
           )}
-        </Section>
+        </SettingsSection>
 
         {/* Danger Zone */}
         {isOwner && (
-          <Section title="Danger Zone" icon={Shield} danger>
+          <SettingsSection title="Danger Zone" icon={Shield} danger>
             <div className={cn(ROW_BASE, isMobile ? 'items-start' : 'items-center')}>
               <div className="flex-1">
                 <div className="text-[13px] font-semibold">Delete this workspace</div>
@@ -436,7 +441,7 @@ export default function WorkspaceSettingsPage() {
                 <Trash2 size={14} className="mr-1 inline" />Delete
               </button>
             </div>
-          </Section>
+          </SettingsSection>
         )}
       </div>
       {invitationToRevoke && (
@@ -454,25 +459,6 @@ export default function WorkspaceSettingsPage() {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function Section({ title, icon: Icon, children, danger }: { title: string; icon: any; children: React.ReactNode; danger?: boolean }) {
-  const { isMobile } = useViewport();
-  return (
-    <div className={cn(
-      'rounded-xl border bg-card',
-      isMobile ? 'mb-3.5 p-4' : 'mb-5 p-6',
-      danger ? 'border-[#FECACA]' : 'border-border',
-    )}>
-      <h2 className={cn(
-        'mb-4 flex items-center gap-2 text-base font-bold',
-        danger ? 'text-red' : 'text-foreground',
-      )}>
-        <Icon size={18} className={danger ? 'text-red' : 'text-primary'} /> {title}
-      </h2>
-      {children}
     </div>
   );
 }

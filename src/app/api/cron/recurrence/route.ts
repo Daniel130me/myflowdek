@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { processRecurringTasks } from '@/server/tasks/recurrence.service';
+import { rejectUnauthorizedCron } from '@/server/cron/authorize';
 
 /**
  * POST /api/cron/recurrence
@@ -20,25 +21,8 @@ import { processRecurringTasks } from '@/server/tasks/recurrence.service';
  * is optional so the route can be exercised locally.
  */
 export async function POST(request: Request) {
-  const cronSecret = process.env.CRON_SECRET;
-  const isProduction = process.env.NODE_ENV === 'production';
-
-  // Fail closed: production deployments MUST configure CRON_SECRET.
-  if (isProduction && !cronSecret) {
-    console.error('[cron/recurrence] CRON_SECRET is not set in production — refusing to run');
-    return NextResponse.json(
-      { error: 'Cron secret not configured' },
-      { status: 503 },
-    );
-  }
-
-  // Verify the cron secret (when configured).
-  if (cronSecret) {
-    const headerSecret = request.headers.get('x-cron-secret');
-    if (headerSecret !== cronSecret) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-  }
+  const refusal = rejectUnauthorizedCron(request, 'recurrence');
+  if (refusal) return refusal;
 
   try {
     const created = await processRecurringTasks();

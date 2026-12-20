@@ -151,6 +151,11 @@ Set `CRON_SECRET` and add an hourly cron job on your host (Render Cron Job,
 Northflank job, or any external scheduler). In production the endpoint
 refuses to run without the secret.
 
+"Due date approaching" automation rules run from
+`POST /api/cron/automations` (same header). Call it **once a day**: each run
+fires a rule for tasks due exactly `daysBefore` days later, so a daily
+schedule fires each task once.
+
 ---
 
 ## 6. Post-deploy smoke checklist

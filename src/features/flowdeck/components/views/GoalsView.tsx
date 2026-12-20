@@ -304,6 +304,10 @@ export function GoalsView({ goals, keyResults, onAddGoal, onUpdateGoal, onDelete
             <Target size={40} className="mx-auto mb-3 block text-ink-faint" />
             <div className="mb-1 text-[15px] font-semibold">No goals yet</div>
             <div className="text-[13px]">Add your first goal to start tracking OKRs.</div>
+            {/* UX: start right from the empty state instead of hunting for the header button. */}
+            <button type="button" onClick={() => setShowForm(true)} className={cn(BTN_PRIMARY, 'mx-auto mt-4')}>
+              <Plus size={16} /> Create your first goal
+            </button>
           </div>
         )}
       </div>

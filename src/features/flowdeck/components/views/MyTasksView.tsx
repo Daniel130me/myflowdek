@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Calendar, AlertTriangle, Clock, CheckCircle2, List, Columns3, ChevronLeft, ChevronRight, Pin, Search } from 'lucide-react';
-import { getDueDateStatus, dueDateOffsetLabel, STATUS_META, STATUS_ORDER, type Tag, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
+import { getDueDateStatus, dueDateOffsetLabel, STATUS_META, STATUS_ORDER, PRIORITY_META, type Tag, type TaskStatus, type TaskPriority } from '@/features/flowdeck/model';
 import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 import { DUE_CHIP_CLASSES, dataColorStyle } from '@/features/flowdeck/model/palette';
 import { TaskCheckbox, TagPills, SectionHeader, StatusPill, PriorityFlag } from '../ui';
@@ -116,7 +116,7 @@ export function MyTasksView({ tasks, tagsByProject, onOpenTask, onToggleComplete
       </div>
       {editing === t.id && !compact && <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
         <label className="flex flex-col gap-1 text-xs">Status<select className={control} value={t.status} disabled={saving} onChange={e=>void onUpdateTask(t.id,{status:e.target.value as TaskStatus})}>{STATUS_ORDER.map(s=><option key={s} value={s}>{STATUS_META[s].label}</option>)}</select></label>
-        <label className="flex flex-col gap-1 text-xs">Priority<select className={control} value={t.priority} disabled={saving} onChange={e=>void onUpdateTask(t.id,{priority:e.target.value as TaskPriority})}>{priorities.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
+        <label className="flex flex-col gap-1 text-xs">Priority<select className={control} value={t.priority} disabled={saving} onChange={e=>void onUpdateTask(t.id,{priority:e.target.value as TaskPriority})}>{priorities.map(p=><option key={p} value={p}>{PRIORITY_META[p]?.label ?? p}</option>)}</select></label>
         <label className="flex flex-col gap-1 text-xs">Due date<input type="date" className={control} value={t.dueDate || ''} disabled={saving} onChange={e=>void onUpdateTask(t.id,{dueDate:e.target.value || null})}/></label>
       </div>}
     </article>;
@@ -154,7 +154,7 @@ export function MyTasksView({ tasks, tagsByProject, onOpenTask, onToggleComplete
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-w-0 flex-1 basis-full items-center gap-2 rounded-lg border border-border px-2"><Search size={16}/><input aria-label="Search tasks" placeholder="Search tasks…" className="min-h-10 min-w-0 flex-1 bg-transparent text-base outline-none" value={query} onChange={e=>setQuery(e.target.value)}/></label>
         <select className={control} aria-label="Filter by project" value={projectFilter} onChange={e=>setProjectFilter(e.target.value)}><option value="">All projects</option>{projects.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select>
-        <select className={control} aria-label="Filter by priority" value={priorityFilter} onChange={e=>setPriorityFilter(e.target.value)}><option value="">All priorities</option>{priorities.map(p=><option key={p} value={p}>{p}</option>)}</select>
+        <select className={control} aria-label="Filter by priority" value={priorityFilter} onChange={e=>setPriorityFilter(e.target.value)}><option value="">All priorities</option>{priorities.map(p=><option key={p} value={p}>{PRIORITY_META[p]?.label ?? p}</option>)}</select>
         <select className={control} aria-label="Filter by status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">All statuses</option>{STATUS_ORDER.map(s=><option key={s} value={s}>{STATUS_META[s].label}</option>)}</select>
         <select className={control} aria-label="Filter by deadline" value={dateFilter} onChange={e=>setDateFilter(e.target.value)}><option value="">All deadlines</option>{dateGroups.map(g=><option key={g}>{g}</option>)}</select>
         <button className={control} onClick={resetFilters}>Clear filters</button>
