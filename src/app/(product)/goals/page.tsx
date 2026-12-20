@@ -60,7 +60,13 @@ export default function GoalsRoutePage() {
     try {
       const res = await fetch(`/api/workspaces/${ws.selectedWorkspaceId}/goals`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: goal.title, description: goal.description }),
+        // Send the dates picked in the form too; they used to be dropped here.
+        body: JSON.stringify({
+          title: goal.title,
+          description: goal.description,
+          startDate: goal.startDate || null,
+          endDate: goal.endDate || null,
+        }),
       });
       if (!res.ok) throw new Error('Failed');
       toast.success('Goal created');

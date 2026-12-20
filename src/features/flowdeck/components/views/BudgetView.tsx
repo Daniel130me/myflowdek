@@ -196,12 +196,14 @@ export function BudgetView({
     setFormStart(localDateString(TODAY));
     setFormEnd('');
     setShowBudgetForm(false);
-    toast.success('Budget created');
+    // Success/failure toasts come from the page once the server answers;
+    // an optimistic toast here contradicted a later failure.
   }, [formName, formProjectId, formTotal, formCurrency, formStart, formEnd, currentProjectId, onAddBudget]);
 
   const handleDeleteBudget = useCallback((id: string) => {
     onDeleteBudget(id);
-    toast.success('Budget deleted');
+    // Success/failure toasts come from the page once the server answers;
+    // an optimistic toast here contradicted a later failure.
   }, [onDeleteBudget]);
 
   const handleAddExpense = useCallback((budgetId: string) => {
@@ -233,7 +235,8 @@ export function BudgetView({
     setExpCategory('Other');
     setExpDate(localDateString(TODAY));
     setAddingExpenseFor(null);
-    toast.success('Expense added');
+    // Success/failure toasts come from the page once the server answers;
+    // an optimistic toast here contradicted a later failure.
   }, [expDesc, expAmount, expCategory, expDate, budgets, expenses, onAddExpense, onUpdateBudget, myUserId]);
 
   const handleDeleteExpense = useCallback((expenseId: string, budgetId: string) => {
@@ -244,7 +247,8 @@ export function BudgetView({
     const bExpenses = expenses.filter(e => e.budgetId === budgetId && e.id !== expenseId);
     const newSpent = bExpenses.reduce((s, e) => s + e.amount, 0);
     onUpdateBudget(budgetId, { spent: newSpent });
-    toast.success('Expense deleted');
+    // Success/failure toasts come from the page once the server answers;
+    // an optimistic toast here contradicted a later failure.
   }, [expenses, onDeleteExpense, onUpdateBudget]);
 
   const toggleExpand = useCallback((id: string) => {

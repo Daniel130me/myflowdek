@@ -2,11 +2,12 @@ import { db } from '@/server/db/client';
 import { Prisma } from '@prisma/client';
 import { AuthError } from '@/server/auth/authorization';
 import { z } from 'zod';
+import { dateOrDateTime } from '@/server/validation/date-input';
 
 export const createTimesheetSchema = z.object({
   projectId: z.string().min(1),
   taskId: z.string().optional().nullable(),
-  date: z.iso.datetime(),
+  date: dateOrDateTime,
   hours: z.number().positive().max(24),
   note: z.string().trim().max(500).optional(),
 });
@@ -14,7 +15,7 @@ export const createTimesheetSchema = z.object({
 export const updateTimesheetSchema = z.object({
   hours: z.number().min(0).max(24).optional(),
   note: z.string().trim().max(500).optional(),
-  date: z.iso.datetime().optional(),
+  date: dateOrDateTime.optional(),
 });
 
 export type CreateTimesheetInput = z.infer<typeof createTimesheetSchema>;
