@@ -3,15 +3,27 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { useAuth, OnboardingFlow } from '@/features/flowdeck/components/auth';
 import { routes } from '@/shared/navigation/routes';
+import { readRedirectParam } from '@/shared/navigation/safe-redirect';
 import { AuthPageSkeleton } from '@/components/ui/skeleton';
+
+/**
+ * Where to go once onboarding is done: the validated `?redirect=` target
+ * (for example an invitation the user opened before signing up), else the
+ * projects list. Read from window.location to avoid a Suspense boundary.
+ */
+function postOnboardingUrl(): string {
+  return readRedirectParam(window.location.search) ?? routes.projects();
+}
 
 export default function AuthOnboardingPage() {
   const auth = useAuth();
   const router = useRouter();
   const { update: updateSession } = useSession();
+  const { setTheme } = useTheme();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -21,7 +33,7 @@ export default function AuthOnboardingPage() {
       if (!auth.isAuthenticated) {
         router.replace(routes.login());
       } else if (auth.isOnboarded) {
-        router.replace(routes.projects());
+        router.replace(postOnboardingUrl());
       }
     }
   }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, router]);
@@ -36,9 +48,13 @@ export default function AuthOnboardingPage() {
     setSubmitting(true);
     const result = await auth.completeOnboarding(data);
     if (result.ok) {
+      // Apply the theme picked in the wizard right away (it was only being
+      // stored server-side, so the app kept the old theme).
+      const chosenTheme = data?.preferences?.theme;
+      if (chosenTheme) setTheme(chosenTheme);
       // Refetch the session so `isOnboarded` flips to true before navigate.
       await updateSession();
-      router.push(routes.projects());
+      router.push(postOnboardingUrl());
     } else {
       setSubmitting(false);
       // Failures must be visible: the wizard stays mounted, so surface both a
@@ -57,7 +73,8 @@ export default function AuthOnboardingPage() {
       projectColor: '#C2410C',
       projectDesc: '',
       invitedMembers: [],
-      preferences: { defaultView: 'dashboard', enableNotifications: true, theme: 'light' },
+      // Skipping keeps the app's default theme (follow the system setting).
+      preferences: { defaultView: 'dashboard', enableNotifications: true, theme: 'system' },
     });
 
   return (

@@ -87,7 +87,8 @@ export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: Onboa
   // Step 3 state
   const [defaultView, setDefaultView] = useState('dashboard');
   const [enableNotifs, setEnableNotifs] = useState(true);
-  const [themeChoice, setThemeChoice] = useState<'light' | 'dark' | 'system'>('light');
+  // Matches the app-wide default (next-themes defaultTheme="system").
+  const [themeChoice, setThemeChoice] = useState<'light' | 'dark' | 'system'>('system');
 
   const [focused, setFocused] = useState<string | null>(null);
 
@@ -385,10 +386,14 @@ export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: Onboa
               >
                 {displayName.trim() ? displayName.trim().split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase() : '?'}
               </div>
-              <div className="flex max-w-[200px] flex-wrap justify-center gap-1.5">
-                {PROJECT_COLORS.map(c => (
+              {/* 8 swatches (20px) + 7 gaps (6px) = 202px: keep them on one row. */}
+              <div className="flex max-w-[210px] flex-wrap justify-center gap-1.5">
+                {PROJECT_COLORS.map((c, i) => (
                   <button
                     key={c}
+                    type="button"
+                    aria-label={`Avatar colour ${i + 1} of ${PROJECT_COLORS.length}`}
+                    aria-pressed={avatarColor === c}
                     onClick={() => setAvatarColor(c)}
                     style={dataColorStyle(c)}
                     className={cn(SWATCH_BASE, 'h-5 w-5 rounded-full', avatarColor === c ? SWATCH_SELECTED : SWATCH_IDLE)}
@@ -418,9 +423,12 @@ export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: Onboa
                 {displayName.trim() ? displayName.trim().split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase() : '?'}
               </div>
               <div className="flex max-w-[160px] flex-wrap justify-center gap-1.5">
-                {PROJECT_COLORS.map(c => (
+                {PROJECT_COLORS.map((c, i) => (
                   <button
                     key={c}
+                    type="button"
+                    aria-label={`Avatar colour ${i + 1} of ${PROJECT_COLORS.length}`}
+                    aria-pressed={avatarColor === c}
                     onClick={() => setAvatarColor(c)}
                     style={dataColorStyle(c)}
                     className={cn(SWATCH_BASE, 'h-[18px] w-[18px] rounded-full', avatarColor === c ? SWATCH_SELECTED : SWATCH_IDLE)}
@@ -503,9 +511,12 @@ export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: Onboa
         <div className="mb-5">
           <label className={cn(FIELD_LABEL, 'mb-2')}>Project color</label>
           <div className="flex flex-wrap gap-2.5">
-            {PROJECT_COLORS.map(c => (
+            {PROJECT_COLORS.map((c, i) => (
               <button
                 key={c}
+                type="button"
+                aria-label={`Project colour ${i + 1} of ${PROJECT_COLORS.length}`}
+                aria-pressed={projectColor === c}
                 onClick={() => setProjectColor(c)}
                 style={dataColorStyle(c)}
                 className={cn(SWATCH_BASE, 'h-8 w-8 rounded-[10px]', projectColor === c ? SWATCH_SELECTED_THICK : SWATCH_IDLE)}
@@ -683,6 +694,10 @@ export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: Onboa
             <div className="text-xs text-muted-foreground">Get notified about task updates, mentions, and deadlines</div>
           </div>
           <button
+            type="button"
+            role="switch"
+            aria-checked={enableNotifs}
+            aria-label="Enable notifications"
             onClick={() => setEnableNotifs(v => !v)}
             className={cn(
               'relative h-[26px] w-12 shrink-0 cursor-pointer rounded-full border-0 p-0 transition-colors duration-200',

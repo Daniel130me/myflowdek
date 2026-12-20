@@ -18,6 +18,7 @@ import { BulkActionBar } from '@/features/flowdeck/components/ui';
 import { PageExample } from '@/features/flowdeck/components/ui/PageExample';
 import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
 import { routes, replaceProjectInPath, isProjectSheetPath } from '@/shared/navigation/routes';
+import { withRedirectParam } from '@/shared/navigation/safe-redirect';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import type { TopBarHandle } from '@/features/flowdeck/components/layout/TopBar';
 import { Toaster } from '@/components/ui/sonner';
@@ -30,6 +31,12 @@ import { ProjectListSkeleton, ProductShellSkeleton } from '@/components/ui/skele
  * class on <html> drives every token via Tailwind's dark: variants, so this
  * shell carries no theme state at all.
  */
+/** Current path + query + hash, used as the post-auth return target. */
+function currentLocation(): string {
+  const { pathname, search, hash } = window.location;
+  return `${pathname}${search}${hash}`;
+}
+
 export default function ProductLayout({ children, modal }: { children: React.ReactNode; modal?: React.ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
@@ -38,9 +45,11 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
   useEffect(() => {
     if (auth.ready) {
       if (!auth.isAuthenticated) {
-        router.replace(routes.login());
+        // Keep the page the visitor asked for (a shared task link, an email
+        // link) so they land back on it after signing in / onboarding.
+        router.replace(withRedirectParam(routes.login(), currentLocation()));
       } else if (!auth.isOnboarded) {
-        router.replace(routes.onboarding());
+        router.replace(withRedirectParam(routes.onboarding(), currentLocation()));
       }
     }
   }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, router]);

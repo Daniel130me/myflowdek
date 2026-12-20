@@ -28,6 +28,7 @@ export const routes = {
   shortcuts: () => '/shortcuts',
   command: () => '/command',
   settings: () => '/settings',
+  admin: () => '/admin',
   talentDirectory: () => '/talent',
   talentInvitations: () => '/talent/invitations',
   talentOpportunities: () => '/talent/opportunities',
