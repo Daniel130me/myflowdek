@@ -5,6 +5,8 @@
 export const routes = {
   // Auth routes
   login: () => '/login',
+  /** Opens the login page on its sign-up form (read by the login page's `mode` param). */
+  signup: () => '/login?mode=signup',
   forgotPassword: () => '/forgot-password',
   resetPassword: () => '/reset-password',
   onboarding: () => '/onboarding',

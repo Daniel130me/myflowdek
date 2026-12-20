@@ -199,20 +199,6 @@ export function ProductShellSkeleton({
 }
 
 // ---------------------------------------------------------------------------
-// 4. RootPageSkeleton — centered pulsing logo for root redirect page
-// ---------------------------------------------------------------------------
-
-export function RootPageSkeleton() {
-  useSkeletonKeyframe();
-
-  return (
-    <div className="flex h-dvh items-center justify-center bg-background">
-      <Skeleton width={48} height={48} borderRadius="50%" />
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // 5. ProjectOverviewSkeleton / ViewContentSkeleton — project dashboard / overview
 // ---------------------------------------------------------------------------
 

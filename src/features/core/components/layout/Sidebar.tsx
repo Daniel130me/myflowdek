@@ -13,6 +13,7 @@ import { routes } from '@/shared/navigation/routes';
 import type { WorkspaceSummary } from '../../hooks/useWorkspaces';
 import type { Project } from '@/features/core/model';
 import { cn } from '@/lib/utils';
+import { BrandMark } from '@/components/brand/BrandMark';
 
 /** Shared class strings for the sidebar's nav rows (dark chrome tokens). */
 const NAV_ROW = 'relative flex w-full items-center gap-2.5 rounded-btn px-3 py-2.5 text-left text-[13.5px] font-medium transition-colors duration-150';
@@ -63,9 +64,7 @@ export function Sidebar({ project, projects, onOpenProject, pendingMyTasks = 0, 
   return (
     <aside className="flex h-full min-h-0 w-[248px] shrink-0 flex-col overflow-y-auto bg-sidebar">
       <div className="flex items-center gap-2.5 px-5 pt-6 pb-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-linear-to-br from-[#FE8029] to-[#FF9F5A] shadow-[0_2px_8px_rgba(254,128,41,0.3)]">
-          <div className="h-3 w-3 rounded-[4px] bg-white" />
-        </div>
+        <BrandMark size="md" />
         <span className="text-lg font-bold tracking-[-0.5px] text-white">Swifter Manager</span>
       </div>
 

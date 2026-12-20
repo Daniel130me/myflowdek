@@ -8,6 +8,7 @@ import { SectionHeader } from '../ui';
 import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
 import { toast } from 'sonner';
+import { extractErrorMessage } from '@/lib/api-client';
 import {
   Sparkles, FileText, ShieldAlert, UserCheck, ListTree,
   Send, RefreshCw, Loader2, MessageSquare, Bot, User, AlertCircle,
@@ -249,7 +250,9 @@ export function AIAssistantView({ tasks, projects, currentProjectId, currentUser
   /* API helper */
   const callAI = useCallback(async (type: string, context: Record<string, unknown>) => {
     const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, context }) });
-    if (!res.ok) { const err = await res.json().catch(() => ({ message: 'Network error' })); throw new Error(err.message || 'Request failed'); }
+    // The API answers `{ error }` (e.g. 503 when AI is not configured) or
+    // `{ message }`; extractErrorMessage reads either shape.
+    if (!res.ok) throw new Error(extractErrorMessage(await res.json().catch(() => null), res.status));
     const data = await res.json();
     return data.message as string;
   }, []);
@@ -297,7 +300,7 @@ export function AIAssistantView({ tasks, projects, currentProjectId, currentUser
       setChatMessages(prev => [...prev, { id: 'msg_' + Math.random().toString(36).slice(2, 8), role: 'ai', text: aiText, timestamp: Date.now() }]);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed';
-      setChatMessages(prev => [...prev, { id: 'msg_' + Math.random().toString(36).slice(2, 8), role: 'ai', text: 'Sorry, I encountered an error: ' + msg + '. Please try again.', timestamp: Date.now() }]);
+      setChatMessages(prev => [...prev, { id: 'msg_' + Math.random().toString(36).slice(2, 8), role: 'ai', text: `Sorry, I couldn't answer that. ${msg}`, timestamp: Date.now() }]);
     } finally { setChatLoading(false); setTimeout(() => chatInputRef.current?.focus(), 100); }
   }, [chatInput, chatLoading, callAI, projectName, tasks]);
 

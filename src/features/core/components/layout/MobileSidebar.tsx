@@ -14,6 +14,7 @@ import { routes } from '@/shared/navigation/routes';
 import type { WorkspaceSummary } from '../../hooks/useWorkspaces';
 import type { Project } from '@/features/core/model';
 import { cn } from '@/lib/utils';
+import { BrandMark } from '@/components/brand/BrandMark';
 
 /** Shared class strings for the drawer's nav rows (dark chrome tokens). */
 const NAV_ROW = 'relative flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium';
@@ -78,9 +79,7 @@ export function MobileSidebar({
     >
         <div className="flex items-center justify-between px-4 pt-5 pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-[30px] w-[30px] items-center justify-center rounded-[9px] bg-linear-to-br from-[#FE8029] to-[#FF9F5A] shadow-[0_2px_8px_rgba(254,128,41,0.3)]">
-              <div className="h-2.5 w-2.5 rounded-[3px] bg-white" />
-            </div>
+            <BrandMark size="sm" />
             <span className="text-base font-bold tracking-[-0.5px] text-white">Swifter Manager</span>
           </div>
           <button onClick={onClose} aria-label="Close navigation menu" className="cursor-pointer rounded-btn p-2 text-sidebar-muted">

@@ -31,8 +31,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased bg-background text-foreground" suppressHydrationWarning>
         {/* Theme lives on <html> as a `dark` class (see globals.css tokens).
-            storageKey matches the legacy localStorage key so existing users'
-            saved preference survives the migration. `suppressHydrationWarning`
+            storageKey is the app's own key in localStorage. `suppressHydrationWarning`
             on <html> is required by next-themes' no-flash script. */}
         <ThemeProvider
           attribute="class"
