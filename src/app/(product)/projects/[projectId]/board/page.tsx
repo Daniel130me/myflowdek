@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { BoardView } from '@/features/core/components/views';
 import { useAppStore } from '@/features/core/store/useAppStore';
 import { TaskLoadError } from '@/components/ui/task-load-error';
+import { RouteSkeleton } from '@/components/ui/route-skeleton';
 import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
 import { useProjectTags } from '@/features/core/hooks/useProjectTags';
 import { useProjectFiles } from '@/features/core/hooks/useProjectFiles';
@@ -62,7 +63,8 @@ export default function ProjectBoardPage() {
   }, [projectTasks, state.searchQuery, state.searchFilters, lookupMember]);
 
   if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
-  if (tasksLoading) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading tasks…</p>;
+  // Same placeholder as the project layout, so loading reads as one step.
+  if (tasksLoading) return <RouteSkeleton />;
 
   return (
     <BoardView

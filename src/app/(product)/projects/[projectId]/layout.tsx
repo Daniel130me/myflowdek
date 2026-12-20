@@ -5,7 +5,7 @@ import { useParams, notFound } from 'next/navigation';
 import { useAppStore } from '@/features/core/store/useAppStore';
 import { useProject } from '@/features/core/hooks/useProject';
 import { useProjectCustomFields } from '@/features/core/hooks/useProjectCustomFields';
-import { ProjectOverviewSkeleton } from '@/components/ui/skeleton';
+import { RouteSkeleton } from '@/components/ui/route-skeleton';
 
 /**
  * Project-scoped layout.
@@ -69,7 +69,7 @@ export default function ProjectLayout({ children }: { children: React.ReactNode 
   // is otherwise one render where a child can mistake the missing store entry
   // for a real 404 during a hard refresh.
   if (!projectExistsInStore && (loading || project)) {
-    return <ProjectOverviewSkeleton />;
+    return <RouteSkeleton />;
   }
 
   return <>{children}</>;

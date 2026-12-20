@@ -141,8 +141,10 @@ export function ProductShellSkeleton({
   return (
     <div className="flex h-dvh flex-row overflow-hidden">
       {/* ---- Sidebar ---- */}
+      {/* Hidden on phones: the real mobile shell has no sidebar, so showing
+          one here made the layout jump once the app loaded. */}
       <div
-        className="flex flex-col gap-2.5 bg-sidebar px-4 py-5"
+        className="hidden flex-col gap-2.5 bg-sidebar px-4 py-5 md:flex"
         // dynamic value from props
         style={{ width: sidebarWidth, minWidth: sidebarWidth }}
       >
@@ -167,7 +169,7 @@ export function ProductShellSkeleton({
       {/* ---- Main area (topbar + content) ---- */}
       <div className="flex flex-1 flex-col">
         <div
-          className="flex items-center justify-between border-b border-border bg-card px-6"
+          className="flex items-center justify-between border-b border-border bg-card px-3 md:px-6"
           // dynamic value from props
           style={{ height: topbarHeight, minHeight: topbarHeight }}
         >
@@ -181,8 +183,15 @@ export function ProductShellSkeleton({
         </div>
 
         {/* Content area placeholder */}
-        <div className="flex flex-1 flex-col gap-5 overflow-y-auto bg-background px-8 py-7">
+        <div className="flex flex-1 flex-col gap-5 overflow-y-auto bg-background px-3 py-4 md:px-8 md:py-7">
           {content ?? <ProjectOverviewSkeleton />}
+        </div>
+
+        {/* Phone bottom navigation placeholder (matches the real BottomNav). */}
+        <div className="flex h-16 items-center justify-around border-t border-border bg-card md:hidden">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} width={28} height={28} borderRadius={8} />
+          ))}
         </div>
       </div>
     </div>

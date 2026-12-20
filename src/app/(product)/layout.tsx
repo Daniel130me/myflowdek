@@ -22,7 +22,8 @@ import { withRedirectParam } from '@/shared/navigation/safe-redirect';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import type { TopBarHandle } from '@/features/core/components/layout/TopBar';
 import { Toaster } from '@/components/ui/sonner';
-import { ProjectListSkeleton, ProductShellSkeleton } from '@/components/ui/skeleton';
+import { ProductShellSkeleton } from '@/components/ui/skeleton';
+import { skeletonForPath } from '@/components/ui/route-skeleton';
 
 /**
  * Authenticated product shell.
@@ -295,6 +296,6 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
  * skeleton before its own data request starts.
  */
 function ProductLoadingShell({ pathname }: { pathname: string }) {
-  const content = pathname === routes.projects() ? <ProjectListSkeleton /> : undefined;
-  return <ProductShellSkeleton content={content} />;
+  // Same content skeleton the page itself shows while loading its data.
+  return <ProductShellSkeleton content={skeletonForPath(pathname)} />;
 }

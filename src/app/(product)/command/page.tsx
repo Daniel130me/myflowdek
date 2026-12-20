@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import ProjectsPortfolioPage from '../projects/page';
+import ProjectsPortfolioPage from '../projects/(portfolio)/page';
 import { CommandPalette } from '@/features/core/components/ui';
 import { useAppStore } from '@/features/core/store/useAppStore';
 import { routes } from '@/shared/navigation/routes';

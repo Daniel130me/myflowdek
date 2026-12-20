@@ -5,6 +5,7 @@ import { useParams, useRouter, notFound } from 'next/navigation';
 import { SheetView } from '@/features/core/components/views';
 import { useAppStore } from '@/features/core/store/useAppStore';
 import { TaskLoadError } from '@/components/ui/task-load-error';
+import { RouteSkeleton } from '@/components/ui/route-skeleton';
 import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
 import { useMemberDirectory } from '@/features/core/components/ui';
 import { toDateInputValue } from '@/shared/utils/date-only';
@@ -40,7 +41,8 @@ export default function ProjectSheetPage() {
   });
 
   if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
-  if (tasksLoading) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading tasks…</p>;
+  // Same placeholder as the project layout, so loading reads as one step.
+  if (tasksLoading) return <RouteSkeleton />;
 
   return (
     <SheetView
