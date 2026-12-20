@@ -301,7 +301,7 @@ export function PublishOpportunityModal({
               <Globe className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold">Flowdek Talent Opportunity</h2>
+              <h2 className="text-lg font-bold">Swifter Manager Talent Opportunity</h2>
               <p className="text-xs text-muted-foreground">
                 Publish this task to the Talent Network marketplace to receive qualified proposals.
               </p>

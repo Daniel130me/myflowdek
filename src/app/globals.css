@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens — single source of truth for Flowdek styling.
+ * Design tokens — single source of truth for Swifter Manager styling.
  *
  * Every color, radius, and shadow used by app components is declared here as
  * a CSS custom property and exposed to Tailwind through `@theme inline`, so
@@ -18,8 +18,8 @@
  * objects.
  *
  * The values reproduce the palettes that previously lived in
- * `src/features/flowdeck/model/constants.ts` (COLORS) and
- * `src/features/flowdeck/hooks/useTheme.tsx` (DARK_COLORS/DARK_LAYOUT) so the
+ * `src/features/core/model/constants.ts` (COLORS) and
+ * `src/features/core/hooks/useTheme.tsx` (DARK_COLORS/DARK_LAYOUT) so the
  * migration is visually faithful.
  */
 @theme inline {
@@ -43,7 +43,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* --- Flowdek surface vocabulary ------------------------------------ */
+  /* --- Swifter Manager surface vocabulary ------------------------------------ */
   --color-paper-warm: var(--paper-warm);
   --color-line-soft: var(--line-soft);
   /* Tertiary text tone — between muted-foreground (#6B7280) and placeholder gray. */
@@ -146,7 +146,7 @@
   --chart-4: #D97706;
   --chart-5: #16A34A;
 
-  /* Flowdek surface vocabulary */
+  /* Swifter Manager surface vocabulary */
   --paper-warm: #F5F5F7;
   --line-soft: #F3F4F6;
   --ink-faint: #9CA3AF;

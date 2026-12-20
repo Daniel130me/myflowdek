@@ -2,19 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { ApprovalsView } from '@/features/flowdeck/components/views';
-import { useApprovals } from '@/features/flowdeck/hooks/useAdvancedFeatures';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { ApprovalsView } from '@/features/core/components/views';
+import { useApprovals } from '@/features/core/hooks/useAdvancedFeatures';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { fetchJson } from '@/lib/fetch-json';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import type { ApprovalRequest } from '@/features/flowdeck/model';
+import type { ApprovalRequest } from '@/features/core/model';
 
 export default function ProjectApprovalsPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   useEffect(() => {
     if (projectId && state.currentProjectId !== projectId) {

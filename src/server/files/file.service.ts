@@ -271,7 +271,7 @@ export async function shareFileWithTeammate(
   });
   if (!targetUser) {
     throw new AuthError(
-      'The recipient is not a Flowdek user. Only project/workspace members can be shared with.',
+      'The recipient is not a Swifter Manager user. Only project/workspace members can be shared with.',
       400,
     );
   }
@@ -321,7 +321,7 @@ export async function shareFileWithTeammate(
   await adapter.shareFile(connection, file.providerFileId, { email: targetEmail, role });
 }
 
-/** Delete Flowdek file reference metadata. */
+/** Delete Swifter Manager file reference metadata. */
 export async function deleteFile(fileId: string, userId: string, isManager: boolean) {
   const file = await db.file.findUnique({
     where: { id: fileId },
@@ -337,7 +337,7 @@ export async function deleteFile(fileId: string, userId: string, isManager: bool
     throw new AuthError('You can only remove files you attached', 403);
   }
 
-  // Delete Flowdek attachment record
+  // Delete Swifter Manager attachment record
   await db.file.delete({ where: { id: fileId } });
 }
 

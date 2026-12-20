@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "flowdeck-realtime-service",
+      "name": "swifter-manager-realtime-service",
       "dependencies": {
         "socket.io": "^4.8.1",
         "socket.io-client": "^4.8.1",

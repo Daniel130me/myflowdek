@@ -3,9 +3,9 @@
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import ProjectOverviewPage from '../../overview/page';
-import { CustomFieldsModal } from '@/features/flowdeck/components/modals';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useConfirmDialog } from '@/features/flowdeck/components/ui';
+import { CustomFieldsModal } from '@/features/core/components/modals';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useConfirmDialog } from '@/features/core/components/ui';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 
@@ -13,7 +13,7 @@ export default function CustomFieldsRoutePage() {
   const params = useParams();
   const router = useRouter();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
   const confirmDialog = useConfirmDialog();
   const close = () => router.push(routes.projectOverview(projectId));
 

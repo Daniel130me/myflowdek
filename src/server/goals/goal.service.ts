@@ -2,12 +2,13 @@ import { db } from '@/server/db/client';
 import { Prisma } from '@prisma/client';
 import { AuthError } from '@/server/auth/authorization';
 import { z } from 'zod';
+import { optionalDateOrDateTime } from '@/server/validation/date-input';
 
 export const createGoalSchema = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().max(2000).optional(),
-  startDate: z.iso.datetime().optional().nullable(),
-  endDate: z.iso.datetime().optional().nullable(),
+  startDate: optionalDateOrDateTime,
+  endDate: optionalDateOrDateTime,
   parentId: z.string().optional().nullable(),
 });
 

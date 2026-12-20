@@ -2,10 +2,10 @@
 
 import React from 'react';
 import { useParams, notFound } from 'next/navigation';
-import { DuplicateTaskDialog } from '@/features/flowdeck/components/ui';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { DuplicateTaskDialog } from '@/features/core/components/ui';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
-import { useTaskForRoute } from '@/features/flowdeck/hooks/useTaskForRoute';
+import { useTaskForRoute } from '@/features/core/hooks/useTaskForRoute';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { TaskDetailSkeleton } from '@/components/ui/skeleton';
@@ -15,7 +15,7 @@ export default function InterceptedDuplicateTaskPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
   const taskId = getSingleParam(params.taskId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   // Same fetch-then-404 contract as the non-intercepted route (audit
   // Table 5.1): resolve through useTaskForRoute so soft navigation never

@@ -2,9 +2,9 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { MyTasksView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useMyTasks } from '@/features/flowdeck/hooks/useMyTasks';
+import { MyTasksView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useMyTasks } from '@/features/core/hooks/useMyTasks';
 import { routes } from '@/shared/navigation/routes';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { TaskLoadError } from '@/components/ui/task-load-error';
@@ -24,7 +24,7 @@ import { TaskLoadError } from '@/components/ui/task-load-error';
  */
 export default function MyTasksRoutePage() {
   const router = useRouter();
-  const state = useFlowDeck();
+  const state = useAppStore();
   const { tasks, loading, error, refetch, toggleComplete, updateTask, pendingIds } = useMyTasks();
 
   if (loading && tasks.length === 0) {

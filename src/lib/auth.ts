@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
@@ -9,6 +10,7 @@ import {
   DEFAULT_JOB_TITLE_FALLBACK,
   DEFAULT_AVATAR_COLOR,
   DEMO_CREDENTIALS,
+  DEMO_PASSWORD,
   IS_DEMO_ENV,
   BCRYPT_ROUNDS,
 } from '@/lib/auth.constants';
@@ -16,6 +18,20 @@ import { rateLimit, recordAuthFailure, clearAuthFailures, authBackoffWindowMs, R
 import { audit } from '@/server/audit/log';
 
 const isProduction = process.env.NODE_ENV === 'production';
+
+/**
+ * SHA-256 digests of demo passwords that were ever published (the current
+ * DEMO_PASSWORD is checked directly). Older seeded accounts in a production
+ * database may still use a previous one, so it stays blocked by digest.
+ */
+const RETIRED_DEMO_PASSWORD_SHA256 = new Set([
+  'e40cd9e0405c7ac2a94e1c1fa2ba0089bd1aaa1b557549afdc0ab7071a9bcc0b',
+]);
+
+function isPublicDemoPassword(password: string): boolean {
+  if (password === DEMO_PASSWORD) return true;
+  return RETIRED_DEMO_PASSWORD_SHA256.has(createHash('sha256').update(password).digest('hex'));
+}
 
 /**
  * Resolve the NextAuth signing secret (Low: auth config hygiene).
@@ -35,11 +51,11 @@ function authSecret(): string {
       '[auth] NEXTAUTH_SECRET must be set in production — sessions cannot be signed without it.',
     );
   }
-  return 'flowdeck-dev-secret-do-not-use-in-production';
+  return 'swifter-manager-dev-secret-do-not-use-in-production';
 }
 
 /**
- * NextAuth configuration for FlowDeck.
+ * NextAuth configuration for Swifter Manager.
  *
  * Uses the JWT session strategy with a credentials provider that validates
  * email + password against the User table in PostgreSQL (Neon).
@@ -167,13 +183,13 @@ export const authOptions: NextAuthOptions = {
                   status: 'ACTIVE',
                 },
               });
-              const existingWs = await db.workspace.findFirst({ where: { slug: 'flowdeck-demo' } });
+              const existingWs = await db.workspace.findFirst({ where: { slug: 'swifter-manager-demo' } });
               if (!existingWs) {
                 await db.workspace.create({
                   data: {
                     id: 'ws1',
-                    name: 'Flowdeck Demo',
-                    slug: 'flowdeck-demo',
+                    name: 'Swifter Manager Demo',
+                    slug: 'swifter-manager-demo',
                     members: {
                       create: {
                         userId: newDemoUser.id,
@@ -210,6 +226,15 @@ export const authOptions: NextAuthOptions = {
           if (!valid) {
             recordAuthFailure(email, RATE_LIMITS.login.windowMs);
             await audit({ userId: user.id, action: 'login_failed', ip, userAgent, meta: { reason: 'wrong_password' } });
+            return null;
+          }
+
+          // Seeded demo accounts share a password that is published in the
+          // repo and the client bundle. If such accounts exist in a
+          // production database, refuse those passwords so nobody can sign
+          // in as them; the owner can still reset the password by email.
+          if (!IS_DEMO_ENV && isPublicDemoPassword(password)) {
+            await audit({ userId: user.id, action: 'login_failed', ip, userAgent, meta: { reason: 'public_demo_password' } });
             return null;
           }
 

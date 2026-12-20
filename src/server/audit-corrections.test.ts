@@ -1,5 +1,5 @@
 /**
- * Comprehensive regression tests for Flowdek audit items.
+ * Comprehensive regression tests for Swifter Manager audit items.
  *
  * Tests:
  * 1. Onboarding token hashing and invitation acceptance
@@ -66,7 +66,7 @@ describe('Audit Remediation: Forgot password flow (Item 3)', () => {
   });
 
   test('LoginPage wires Forgot password to forgotPassword route', () => {
-    const loginPath = path.join(process.cwd(), 'src/features/flowdeck/components/auth/LoginPage.tsx');
+    const loginPath = path.join(process.cwd(), 'src/features/core/components/auth/LoginPage.tsx');
     const source = fs.readFileSync(loginPath, 'utf-8');
 
     assert.ok(
@@ -159,7 +159,7 @@ describe('Audit Remediation: Project-scoped routes and persistence (Item 6)', ()
 
 describe('Audit Remediation: Keyboard accessibility (Tab hijack removal)', () => {
   test('global keyboard handler never intercepts plain Tab', () => {
-    const hookPath = path.join(process.cwd(), 'src/features/flowdeck/hooks/useKeyboardShortcuts.ts');
+    const hookPath = path.join(process.cwd(), 'src/features/core/hooks/useKeyboardShortcuts.ts');
     const source = fs.readFileSync(hookPath, 'utf-8');
 
     assert.ok(
@@ -169,7 +169,7 @@ describe('Audit Remediation: Keyboard accessibility (Tab hijack removal)', () =>
   });
 
   test('indent/outdent are gated to the Sheet grid with an active selection', () => {
-    const hookPath = path.join(process.cwd(), 'src/features/flowdeck/hooks/useKeyboardShortcuts.ts');
+    const hookPath = path.join(process.cwd(), 'src/features/core/hooks/useKeyboardShortcuts.ts');
     const source = fs.readFileSync(hookPath, 'utf-8');
 
     assert.ok(
@@ -239,7 +239,7 @@ describe('Audit Remediation: Custom-field rename preserves values (C-02)', () =>
   });
 
   test('modal saveEdit renames in place instead of delete-then-create', () => {
-    const modalPath = path.join(process.cwd(), 'src/features/flowdeck/components/modals/CustomFieldsModal.tsx');
+    const modalPath = path.join(process.cwd(), 'src/features/core/components/modals/CustomFieldsModal.tsx');
     const source = fs.readFileSync(modalPath, 'utf-8');
     assert.ok(source.includes('onRename(key, editLabel.trim())'), 'saveEdit must delegate to the label-only rename');
     const saveEditBody = source.slice(source.indexOf('function saveEdit'), source.indexOf('const modalContent'));
@@ -248,7 +248,7 @@ describe('Audit Remediation: Custom-field rename preserves values (C-02)', () =>
   });
 
   test('store exposes a renameColumn action wired to the PATCH client', () => {
-    const storePath = path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts');
+    const storePath = path.join(process.cwd(), 'src/features/core/store/useAppStore.ts');
     const source = fs.readFileSync(storePath, 'utf-8');
     assert.ok(source.includes('apiRenameCustomField'), 'store must call the PATCH client');
     assert.ok(source.includes('renameColumn'), 'store must expose renameColumn');
@@ -257,15 +257,15 @@ describe('Audit Remediation: Custom-field rename preserves values (C-02)', () =>
 
 describe('Audit Remediation: Share modal is genuine member management (C-03)', () => {
   test('no fabricated share link remains', () => {
-    const modalPath = path.join(process.cwd(), 'src/features/flowdeck/components/modals/ShareModal.tsx');
+    const modalPath = path.join(process.cwd(), 'src/features/core/components/modals/ShareModal.tsx');
     const source = fs.readFileSync(modalPath, 'utf-8');
-    assert.ok(!source.includes('flowdeck.app'), 'share modal must not fabricate links to a domain that is not this product');
+    assert.ok(!source.includes('swiftermanager.example'), 'share modal must not fabricate links to a domain that is not this product');
     assert.ok(!source.includes('Math.random'), 'share link must not be generated client-side with Math.random');
     assert.ok(!source.includes('slice(0, 4)'), 'people list must show all members, not an arbitrary slice');
   });
 
   test('modal wires real member APIs', () => {
-    const modalPath = path.join(process.cwd(), 'src/features/flowdeck/components/modals/ShareModal.tsx');
+    const modalPath = path.join(process.cwd(), 'src/features/core/components/modals/ShareModal.tsx');
     const source = fs.readFileSync(modalPath, 'utf-8');
     assert.ok(source.includes('/api/projects/${project.id}/members'), 'modal must fetch the real member list');
     assert.ok(source.includes('apiUpdateProjectMember'), 'access dropdown must persist via PATCH');
@@ -300,7 +300,7 @@ describe('Audit Remediation: RAID log persistence (C-01)', () => {
   });
 
   test('store RAID mutations call the API with optimistic rollback', () => {
-    const storePath = path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts');
+    const storePath = path.join(process.cwd(), 'src/features/core/store/useAppStore.ts');
     const source = fs.readFileSync(storePath, 'utf-8');
     assert.ok(source.includes('apiCreateRaidItem'), 'addRaidItem must persist via POST');
     assert.ok(source.includes('apiUpdateRaidItem'), 'updateRaidItem must persist via PATCH');
@@ -311,7 +311,7 @@ describe('Audit Remediation: RAID log persistence (C-01)', () => {
 
 describe('Audit Remediation: Board drag-and-drop works on touch and keyboard (C-08)', () => {
   test('Board is wired to dnd-kit sensors (mouse, touch long-press, keyboard)', () => {
-    const boardPath = path.join(process.cwd(), 'src/features/flowdeck/components/views/BoardView.tsx');
+    const boardPath = path.join(process.cwd(), 'src/features/core/components/views/BoardView.tsx');
     const source = fs.readFileSync(boardPath, 'utf-8');
     assert.ok(source.includes('DndContext'), 'board must render a DndContext');
     assert.ok(source.includes('TouchSensor'), 'board must register the touch sensor');
@@ -320,7 +320,7 @@ describe('Audit Remediation: Board drag-and-drop works on touch and keyboard (C-
   });
 
   test('cards are focusable with keyboard drag semantics and no HTML5 DnD', () => {
-    const boardPath = path.join(process.cwd(), 'src/features/flowdeck/components/views/BoardView.tsx');
+    const boardPath = path.join(process.cwd(), 'src/features/core/components/views/BoardView.tsx');
     const source = fs.readFileSync(boardPath, 'utf-8');
     // HTML5 DnD specifics: a bare `draggable` JSX attribute, a no-arg
     // onDragStart arrow, and an onDrop prop (DndContext never uses onDrop).
@@ -336,35 +336,35 @@ describe('Audit Remediation: Board drag-and-drop works on touch and keyboard (C-
 
 describe('Audit Remediation: Trust cluster (H-01 undo lie, H-02 false copy, H-03 unconfirmed deletes)', () => {
   test('undo/redo is fully removed from the product surface', () => {
-    const store = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts'), 'utf-8');
+    const store = fs.readFileSync(path.join(process.cwd(), 'src/features/core/store/useAppStore.ts'), 'utf-8');
     assert.ok(!/const undo = useCallback/.test(store), 'store must not keep undo/redo toast stubs');
     assert.ok(!store.includes('onUndo: undo'), 'gridActions must not expose undo/redo');
-    const toolbar = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/toolbar/GridToolbar.tsx'), 'utf-8');
+    const toolbar = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/toolbar/GridToolbar.tsx'), 'utf-8');
     assert.ok(!toolbar.includes('Undo2'), 'toolbar must not render undo buttons');
-    const palette = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/ui/CommandPalette.tsx'), 'utf-8');
+    const palette = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/ui/CommandPalette.tsx'), 'utf-8');
     assert.ok(!palette.includes('Undo'), 'command palette must not offer undo');
-    const hook = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/hooks/useKeyboardShortcuts.ts'), 'utf-8');
+    const hook = fs.readFileSync(path.join(process.cwd(), 'src/features/core/hooks/useKeyboardShortcuts.ts'), 'utf-8');
     assert.ok(!hook.includes('onUndo'), 'keyboard hook must not wire Cmd+Z');
   });
 
   test('keyboard delete copy never promises undo', () => {
-    const hook = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/hooks/useKeyboardShortcuts.ts'), 'utf-8');
+    const hook = fs.readFileSync(path.join(process.cwd(), 'src/features/core/hooks/useKeyboardShortcuts.ts'), 'utf-8');
     assert.ok(hook.includes('This cannot be undone.'), 'delete confirm must state permanence');
     assert.ok(!hook.includes('can be undone'), 'the false Ctrl+Z promise must be gone');
   });
 
   test('every mouse delete path routes through the shared confirm dialog', () => {
-    const dialogPath = path.join(process.cwd(), 'src/features/flowdeck/components/ui/ConfirmDeleteDialog.tsx');
+    const dialogPath = path.join(process.cwd(), 'src/features/core/components/ui/ConfirmDeleteDialog.tsx');
     assert.ok(fs.existsSync(dialogPath), 'ConfirmDeleteDialog must exist');
     const dialog = fs.readFileSync(dialogPath, 'utf-8');
     assert.ok(dialog.includes('cannot be undone'), 'dialog copy must state permanence');
     assert.ok(dialog.includes("=== 'DELETE'"), 'bulk deletes must require typing DELETE');
 
-    const ctx = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/ui/TaskContextMenu.tsx'), 'utf-8');
+    const ctx = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/ui/TaskContextMenu.tsx'), 'utf-8');
     assert.ok(ctx.includes('setDeleteOpen(true)'), 'context-menu delete must open the confirm dialog');
-    const bulk = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/ui/BulkActionBar.tsx'), 'utf-8');
+    const bulk = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/ui/BulkActionBar.tsx'), 'utf-8');
     assert.ok(bulk.includes('setDeleteOpen(true)'), 'bulk trash must open the confirm dialog');
-    const toolbar = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/toolbar/GridToolbar.tsx'), 'utf-8');
+    const toolbar = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/toolbar/GridToolbar.tsx'), 'utf-8');
     assert.ok(toolbar.includes('setDeleteOpen(true)'), 'toolbar delete must open the confirm dialog');
   });
 });
@@ -407,7 +407,7 @@ describe('Audit Remediation: Feedback & approvals cluster (H-10/H-13/H-14/H-15)'
   });
 
   test('approvals use the real member directory and a DELETE endpoint', () => {
-    const view = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/views/ApprovalsView.tsx'), 'utf-8');
+    const view = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/views/ApprovalsView.tsx'), 'utf-8');
     assert.ok(!view.includes('teamById'), 'approvals must not use the demo team map');
     assert.ok(view.includes('useMemberDirectory'), 'approvals must resolve real members');
     const route = fs.readFileSync(path.join(process.cwd(), 'src/app/api/approvals/[approvalId]/route.ts'), 'utf-8');
@@ -427,8 +427,8 @@ describe('Audit Remediation: Security cluster (H-17/H-18/H-19/H-22)', () => {
 
   test('demo account auto-provision is dev-only and the button is hidden in prod', () => {
     const source = fs.readFileSync(path.join(process.cwd(), 'src/lib/auth.ts'), 'utf-8');
-    assert.ok(/NODE_ENV !== 'production' &&\s*\n\s*email === 'wale\.johnson@flowdeck\.io'/.test(source), 'demo provisioning must be gated');
-    const login = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/auth/LoginPage.tsx'), 'utf-8');
+    assert.ok(/NODE_ENV !== 'production' &&\s*\n\s*email === 'wale\.johnson@swifter-manager\.io'/.test(source), 'demo provisioning must be gated');
+    const login = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/auth/LoginPage.tsx'), 'utf-8');
     const gated = (login.match(/NODE_ENV !== 'production' && \(/g) || []).length;
     assert.ok(gated >= 3, `all three demo buttons must be gated (found ${gated})`);
   });
@@ -441,7 +441,7 @@ describe('Audit Remediation: Security cluster (H-17/H-18/H-19/H-22)', () => {
     const resend = fs.readFileSync(path.join(process.cwd(), 'src/app/api/auth/resend-verification/route.ts'), 'utf-8');
     assert.ok(!resend.includes('requireAuthenticatedUser'), 'resend must not require auth (unverified users cannot sign in)');
     assert.ok(resend.includes('rateLimit'), 'resend must be rate-limited');
-    const login = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/auth/LoginPage.tsx'), 'utf-8');
+    const login = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/auth/LoginPage.tsx'), 'utf-8');
     assert.ok(login.includes('Resend verification email'), 'login must offer a resend action');
   });
 
@@ -510,14 +510,14 @@ describe('Audit Remediation: A11y quick wins (H-26/H-27/H-28/H-29)', () => {
   });
 
   test('bottom nav conveys active state beyond color and meets contrast', () => {
-    const source = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/layout/BottomNav.tsx'), 'utf-8');
+    const source = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/layout/BottomNav.tsx'), 'utf-8');
     assert.ok(source.includes('aria-current'), 'active tab must set aria-current');
     assert.ok(!source.includes('colors.grayLight'), '10px grayLight labels (2.54:1) must be gone');
     assert.ok(source.includes('11.5'), 'labels must be >= 11px');
   });
 
   test('Field renders a real label element (implicit control association)', () => {
-    const source = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/ui/Field.tsx'), 'utf-8');
+    const source = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/ui/Field.tsx'), 'utf-8');
     assert.ok(source.includes('<label'), 'Field must render a <label> wrapper');
     assert.ok(!source.includes('<div style={{ fontSize: 11.5'), 'the div-as-label pattern must be gone');
   });
@@ -532,21 +532,21 @@ describe('Audit Remediation: A11y quick wins (H-26/H-27/H-28/H-29)', () => {
 
 describe('Audit Remediation: Data-integrity trio (H-05 tags, H-09 time logs, H-21 ghost tasks)', () => {
   test('tags chosen at task creation fan out to the server after create', () => {
-    const store = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts'), 'utf-8');
+    const store = fs.readFileSync(path.join(process.cwd(), 'src/features/core/store/useAppStore.ts'), 'utf-8');
     assert.ok(store.includes('audit H-05'), 'tag fan-out must exist in addTask');
     assert.ok(/for \(const tagId of input\.tags \?\? \[\]\) \{\s*\n\s*apiAddTaskTag\(serverId, tagId\)/.test(store), 'each tag must be attached against the reconciled server id');
   });
 
   test('time logs hydrate from the server (sync action + hook + task detail wiring)', () => {
-    const store = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts'), 'utf-8');
+    const store = fs.readFileSync(path.join(process.cwd(), 'src/features/core/store/useAppStore.ts'), 'utf-8');
     assert.ok(store.includes('syncTimeLogs'), 'store must expose the sync action');
-    assert.ok(fs.existsSync(path.join(process.cwd(), 'src/features/flowdeck/hooks/useTaskTimeLogs.ts')), 'hydration hook must exist');
+    assert.ok(fs.existsSync(path.join(process.cwd(), 'src/features/core/hooks/useTaskTimeLogs.ts')), 'hydration hook must exist');
     const page = fs.readFileSync(path.join(process.cwd(), 'src/app/(product)/projects/[projectId]/tasks/[taskId]/page.tsx'), 'utf-8');
     assert.ok(page.includes('useTaskTimeLogs('), 'task detail must hydrate logs on mount');
   });
 
   test('form submissions persist their auto-created task via addTask', () => {
-    const store = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts'), 'utf-8');
+    const store = fs.readFileSync(path.join(process.cwd(), 'src/features/core/store/useAppStore.ts'), 'utf-8');
     const idx = store.indexOf('const addSubmission');
     const body = store.slice(idx, store.indexOf('/* ---- Approvals ----'));
     assert.ok(body.includes('addTask(pid,'), 'submission auto-task must persist through addTask');
@@ -556,11 +556,11 @@ describe('Audit Remediation: Data-integrity trio (H-05 tags, H-09 time logs, H-2
 
 describe('Audit Remediation: Workspace IA (H-11 select-project notice, H-12 sidebar gating)', () => {
   test('only project-scoped nav items disable without an open project', () => {
-    const nav = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/layout/navItems.ts'), 'utf-8');
+    const nav = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/layout/navItems.ts'), 'utf-8');
     assert.ok(nav.includes('requiresProject'), 'project-scoped items must be flagged via the typed requiresProject field');
     assert.ok(nav.includes('isNavItemActive'), 'active state must derive from the pathname');
     for (const f of ['Sidebar', 'MobileSidebar', 'MoreMenu']) {
-      const src = fs.readFileSync(path.join(process.cwd(), `src/features/flowdeck/components/layout/${f}.tsx`), 'utf-8');
+      const src = fs.readFileSync(path.join(process.cwd(), `src/features/core/components/layout/${f}.tsx`), 'utf-8');
       assert.ok(src.includes('requiresProject'), `${f} must gate disabled state on the item's requiresProject flag`);
       assert.ok(!src.includes("!== 'talent'"), `${f} must not keep the blanket talent-only rule`);
     }
@@ -587,7 +587,7 @@ describe('Audit Remediation: Currency single source (H-20) + bulk bar mobile (H-
   });
 
   test('bulk action bar exposes every mobile action without clipping and labels its buttons', () => {
-    const bar = fs.readFileSync(path.join(process.cwd(), 'src/features/flowdeck/components/ui/BulkActionBar.tsx'), 'utf-8');
+    const bar = fs.readFileSync(path.join(process.cwd(), 'src/features/core/components/ui/BulkActionBar.tsx'), 'utf-8');
     assert.ok(bar.includes('label="Selected task actions"'), 'mobile actions must open a scrollable labelled dialog');
     assert.ok(bar.includes('flex-wrap'), 'desktop actions must wrap instead of clipping');
     assert.ok(bar.includes('text-card-foreground'), 'the toolbar must use theme-aware foreground');

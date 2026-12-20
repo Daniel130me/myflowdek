@@ -1,4 +1,4 @@
-# Flowdek Core Production Correction Pass 3 — TODO
+# Swifter Manager Core Production Correction Pass 3 — TODO
 
 > 74-item focused correction pass. No new features, no R2 work.
 > Current head: `5c82325`
@@ -12,7 +12,7 @@
 - **Commit:** `fix(db): restore deleted prisma migration history`
 
 ### Phase 2 — Fix package.json / lockfile / Render (#3-5)
-- [ ] Restore correct package.json (name=flowdeck, scripts, no db push --accept-data-loss)
+- [ ] Restore correct package.json (name=swifter-manager, scripts, no db push --accept-data-loss)
 - [ ] Regenerate package-lock.json via `npm install`
 - [ ] Verify `npm ci` from clean state
 - [ ] Document Render build/start commands

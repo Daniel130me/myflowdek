@@ -9,7 +9,7 @@ export class GoogleDriveProviderAdapter implements IFileProviderAdapter {
   /**
    * List files from Google Drive.
    *
-   * NOTE: With the `drive.file` scope (which Flowdek uses for security),
+   * NOTE: With the `drive.file` scope (which Swifter Manager uses for security),
    * this endpoint only returns files the user has explicitly granted the
    * app access to — typically files selected via the Google Picker.
    * For newly connected accounts, this returns an empty list.

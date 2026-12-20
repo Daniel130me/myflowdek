@@ -1,6 +1,6 @@
-# FlowDeck — Asana Feature Roadmap
+# Swifter Manager — Asana Feature Roadmap
 
-> Generated from full audit of FlowDeck vs Asana. Check off as implemented.
+> Generated from full audit of Swifter Manager vs Asana. Check off as implemented.
 
 ---
 

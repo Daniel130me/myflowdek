@@ -1,4 +1,4 @@
-# Flowdeck API Reference
+# Swifter Manager API Reference
 
 > Last updated: commit `47e6a8a`
 
@@ -59,7 +59,7 @@ All endpoints (except auth routes and public invitation view) require a valid Ne
 | `/api/storage/connections/:provider` | DELETE | Authenticated | Disconnect an unused storage account |
 | `/api/projects/:id/files/upload` | POST | Member | Upload to the user's selected connected provider |
 | `/api/files/:id/download` | GET | Member | Stream a provider file through authenticated access |
-| `/api/files/:id` | DELETE | Uploader/Manager | Delete provider file and Flowdek metadata |
+| `/api/files/:id` | DELETE | Uploader/Manager | Delete provider file and Swifter Manager metadata |
 | `/api/projects/:id/files/:budgetId` | GET/POST/DELETE | VIEW/MANAGE | Expenses + delete budget |
 | `/api/projects/:id/budgets` | GET/POST | VIEW/MANAGE | List/create budgets |
 | `/api/projects/:id/forms` | GET/POST | VIEW/MANAGE | List/create forms |
@@ -103,7 +103,7 @@ All endpoints (except auth routes and public invitation view) require a valid Ne
 | `/api/document-templates/:templateId` | GET | Authenticated | Retrieve one published template by id or slug |
 | `/api/projects/:projectId/documents` | GET | Project member | List project document references |
 | `/api/projects/:projectId/documents/from-template` | POST | Upload capability | Create a native Google Doc or Sheet and persist its reference |
-| `/api/projects/:projectId/documents/:documentId` | PATCH/DELETE | Creator or project manager | Rename or remove the Flowdek reference |
+| `/api/projects/:projectId/documents/:documentId` | PATCH/DELETE | Creator or project manager | Rename or remove the Swifter Manager reference |
 | `/api/projects/:projectId/documents/:documentId/share` | POST | Creator or project manager | Grant a project/workspace member provider access |
 
 Deleting a Project Document reference never deletes the provider-owned file.

@@ -17,7 +17,7 @@ import {
 
 const prisma = new PrismaClient();
 const runId = Date.now().toString(36);
-const ownerEmail = `test-${runId}-invitation-owner@flowdeck.io`;
+const ownerEmail = `test-${runId}-invitation-owner@demo.swiftermanager.com`;
 const workspaceSlug = `test-${runId}-invitation-workspace`;
 
 let ownerId: string;
@@ -53,7 +53,7 @@ after(async () => {
 
 describe('invitation lifecycle', () => {
   test('revoking removes an invitation from the pending list', async () => {
-    const email = `test-${runId}-revoke@flowdeck.io`;
+    const email = `test-${runId}-revoke@demo.swiftermanager.com`;
     const invitation = await createInvitation(
       workspaceId,
       ownerId,
@@ -74,7 +74,7 @@ describe('invitation lifecycle', () => {
   });
 
   test('failed email delivery revokes the unusable token and permits retry', async () => {
-    const email = `test-${runId}-retry@flowdeck.io`;
+    const email = `test-${runId}-retry@demo.swiftermanager.com`;
 
     await assert.rejects(
       createInvitation(

@@ -85,7 +85,7 @@ describe('Section persistence (item 4)', () => {
   test('addSection reconciles temp ID with server ID', async () => {
     const fs = await import('fs');
     const path = await import('path');
-    const storePath = path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts');
+    const storePath = path.join(process.cwd(), 'src/features/core/store/useAppStore.ts');
     const source = fs.readFileSync(storePath, 'utf-8');
 
     // Must call the API
@@ -157,7 +157,7 @@ describe('Bulk mutation rollback (item 3)', () => {
   test('removeTasksBulk re-syncs from the server on failure', async () => {
     const fs = await import('fs');
     const path = await import('path');
-    const storePath = path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts');
+    const storePath = path.join(process.cwd(), 'src/features/core/store/useAppStore.ts');
     const source = fs.readFileSync(storePath, 'utf-8');
 
     // Find the removeTasksBulk function body
@@ -205,7 +205,7 @@ describe('Project overview persistence (item 5)', () => {
   test('store updateProject calls the API', async () => {
     const fs = await import('fs');
     const path = await import('path');
-    const storePath = path.join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts');
+    const storePath = path.join(process.cwd(), 'src/features/core/store/useAppStore.ts');
     const source = fs.readFileSync(storePath, 'utf-8');
 
     const fnStart = source.indexOf('const updateProject');

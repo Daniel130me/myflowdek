@@ -1,18 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { BudgetView } from '@/features/flowdeck/components/views';
-import { useBudgets } from '@/features/flowdeck/hooks/useAdvancedFeatures';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { BudgetView } from '@/features/core/components/views';
+import { useBudgets } from '@/features/core/hooks/useAdvancedFeatures';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { toast } from 'sonner';
 import { fetchJson } from '@/lib/fetch-json';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import { SelectProjectNotice } from '@/features/flowdeck/components/views';
-import type { Budget, Expense } from '@/features/flowdeck/model';
+import { SelectProjectNotice } from '@/features/core/components/views';
+import type { Budget, Expense } from '@/features/core/model';
 import { apiUpdateBudget, apiListExpenses, apiDeleteExpense } from '@/lib/api-client';
 
 export default function BudgetsRoutePage() {
-  const state = useFlowDeck();
+  const state = useAppStore();
   const projectId = state.currentProjectId;
   const { data, loading, refetch } = useBudgets(projectId);
   const [budgets, setBudgets] = useState<Budget[]>([]);

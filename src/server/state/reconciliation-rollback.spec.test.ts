@@ -5,7 +5,7 @@
  * expected behaviour of the Zustand store's persistence layer without
  * running it (the store runs in a React context with browser APIs). The
  * store's actual implementation lives in
- * `src/features/flowdeck/store/useFlowDeck.ts`.
+ * `src/features/core/store/useAppStore.ts`.
  *
  * The tests are written as executable specs: small re-implementations of
  * the documented algorithms are exercised against the same shapes the

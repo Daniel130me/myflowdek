@@ -5,18 +5,19 @@ import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 
 export const metadata: Metadata = {
-  title: "Flowdek - Workflow & Task Management",
-  description: "Modern workflow and task management application built with Next.js, TypeScript, and Tailwind CSS.",
-  keywords: ["Flowdek", "workflow", "task management", "Next.js", "TypeScript", "Tailwind CSS"],
-  authors: [{ name: "Flowdek Team" }],
+  title: "Swifter Manager - Workflow & Task Management",
+  // Search/social copy describes the product, not the tech stack it is built on.
+  description: "Plan projects, track tasks and collaborate with your team: boards, timelines, sheets, calendars, budgets and approvals in one workspace.",
+  keywords: ["Swifter Manager", "project management", "task management", "workflow", "team collaboration"],
+  authors: [{ name: "Swifter Manager Team" }],
   openGraph: {
-    title: "Flowdek",
+    title: "Swifter Manager",
     description: "Workflow and task management",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Flowdek",
+    title: "Swifter Manager",
     description: "Workflow and task management",
   },
 };
@@ -30,12 +31,11 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased bg-background text-foreground" suppressHydrationWarning>
         {/* Theme lives on <html> as a `dark` class (see globals.css tokens).
-            storageKey matches the legacy localStorage key so existing users'
-            saved preference survives the migration. `suppressHydrationWarning`
+            storageKey is the app's own key in localStorage. `suppressHydrationWarning`
             on <html> is required by next-themes' no-flash script. */}
         <ThemeProvider
           attribute="class"
-          storageKey="flowdeck-theme"
+          storageKey="swifter-manager-theme"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange

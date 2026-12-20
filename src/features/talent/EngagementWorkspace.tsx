@@ -25,8 +25,8 @@ import {
 } from 'lucide-react';
 
 import { routes } from '@/shared/navigation/routes';
-import { useConfirmDialog } from '@/features/flowdeck/components/ui';
-import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { useConfirmDialog } from '@/features/core/components/ui';
+import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
 import styles from './talent.module.css';
 import type {
@@ -1184,7 +1184,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
           <div className={styles.panel}>
             <h2>Contract Actions & Dispute Resolution</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Flowdek engagements provide clear dispute and cancellation mechanisms with full audit history.
+              Swifter Manager engagements provide clear dispute and cancellation mechanisms with full audit history.
             </p>
 
             <div className="flex flex-wrap gap-3">

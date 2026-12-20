@@ -10,7 +10,7 @@ import {
 } from '@/server/storage/storage.service';
 
 function successDestination(returnTo?: string): string {
-  const destination = new URL(returnTo ?? '/settings', 'https://flowdek.local');
+  const destination = new URL(returnTo ?? '/settings', 'https://swiftermanager.local');
   destination.searchParams.set('storage', 'connected');
   return `${destination.pathname}${destination.search}${destination.hash}`;
 }

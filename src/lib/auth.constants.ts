@@ -1,5 +1,5 @@
 /**
- * Auth-related constants for FlowDeck.
+ * Auth-related constants for Swifter Manager.
  *
  * Centralised so the same value is never hard-coded in two places and every
  * "magic number/string" has a name that explains its purpose. Import from
@@ -16,7 +16,7 @@ export const BCRYPT_ROUNDS = 10;
 export const DEFAULT_JOB_TITLE = 'Project Manager';
 
 /** Avatar colour assigned at registration (picked at random from this palette).
- *  Mirrors the team-member palette in `features/flowdeck/model/data.ts` so a
+ *  Mirrors the team-member palette in `features/core/model/data.ts` so a
  *  new user visually fits in with seeded users. */
 export const AVATAR_COLORS = [
   '#FE8029',
@@ -54,7 +54,7 @@ export const NAME_MAX_LENGTH = 100;
 /* --------------------------- localStorage keys -------------------------- */
 
 /** Key under which the one-time onboarding payload is persisted client-side. */
-export const ONBOARDING_STORAGE_KEY = 'flowdeck_onboarding';
+export const ONBOARDING_STORAGE_KEY = 'swifter_manager_onboarding';
 
 /* ------------------------------- demo ----------------------------------- */
 
@@ -66,15 +66,15 @@ export const ONBOARDING_STORAGE_KEY = 'flowdeck_onboarding';
  * button can never drift out of sync.
  */
 export const DEMO_CREDENTIALS = {
-  email: 'wale.johnson@flowdeck.io',
-  password: 'flowdeck123',
+  email: 'wale.johnson@demo.swiftermanager.com',
+  password: 'swifter-demo-123',
 } as const;
 
 /** Password assigned to every seeded demo user (so any of them can sign in). */
 export const DEMO_PASSWORD = DEMO_CREDENTIALS.password;
 
-/** Domain used for seeded demo emails (e.g. `wale.johnson@flowdeck.io`). */
-export const DEMO_EMAIL_DOMAIN = 'flowdeck.io';
+/** Domain used for seeded demo emails (e.g. `wale.johnson@demo.swiftermanager.com`). */
+export const DEMO_EMAIL_DOMAIN = 'demo.swiftermanager.com';
 
 /**
  * Master switch for every demo-account path: the login button, the

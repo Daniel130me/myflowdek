@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
-import { FileViewerModal } from '@/features/flowdeck/components/modals';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { FileViewerModal } from '@/features/core/components/modals';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { getFileForProject } from '@/features/files/selectors/getFileForProject';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 import { routes } from '@/shared/navigation/routes';
@@ -14,7 +14,7 @@ export default function InterceptedFileViewerPage() {
   const router = useRouter();
   const projectId = getSingleParam(params.projectId);
   const fileId = getSingleParam(params.fileId);
-  const state = useFlowDeck();
+  const state = useAppStore();
   const close = useCloseOverlay(routes.projectFiles(projectId));
 
   const file = getFileForProject(state.filesByProject, projectId, fileId);

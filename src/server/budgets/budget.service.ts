@@ -3,21 +3,22 @@ import { DEFAULT_CURRENCY } from '@/server/config/currency';
 import { Prisma } from '@prisma/client';
 import { AuthError } from '@/server/auth/authorization';
 import { z } from 'zod';
+import { dateOrDateTime, optionalDateOrDateTime } from '@/server/validation/date-input';
 
 export const createBudgetSchema = z.object({
   name: z.string().trim().min(1).max(200),
   totalBudget: z.number().min(0).default(0),
   currency: z.string().trim().max(3).default(DEFAULT_CURRENCY),
-  startDate: z.iso.datetime().optional().nullable(),
-  endDate: z.iso.datetime().optional().nullable(),
+  startDate: optionalDateOrDateTime,
+  endDate: optionalDateOrDateTime,
 });
 
 export const updateBudgetSchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   totalBudget: z.number().min(0).optional(),
   currency: z.string().trim().max(3).optional(),
-  startDate: z.iso.datetime().optional().nullable(),
-  endDate: z.iso.datetime().optional().nullable(),
+  startDate: optionalDateOrDateTime,
+  endDate: optionalDateOrDateTime,
 });
 
 export const createExpenseSchema = z.object({
@@ -25,7 +26,7 @@ export const createExpenseSchema = z.object({
   description: z.string().trim().min(1).max(500),
   amount: z.number().positive(),
   category: z.string().trim().max(50).default('general'),
-  date: z.iso.datetime().optional(),
+  date: dateOrDateTime.optional(),
 });
 
 export type CreateBudgetInput = z.infer<typeof createBudgetSchema>;

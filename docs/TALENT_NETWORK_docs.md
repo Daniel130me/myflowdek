@@ -3,15 +3,15 @@
 
 These rules apply to every phase:
 
-1. The feature is called **Flowdek Talent Network**.
-2. Any Flowdek user may become both:
+1. The feature is called **Swifter Manager Talent Network**.
+2. Any Swifter Manager user may become both:
 
    * someone hiring professionals; and
    * a professional offering services.
 3. Creating an account must not automatically create a public professional profile.
 4. Users must explicitly select **Offer my services**.
 5. Professional identity must remain separate from workspace and project roles.
-6. Hiring must be connected to a specific Flowdek task.
+6. Hiring must be connected to a specific Swifter Manager task.
 7. External professionals must not automatically become full project members.
 8. External professionals receive access only to:
 
@@ -25,7 +25,7 @@ These rules apply to every phase:
 11. Payments and payouts must be handled through a compliant marketplace payment provider.
 12. Reviews must come only from genuine completed engagements.
 13. Preserve all existing project, task, document, storage, authentication and permission functionality.
-14. Reuse existing Flowdek patterns and services instead of creating duplicate systems.
+14. Reuse existing Swifter Manager patterns and services instead of creating duplicate systems.
 15. All database migrations and seed processes must be idempotent and reversible where possible.
 
 ---
@@ -34,7 +34,7 @@ These rules apply to every phase:
 
 ## Objective
 
-Understand how the Talent Network should integrate with the current Flowdek implementation before changing the database or writing feature code.
+Understand how the Talent Network should integrate with the current Swifter Manager implementation before changing the database or writing feature code.
 
 ## Agent instructions
 
@@ -89,7 +89,7 @@ The phase is complete only when the agent reports:
 
 ## Objective
 
-Allow a Flowdek user to opt in as a professional and create a structured professional profile.
+Allow a Swifter Manager user to opt in as a professional and create a structured professional profile.
 
 ## Data models
 
@@ -284,7 +284,7 @@ feat(talent): add professional profiles and competency taxonomy
 
 ## Objective
 
-Allow authenticated Flowdek users to discover published professionals.
+Allow authenticated Swifter Manager users to discover published professionals.
 
 ## UI
 
@@ -403,7 +403,7 @@ feat(talent): add professional directory and filtered search
 
 ## Objective
 
-Connect existing Flowdek tasks to required competencies and allow authorized managers to invite professionals.
+Connect existing Swifter Manager tasks to required competencies and allow authorized managers to invite professionals.
 
 ## Data models
 
@@ -822,7 +822,7 @@ This is a research and architecture phase. Do not add production payment logic y
 
 ## Investigate
 
-Confirm whether the provider supports Flowdek’s intended markets and business model:
+Confirm whether the provider supports Swifter Manager’s intended markets and business model:
 
 * marketplace/platform payments;
 * customer checkout;
@@ -858,7 +858,7 @@ The agent must report:
 * webhook requirements;
 * whether “escrow” is legally and technically accurate.
 
-Do not describe the system as escrow unless the selected provider explicitly supports that arrangement and its terms permit Flowdek’s use case.
+Do not describe the system as escrow unless the selected provider explicitly supports that arrangement and its terms permit Swifter Manager’s use case.
 
 ---
 
@@ -950,7 +950,7 @@ Client approves
       ↓
 Provider processes release/payout
       ↓
-Flowdek updates status from webhook
+Swifter Manager updates status from webhook
 ```
 
 ## Initial limitation
@@ -1022,11 +1022,11 @@ Written feedback
 * Do not allow users to submit arbitrary rating aggregates.
 * Reviews should remain associated with the engagement.
 * Add reporting and moderation capability.
-* Payment reliability must not be rated when no Flowdek payment occurred.
+* Payment reliability must not be rated when no Swifter Manager payment occurred.
 
 ## Initial professional metrics
 
-Calculate only from verifiable Flowdek activity:
+Calculate only from verifiable Swifter Manager activity:
 
 * completed engagements;
 * completion rate;
@@ -1044,7 +1044,7 @@ Do not create a “verified skill” badge from self-declared proficiency.
 * Unrelated users cannot review professionals.
 * Rating averages update correctly.
 * Removed or moderated reviews no longer affect aggregates.
-* Profile pages clearly distinguish declared information from verified Flowdek history.
+* Profile pages clearly distinguish declared information from verified Swifter Manager history.
 
 Suggested commit:
 
@@ -1090,7 +1090,7 @@ Why this professional matches:
 - Expert in Node.js
 - Available immediately
 - Rate is within budget
-- Completed four similar Flowdek engagements
+- Completed four similar Swifter Manager engagements
 ```
 
 Do not show false precision if insufficient profile data exists. Use labels such as:

@@ -1,17 +1,17 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { AutomationsView } from '@/features/flowdeck/components/views';
-import { useAutomations } from '@/features/flowdeck/hooks/useAdvancedFeatures';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { AutomationsView } from '@/features/core/components/views';
+import { useAutomations } from '@/features/core/hooks/useAdvancedFeatures';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { toast } from 'sonner';
 import { fetchJson } from '@/lib/fetch-json';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import { SelectProjectNotice } from '@/features/flowdeck/components/views';
-import type { AutomationRule } from '@/features/flowdeck/model';
+import { SelectProjectNotice } from '@/features/core/components/views';
+import type { AutomationRule } from '@/features/core/model';
 
 export default function AutomationsRoutePage() {
-  const state = useFlowDeck();
+  const state = useAppStore();
   const projectId = state.currentProjectId;
   const { data, loading, refetch } = useAutomations(projectId);
   const [automations, setAutomations] = useState<AutomationRule[]>([]);

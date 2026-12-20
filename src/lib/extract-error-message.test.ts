@@ -12,7 +12,7 @@ import assert from 'node:assert';
 import { extractErrorMessage } from './api-client';
 
 describe('extractErrorMessage (H-16)', () => {
-  test('reads the flowdeck { error } shape', () => {
+  test('reads the { error } shape', () => {
     assert.equal(extractErrorMessage({ error: 'Authentication required' }, 401), 'Authentication required');
   });
 

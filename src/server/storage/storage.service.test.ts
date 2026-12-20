@@ -40,15 +40,15 @@ describe('disconnect UX messaging', () => {
 describe('OAuth base URL and callback generation', () => {
   test('production APP_BASE_URL resolves correctly', () => {
     assert.equal(
-      baseUrl(undefined, { nodeEnv: 'production', appBaseUrl: 'https://flowdeck-cyg6.onrender.com' }),
-      'https://flowdeck-cyg6.onrender.com',
+      baseUrl(undefined, { nodeEnv: 'production', appBaseUrl: 'https://swiftermanager.com' }),
+      'https://swiftermanager.com',
     );
     assert.equal(
       redirectUri('GOOGLE_DRIVE', undefined, {
         nodeEnv: 'production',
-        appBaseUrl: 'https://flowdeck-cyg6.onrender.com',
+        appBaseUrl: 'https://swiftermanager.com',
       }),
-      'https://flowdeck-cyg6.onrender.com/api/storage/oauth/google-drive/callback',
+      'https://swiftermanager.com/api/storage/oauth/google-drive/callback',
     );
   });
 
@@ -68,20 +68,20 @@ describe('OAuth base URL and callback generation', () => {
 
   test('trailing-slash normalization removes trailing slashes', () => {
     assert.equal(
-      baseUrl(undefined, { nodeEnv: 'production', appBaseUrl: 'https://flowdeck-cyg6.onrender.com/' }),
-      'https://flowdeck-cyg6.onrender.com',
+      baseUrl(undefined, { nodeEnv: 'production', appBaseUrl: 'https://swiftermanager.com/' }),
+      'https://swiftermanager.com',
     );
     assert.equal(
       redirectUri('GOOGLE_DRIVE', undefined, {
         nodeEnv: 'production',
-        appBaseUrl: 'https://flowdeck-cyg6.onrender.com/',
+        appBaseUrl: 'https://swiftermanager.com/',
       }),
-      'https://flowdeck-cyg6.onrender.com/api/storage/oauth/google-drive/callback',
+      'https://swiftermanager.com/api/storage/oauth/google-drive/callback',
     );
 
     assert.equal(
-      baseUrl(undefined, { nodeEnv: 'production', appBaseUrl: 'https://flowdeck-cyg6.onrender.com///' }),
-      'https://flowdeck-cyg6.onrender.com',
+      baseUrl(undefined, { nodeEnv: 'production', appBaseUrl: 'https://swiftermanager.com///' }),
+      'https://swiftermanager.com',
     );
   });
 
@@ -121,7 +121,7 @@ describe('OAuth base URL and callback generation', () => {
 
       const authUrlString = authorizationUrl('GOOGLE_DRIVE', 'user-abc', undefined, {
         nodeEnv: 'production',
-        appBaseUrl: 'https://flowdeck-cyg6.onrender.com',
+        appBaseUrl: 'https://swiftermanager.com',
       });
       const authUrl = new URL(authUrlString);
 
@@ -130,7 +130,7 @@ describe('OAuth base URL and callback generation', () => {
       assert.equal(authUrl.searchParams.get('client_id'), 'test-client-id.apps.googleusercontent.com');
       assert.equal(
         authUrl.searchParams.get('redirect_uri'),
-        'https://flowdeck-cyg6.onrender.com/api/storage/oauth/google-drive/callback',
+        'https://swiftermanager.com/api/storage/oauth/google-drive/callback',
       );
       assert.equal(authUrl.searchParams.get('response_type'), 'code');
       assert.equal(authUrl.searchParams.get('access_type'), 'offline');
@@ -153,15 +153,15 @@ describe('OAuth base URL and callback generation', () => {
     });
 
     assert.equal(
-      baseUrl(req, { nodeEnv: 'production', appBaseUrl: 'https://flowdeck-cyg6.onrender.com' }),
-      'https://flowdeck-cyg6.onrender.com',
+      baseUrl(req, { nodeEnv: 'production', appBaseUrl: 'https://swiftermanager.com' }),
+      'https://swiftermanager.com',
     );
     assert.equal(
       redirectUri('GOOGLE_DRIVE', req, {
         nodeEnv: 'production',
-        appBaseUrl: 'https://flowdeck-cyg6.onrender.com',
+        appBaseUrl: 'https://swiftermanager.com',
       }),
-      'https://flowdeck-cyg6.onrender.com/api/storage/oauth/google-drive/callback',
+      'https://swiftermanager.com/api/storage/oauth/google-drive/callback',
     );
   });
 
@@ -195,7 +195,7 @@ describe('OAuth base URL and callback generation', () => {
 
       const urlString = authorizationUrl('GOOGLE_DRIVE', 'user-xyz-123', undefined, {
         nodeEnv: 'production',
-        appBaseUrl: 'https://flowdeck-cyg6.onrender.com',
+        appBaseUrl: 'https://swiftermanager.com',
       });
       const url = new URL(urlString);
       const state = url.searchParams.get('state')!;
@@ -227,7 +227,7 @@ describe('OAuth base URL and callback generation', () => {
         'GOOGLE_DRIVE',
         'user-return',
         undefined,
-        { nodeEnv: 'production', appBaseUrl: 'https://flowdeck-cvg6.onrender.com' },
+        { nodeEnv: 'production', appBaseUrl: 'https://swiftermanager.com' },
         '/projects/project-1/tasks/task-1?tab=files',
       ));
       const payload = extractAndVerifyOAuthStatePayload(
@@ -265,7 +265,7 @@ describe('OAuth base URL and callback generation', () => {
 
       const urlString = authorizationUrl('GOOGLE_DRIVE', 'user-xyz-123', undefined, {
         nodeEnv: 'production',
-        appBaseUrl: 'https://flowdeck-cyg6.onrender.com',
+        appBaseUrl: 'https://swiftermanager.com',
       });
       const url = new URL(urlString);
       const state = url.searchParams.get('state')!;

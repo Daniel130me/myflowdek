@@ -88,7 +88,7 @@ export function TalentProfileView() {
               <h1 id="talent-intro-title">Let your work introduce you.</h1>
               <p>
                 Create a professional profile with the roles, skills, availability, and work samples
-                you want other Flowdek users to see. This is separate from every workspace role you hold.
+                you want other Swifter Manager users to see. This is separate from every workspace role you hold.
               </p>
               <button className={styles.primaryButton} onClick={createProfile} disabled={working}>
                 <BriefcaseBusiness size={17} />
@@ -122,11 +122,11 @@ export function TalentProfileView() {
         <header className={styles.masthead}>
           <div>
             <h1>Your professional profile</h1>
-            <p>Review exactly what other Flowdek users will see when your profile is published.</p>
+            <p>Review exactly what other Swifter Manager users will see when your profile is published.</p>
           </div>
           <span className={`${styles.status} ${isPublished ? styles.statusPublished : ''}`}>
             {isPublished ? <Eye size={14} /> : <EyeOff size={14} />}
-            {isPublished ? 'Visible to Flowdek users' : 'Private draft'}
+            {isPublished ? 'Visible to Swifter Manager users' : 'Private draft'}
           </span>
         </header>
 

@@ -1,6 +1,6 @@
 import type { TaskRepository, CreateTaskInput, UpdateTaskInput, TaskListOptions } from '../contracts/taskRepository';
-import type { Task } from '@/features/flowdeck/model';
-import { initialTasks } from '@/features/flowdeck/model/data';
+import type { Task } from '@/features/core/model';
+import { initialTasks } from '@/features/core/model/data';
 import { loadPersistedState, savePersistedState } from '../local-storage/storageAdapter';
 import { defaultIdGenerator } from '@/shared/utils/id';
 import { localDateString } from '@/shared/utils/date-only';

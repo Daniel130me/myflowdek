@@ -175,7 +175,7 @@ export function toProposalDto(record: ProposalDetailRecord) {
     professional: {
       id: record.professionalProfile.id,
       slug: record.professionalProfile.slug,
-      displayName: record.professionalProfile.user.name ?? 'Flowdek Professional',
+      displayName: record.professionalProfile.user.name ?? 'Swifter Manager Professional',
       avatarColor: record.professionalProfile.user.avatarColor,
       professionalTitle: record.professionalProfile.professionalTitle,
       location: record.professionalProfile.location,

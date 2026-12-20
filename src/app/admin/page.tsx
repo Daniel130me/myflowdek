@@ -5,11 +5,13 @@ import { Users, Building2, Activity, Heart, AlertTriangle, HardDrive, TrendingUp
 import { useRouter } from 'next/navigation';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/shared/utils/format';
-import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
+import { routes } from '@/shared/navigation/routes';
+import { withRedirectParam } from '@/shared/navigation/safe-redirect';
 
 /**
- * Internal Flowdeck Admin Dashboard.
+ * Internal Swifter Manager Admin Dashboard.
  *
  * Accessible only by SUPER_ADMIN users. The API routes enforce this via
  * requireSuperAdmin(), so if a non-admin visits the page the API calls
@@ -86,7 +88,15 @@ export default function AdminDashboardPage() {
         fetch('/api/admin/health'),
       ]);
 
+      // Signed-out visitors go to sign-in and come back here; signed-in
+      // non-admins see the access-denied panel. Both used to fall through to
+      // an empty dashboard shell.
+      if (ovRes.status === 401) {
+        router.replace(withRedirectParam(routes.login(), routes.admin()));
+        return;
+      }
       if (ovRes.status === 403) { setError('Super admin access required'); return; }
+      if (!ovRes.ok) { setError('Failed to load admin data'); return; }
 
       if (ovRes.ok) setOverview(await ovRes.json());
       if (usersRes.ok) setUsers((await usersRes.json()).users ?? []);
@@ -98,7 +108,7 @@ export default function AdminDashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -117,7 +127,7 @@ export default function AdminDashboardPage() {
           <Shield size={48} className="mb-4 text-red" />
           <h2 className="mb-2 text-xl font-bold text-foreground">Access Denied</h2>
           <p className="mb-5 text-sm text-ink-faint">{error}</p>
-          <button onClick={() => router.push('/projects')} className="cursor-pointer rounded-btn border-0 bg-primary px-5 py-2.5 text-sm font-semibold text-white">
+          <button onClick={() => router.push(routes.projects())} className="cursor-pointer rounded-btn border-0 bg-primary px-5 py-2.5 text-sm font-semibold text-white">
             Go to app
           </button>
         </div>
@@ -130,7 +140,7 @@ export default function AdminDashboardPage() {
       <div className="mx-auto max-w-[1200px]">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="mb-1 text-[28px] font-extrabold">Flowdeck Admin</h1>
+          <h1 className="mb-1 text-[28px] font-extrabold">Swifter Manager Admin</h1>
           <p className="text-sm text-ink-faint">Internal platform dashboard — SUPER_ADMIN only</p>
         </div>
 

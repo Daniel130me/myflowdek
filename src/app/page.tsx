@@ -1,25 +1,29 @@
-'use client';
-
-import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/features/flowdeck/components/auth';
+import { redirect } from 'next/navigation';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
 import { routes } from '@/shared/navigation/routes';
-import { RootPageSkeleton } from '@/components/ui/skeleton';
+import { LandingPage } from '@/features/marketing/LandingPage';
 
-export default function RootEntryPage() {
-  const auth = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!auth.ready) return;
-    if (!auth.isAuthenticated) {
-      router.replace(routes.login());
-    } else if (!auth.isOnboarded) {
-      router.replace(routes.onboarding());
-    } else {
-      router.replace(routes.projects());
+/**
+ * `/`: the public landing page for visitors, the app for signed-in people.
+ *
+ * The check runs on the server, so signed-in people are redirected before
+ * any HTML is sent (no landing-page flash), and visitors get a fully
+ * rendered page that search engines can read.
+ */
+export default async function RootPage() {
+  let destination: string | null = null;
+  try {
+    const session = await getServerSession(authOptions);
+    if (session?.user?.id) {
+      destination = session.user.onboardedAt ? routes.projects() : routes.onboarding();
     }
-  }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, router]);
+  } catch {
+    // An unreadable or expired session cookie is treated as signed out: the
+    // visitor sees the landing page and can sign in again from there.
+  }
 
-  return <RootPageSkeleton />;
+  // redirect() works by throwing, so it must stay outside the try/catch.
+  if (destination) redirect(destination);
+  return <LandingPage />;
 }

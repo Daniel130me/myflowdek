@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { routes, replaceProjectInPath, isProjectSheetPath } from './routes';
-import { NAV, BOTTOM_NAV, MORE_NAV, isNavItemActive } from '@/features/flowdeck/components/layout/navItems';
+import { NAV, BOTTOM_NAV, MORE_NAV, isNavItemActive } from '@/features/core/components/layout/navItems';
 
 test('routes generator functions produce correct paths', () => {
   assert.strictEqual(routes.projects(), '/projects');

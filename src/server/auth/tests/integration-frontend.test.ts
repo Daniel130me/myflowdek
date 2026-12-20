@@ -24,7 +24,7 @@ import { createFile } from '@/server/files/file.service';
 
 const prisma = new PrismaClient();
 const RUN_ID = Date.now().toString(36);
-function testEmail(local: string) { return `test-${RUN_ID}-${local}@flowdeck.io`; }
+function testEmail(local: string) { return `test-${RUN_ID}-${local}@demo.swiftermanager.com`; }
 
 async function deleteUserCascade(userId: string) {
   const workspaces = await prisma.workspace.findMany({

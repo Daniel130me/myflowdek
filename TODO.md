@@ -1,4 +1,4 @@
-# Flowdek Audit & Fix Todo List
+# Swifter Manager Audit & Fix Todo List
 
 - [x] 1. **Fix Onboarding Invitations**: Hash invitation tokens using the shared invitation service hashing helper so that invitations created during onboarding can be accepted via `/invitations/[token]`.
 - [x] 2. **Fix Onboarding Profile Persistence**: Persist `name`, `jobTitle`, and `avatarColor` in PostgreSQL during onboarding and ensure NextAuth session token reflects updated profile fields.

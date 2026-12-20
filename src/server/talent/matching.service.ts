@@ -163,7 +163,7 @@ export class MatchingService {
       const metrics = profile.metrics;
       if (metrics && metrics.completedEngagements > 0) {
         historyScore = Math.min(10, Math.round((metrics.completedEngagements * 2) + (metrics.averageRating)));
-        reasons.push(`Completed ${metrics.completedEngagements} Flowdek engagements (${metrics.averageRating.toFixed(1)} ★)`);
+        reasons.push(`Completed ${metrics.completedEngagements} Swifter Manager engagements (${metrics.averageRating.toFixed(1)} ★)`);
       } else {
         historyScore = 5; // Neutral starting score for new verified contractors
       }
@@ -186,7 +186,7 @@ export class MatchingService {
       results.push({
         professionalProfileId: profile.id,
         slug: profile.slug,
-        displayName: profile.user.name || 'Flowdek Professional',
+        displayName: profile.user.name || 'Swifter Manager Professional',
         professionalTitle: profile.professionalTitle,
         avatarColor: profile.user.avatarColor,
         hourlyRate: rateDisplay,
@@ -270,7 +270,7 @@ export class MatchingService {
               name: skill.name,
               minimumProficiency: 3,
               isRequired: false,
-              notes: 'Suggested by Flowdek AI helper',
+              notes: 'Suggested by Swifter Manager AI helper',
             });
           }
         });

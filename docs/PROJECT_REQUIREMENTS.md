@@ -1,7 +1,7 @@
-# Flowdek Project Requirements
+# Swifter Manager Project Requirements
 
 This checklist records what the product owner must provide or decide before each
-part of Flowdek can be completed and verified. Secret values belong in
+part of Swifter Manager can be completed and verified. Secret values belong in
 `.env` or the deployment platform's secret manager. Never paste them into
 documentation or commit them to Git.
 
@@ -87,7 +87,7 @@ Production OAuth applications must use the production HTTPS origin.
 - [ ] Project guest behavior and external collaborator limits.
 - [ ] Invitation expiry and resend policy.
 - [ ] Whether one user may connect multiple accounts per storage provider.
-- [ ] Behavior when a user deletes a provider file outside Flowdek.
+- [ ] Behavior when a user deletes a provider file outside Swifter Manager.
 - [ ] File retention when a project, task, user, or workspace is deleted.
 - [ ] Free and paid product limits, if subscriptions are planned.
 - [ ] Notification channels and preferences.

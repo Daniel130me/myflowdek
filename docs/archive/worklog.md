@@ -36,7 +36,7 @@ Task: Workflow Automation Engine
 Work Log:
 - Created AutomationsView.tsx with full rule builder UI
 - Created /api/automations/route.ts stub
-- Added automation state + actions to useFlowDeck store
+- Added automation state + actions to useAppStore store
 - Automation execution engine triggers on task status/priority changes
 
 Stage Summary:
@@ -122,12 +122,12 @@ Work Log:
 - Fixed duplicate `Tag` identifier in TaskDetailPanel.tsx (renamed lucide import to TagIcon)
 - Fixed duplicate `Tag` identifier in BulkActionBar.tsx (renamed lucide import to TagIcon)
 - Fixed duplicate `Tag` identifier in TaskContextMenu.tsx (renamed lucide import to TagIcon)
-- Fixed duplicate object properties in useFlowDeck.ts (timeLogs/taskTimeLogs on lines 1525+1559, setViewingFileId on lines 1521+1569)
+- Fixed duplicate object properties in useAppStore.ts (timeLogs/taskTimeLogs on lines 1525+1559, setViewingFileId on lines 1521+1569)
 - Fixed duplicate `borderBottom` in CalendarView.tsx line 413
 - Fixed `popItem` function signature in BulkActionBar.tsx (removed unused 3rd parameter)
 - Fixed re-export type issues in index.ts and toolbar/index.ts (added `export type`)
-- Added missing setter types (setActiveView, setSelectedTaskId, etc.) to FlowDeckState interface
-- Added missing setSelectedIds to the return object in useFlowDeck.ts
+- Added missing setter types (setActiveView, setSelectedTaskId, etc.) to AppStoreState interface
+- Added missing setSelectedIds to the return object in useAppStore.ts
 - Added default export to FormsView.tsx to fix Turbopack module resolution
 - Browser-verified: Login page renders correctly
 - Browser-verified: Onboarding flow works (avatar, name, role selection, skip)
@@ -142,7 +142,7 @@ Stage Summary:
 ---
 Task ID: fix-server-stability
 Agent: main
-Task: Fix dev server crash issue and ensure FlowDeck renders in browser
+Task: Fix dev server crash issue and ensure Swifter Manager renders in browser
 
 Work Log:
 - Diagnosed that the Z logo was Caddy fallback when Next.js server was down

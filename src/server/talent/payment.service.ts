@@ -174,7 +174,7 @@ export class PaymentService {
         milestoneId: input.milestoneId,
         amount: grossAmount.toNumber(),
         currency: engagement.currency,
-        clientEmail: user?.email || 'client@flowdek.app',
+        clientEmail: user?.email || 'client@swiftermanager.example',
         clientName: user?.name || undefined,
       });
     } catch {
@@ -412,7 +412,7 @@ export class PaymentService {
         recipientAccountCode: professionalAccount.accountCode,
         amount: Number(payment.netAmount),
         currency: payment.currency,
-        reason: 'Payout for an approved Flowdek engagement milestone',
+        reason: 'Payout for an approved Swifter Manager engagement milestone',
       });
     } catch {
       // Keep RELEASE_PENDING because a network failure can occur after the

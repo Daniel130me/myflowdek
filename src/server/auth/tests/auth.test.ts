@@ -29,7 +29,7 @@ const prisma = new PrismaClient();
 /** Unique email suffix per test run to avoid collisions. */
 const RUN_ID = Date.now().toString(36);
 function testEmail(local: string): string {
-  return `test-${RUN_ID}-${local}@flowdeck.io`;
+  return `test-${RUN_ID}-${local}@demo.swiftermanager.com`;
 }
 
 /** Delete a user and all their owned entities in the correct order.
@@ -108,7 +108,7 @@ describe('rate limiter', () => {
     try {
       const first = await encode({ token: { sub: `proxy-first-${RUN_ID}` }, secret });
       const second = await encode({ token: { sub: `proxy-second-${RUN_ID}` }, secret });
-      const request = (token: string) => new NextRequest('https://flowdeck.example/api/tasks', {
+      const request = (token: string) => new NextRequest('https://swiftermanager.example/api/tasks', {
         method: 'POST',
         headers: { cookie: `${SESSION_COOKIE_NAME}=${token}`, 'x-real-ip': '192.0.2.21' },
       });
@@ -137,7 +137,7 @@ describe('rate limiter', () => {
 
   test('login backoff widens the window as failures accumulate and resets on success', async () => {
     const { recordAuthFailure, authBackoffWindowMs, clearAuthFailures } = await import('@/lib/rate-limit');
-    const key = `test-backoff-${RUN_ID}@flowdeck.io`;
+    const key = `test-backoff-${RUN_ID}@demo.swiftermanager.com`;
     const base = 60_000;
     assert.equal(await Promise.resolve(authBackoffWindowMs(key, base)), base, 'no failures -> base window');
     for (let i = 1; i <= 4; i++) recordAuthFailure(key, base);
@@ -152,7 +152,7 @@ describe('rate limiter', () => {
 
   test('getClientId ignores spoofed x-forwarded-for unless TRUST_PROXY is set', async () => {
     const { getClientId } = await import('@/lib/rate-limit');
-    const request = new Request('https://flowdeck.example/login', {
+    const request = new Request('https://swiftermanager.example/login', {
       headers: { 'x-forwarded-for': '1.2.3.4', 'x-real-ip': '9.9.9.9' },
     });
     const previous = process.env.TRUST_PROXY;
@@ -289,7 +289,7 @@ describe('authentication', () => {
 
   test('unknown email returns no user', async () => {
     const user = await prisma.user.findUnique({
-      where: { email: 'nonexistent-' + RUN_ID + '@flowdeck.io' },
+      where: { email: 'nonexistent-' + RUN_ID + '@demo.swiftermanager.com' },
     });
     assert.equal(user, null);
   });
@@ -301,7 +301,7 @@ describe('session security', () => {
   test('redirects stay on the application origin', async () => {
     const { authOptions } = await import('@/lib/auth');
     const redirect = authOptions.callbacks!.redirect!;
-    const baseUrl = 'https://flowdeck.example';
+    const baseUrl = 'https://swiftermanager.example';
     assert.equal(await redirect({ url: '/projects', baseUrl }), baseUrl + '/projects');
     for (const url of ['//other.example', 'https://other.run.app', 'https://notrun.app', 'http://localhost:3000', '/\\other.example']) {
       assert.equal(await redirect({ url, baseUrl }), baseUrl);
@@ -529,7 +529,7 @@ describe('database failure handling', () => {
 
     // The query should reject (throw), NOT return null/empty.
     await assert.rejects(
-      brokenClient.user.findUnique({ where: { email: 'nonexistent@flowdeck.io' } }),
+      brokenClient.user.findUnique({ where: { email: 'nonexistent@demo.swiftermanager.com' } }),
       (err: Error) => {
         // Must be a real error, not a fake success.
         assert.ok(err instanceof Error);

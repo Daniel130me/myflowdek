@@ -2,15 +2,15 @@
 
 import React from 'react';
 import { useParams, notFound } from 'next/navigation';
-import { RaidView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectRaid } from '@/features/flowdeck/hooks/useProjectRaid';
+import { RaidView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectRaid } from '@/features/core/hooks/useProjectRaid';
 import { getSingleParam } from '@/shared/utils/routeParams';
 
 export default function ProjectRaidPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
   // Hydrate the store from the server on mount — RAID items persist in the
   // database via /api/projects/:id/raid (they used to live only in state and
   // were lost on every refresh).

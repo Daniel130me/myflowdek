@@ -4,9 +4,9 @@ import { LegalDocument } from '../legal-document';
 import { PRIVACY_DOC } from '../legal-content';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy — Flowdek',
+  title: 'Privacy Policy — Swifter Manager',
   description:
-    'How Flowdek collects, uses, shares, and protects personal data, and the choices available to our users.',
+    'How Swifter Manager collects, uses, shares, and protects personal data, and the choices available to our users.',
   robots: { index: true, follow: true },
 };
 

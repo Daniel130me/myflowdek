@@ -11,7 +11,7 @@
  * id. Read-only mutations return `{ ok, error }`.
  */
 
-import type { Task } from '@/features/flowdeck/model';
+import type { Task } from '@/features/core/model';
 
 /**
  * Translate the frontend Task shape into the field names the backend
@@ -62,7 +62,7 @@ export function taskToApiPayload(task: Partial<Task>): Record<string, unknown> {
  * Extract a human-readable message from any of the API's failure body
  * shapes (audit H-16). Three coexisting server envelopes evolved
  * independently:
- *   1. { error: string }                    — flowdeck route handlers
+ *   1. { error: string }                    — swifter-manager route handlers
  *   2. { message: string, issues?: {...} }  — validationError / apiError (http/responses.ts)
  *   3. { message: string }                  — talent + admin service routes
  * Reading only `error` degraded every `{message}` failure to a meaningless

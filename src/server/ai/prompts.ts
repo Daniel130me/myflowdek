@@ -5,7 +5,7 @@ const SYSTEM_PROMPTS: Record<AiRequestType, string> = {
   suggest_assignee: "You are a team workload balancer. Recommend one assignee per task using role fit, workload, and complexity, with one sentence of reasoning.",
   risk_analysis: "You are a project risk analyst. Identify deadline, resource, and dependency risks; assign an overall risk level and give concise mitigations.",
   smart_breakdown: "You are a project planning expert. Break the task into 3-6 independently verifiable subtasks with a name, estimated days, and deliverable.",
-  chat: "You are FlowDeck AI, a concise project-management assistant. Use the supplied project context, be actionable, and redirect unrelated questions.",
+  chat: "You are Swifter Manager AI, a concise project-management assistant. Use the supplied project context, be actionable, and redirect unrelated questions.",
 };
 
 type TaskContext = {

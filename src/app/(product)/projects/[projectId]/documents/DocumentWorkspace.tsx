@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useConfirmDialog } from '@/features/flowdeck/components/ui';
+import { useConfirmDialog } from '@/features/core/components/ui';
 import type { ProjectDocument, ProviderDocumentSnapshot, SpreadsheetSnapshot } from './document-client.types';
 import styles from './documents.module.css';
 
@@ -269,7 +269,7 @@ export function DocumentWorkspace({ projectId, document, onClose, contentEndpoin
             {saving ? <Loader2 className={styles.spin} size={16} /> : <Save size={16} />} <span>{saving ? 'Saving…' : 'Save'}</span>
           </button>
         </> : canEdit && sheetEditingAvailable ? <button className={styles.workspacePrimary} onClick={() => setEditing(true)} disabled={loading || !content}>
-          <Pencil size={16} /> <span>Edit in Flowdek</span>
+          <Pencil size={16} /> <span>Edit in Swifter Manager</span>
         </button> : null}
       </div>
     </header>
@@ -287,7 +287,7 @@ export function DocumentWorkspace({ projectId, document, onClose, contentEndpoin
       This file contains advanced Google Docs elements. They are preserved, but use Google Docs to edit those elements.
     </div>}
     {!loading && content?.kind === 'spreadsheet' && !sheetEditingAvailable && <div className={styles.workspaceNotice}>
-      This spreadsheet is larger than Flowdek’s safe editing limit. You can preview it here and use Google Sheets for full editing.
+      This spreadsheet is larger than Swifter Manager’s safe editing limit. You can preview it here and use Google Sheets for full editing.
     </div>}
 
     <div className={styles.workspaceBody}>

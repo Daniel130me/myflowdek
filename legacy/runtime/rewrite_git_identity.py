@@ -3,7 +3,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-repo = Path(r"C:\Users\HP\Desktop\flowdeck")
+repo = Path(r"C:\Users\HP\Desktop\swifter-manager")
 mailmap = repo / "mailmap.txt"
 mailmap.write_text("Daniel130me <kosokodaniel@gmail.com> Z User <z@container>\n", encoding="utf-8")
 

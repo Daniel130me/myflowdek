@@ -3,9 +3,9 @@
 import React from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import ProjectTasksPage from '../../page';
-import { DuplicateTaskDialog } from '@/features/flowdeck/components/ui';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useTaskForRoute } from '@/features/flowdeck/hooks/useTaskForRoute';
+import { DuplicateTaskDialog } from '@/features/core/components/ui';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useTaskForRoute } from '@/features/core/hooks/useTaskForRoute';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { TaskDetailSkeleton } from '@/components/ui/skeleton';
@@ -16,7 +16,7 @@ export default function DuplicateTaskRoutePage() {
   const router = useRouter();
   const projectId = getSingleParam(params.projectId);
   const taskId = getSingleParam(params.taskId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   // Direct URLs / bookmarks start with an empty store, so resolve the task
   // through the fetch-then-404 contract instead of store-only lookup

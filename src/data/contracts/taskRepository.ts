@@ -1,4 +1,4 @@
-import type { Task, TaskStatus, TaskPriority } from '@/features/flowdeck/model';
+import type { Task, TaskStatus, TaskPriority } from '@/features/core/model';
 
 export interface CreateTaskInput {
   name: string;

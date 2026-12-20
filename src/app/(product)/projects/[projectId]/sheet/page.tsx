@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
-import { SheetView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { SheetView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { TaskLoadError } from '@/components/ui/task-load-error';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
-import { useMemberDirectory } from '@/features/flowdeck/components/ui';
+import { RouteSkeleton } from '@/components/ui/route-skeleton';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
+import { useMemberDirectory } from '@/features/core/components/ui';
 import { toDateInputValue } from '@/shared/utils/date-only';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
@@ -15,7 +16,7 @@ export default function ProjectSheetPage() {
   const router = useRouter();
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   // Fetch real tasks from the API and sync into the store.
   const { loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
@@ -40,7 +41,8 @@ export default function ProjectSheetPage() {
   });
 
   if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
-  if (tasksLoading) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading tasks…</p>;
+  // Same placeholder as the project layout, so loading reads as one step.
+  if (tasksLoading) return <RouteSkeleton />;
 
   return (
     <SheetView

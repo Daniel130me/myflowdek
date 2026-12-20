@@ -6,7 +6,7 @@ import { PROJECT_PERMISSIONS, WORKSPACE_PERMISSIONS } from './capabilities';
 import type { ProjectCapability, WorkspaceCapability } from './capabilities';
 
 /**
- * Server-side authorization helpers for FlowDeck.
+ * Server-side authorization helpers for Swifter Manager.
  *
  * Every helper queries the database to verify membership/role — never trusts
  * a userId/workspaceId/role sent by the frontend. The authenticated session

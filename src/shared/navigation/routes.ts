@@ -1,10 +1,12 @@
 /**
- * Canonical route definitions and helper utilities for Flowdek.
+ * Canonical route definitions and helper utilities for Swifter Manager.
  */
 
 export const routes = {
   // Auth routes
   login: () => '/login',
+  /** Opens the login page on its sign-up form (read by the login page's `mode` param). */
+  signup: () => '/login?mode=signup',
   forgotPassword: () => '/forgot-password',
   resetPassword: () => '/reset-password',
   onboarding: () => '/onboarding',
@@ -28,6 +30,7 @@ export const routes = {
   shortcuts: () => '/shortcuts',
   command: () => '/command',
   settings: () => '/settings',
+  admin: () => '/admin',
   talentDirectory: () => '/talent',
   talentInvitations: () => '/talent/invitations',
   talentOpportunities: () => '/talent/opportunities',

@@ -1,5 +1,5 @@
 /**
- * FlowDeck Real-Time Collaboration Service
+ * Swifter Manager Real-Time Collaboration Service
  * -----------------------------------------
  * Socket.IO server providing:
  *   - Presence / cursor awareness per project & task
@@ -711,7 +711,7 @@ function clearUserStateForTask(socketId: string, taskId: string, projectId: stri
 // ---------------------------------------------------------------------------
 
 httpServer.listen(PORT, () => {
-  console.log(`[realtime] FlowDeck real-time collaboration service running on port ${PORT}`);
+  console.log(`[realtime] Swifter Manager real-time collaboration service running on port ${PORT}`);
 });
 
 // Graceful shutdown

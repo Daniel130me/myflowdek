@@ -18,8 +18,8 @@ import { seedTalentTaxonomy } from './taxonomy-seed.service';
 
 const prisma = new PrismaClient();
 const runId = Date.now().toString(36);
-const ownerEmail = `test-${runId}-talent-owner@flowdek.io`;
-const otherEmail = `test-${runId}-talent-other@flowdek.io`;
+const ownerEmail = `test-${runId}-talent-owner@swiftermanager.test`;
+const otherEmail = `test-${runId}-talent-other@swiftermanager.test`;
 
 let ownerId: string;
 let otherUserId: string;

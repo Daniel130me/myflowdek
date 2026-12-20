@@ -2,9 +2,9 @@
 
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { InboxView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useNotifications } from '@/features/flowdeck/hooks/useNotifications';
+import { InboxView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useNotifications } from '@/features/core/hooks/useNotifications';
 import { routes } from '@/shared/navigation/routes';
 
 /**
@@ -18,7 +18,7 @@ import { routes } from '@/shared/navigation/routes';
  */
 export default function InboxRoutePage() {
   const router = useRouter();
-  const state = useFlowDeck();
+  const state = useAppStore();
   const { notifications, unreadCount, loading, markAsRead, markAllAsRead } = useNotifications();
 
   return (

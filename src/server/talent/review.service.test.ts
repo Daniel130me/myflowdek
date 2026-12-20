@@ -119,7 +119,7 @@ test('client payment ratings require verified payment activity and private revie
   try {
     await assert.rejects(
       () => reviewService.submitClientReview(professional.id, engagement.id, { ...baseReview, paymentRating: 5 }),
-      /only when a Flowdek payment occurred/i,
+      /only when a Swifter Manager payment occurred/i,
     );
     const review = await reviewService.submitClientReview(professional.id, engagement.id, baseReview);
     assert.equal(review.paymentRating, null);

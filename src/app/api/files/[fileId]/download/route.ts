@@ -16,10 +16,10 @@ import { generatePresignedDownloadUrl } from '@/server/files/r2.service';
  * storage was introduced), this returns a presigned R2 download URL.
  *
  * For CONNECTED-PROVIDER files (Google Drive, OneDrive, Dropbox), this
- * route does NOT proxy or stream the file bytes through Flowdek. Instead,
+ * route does NOT proxy or stream the file bytes through Swifter Manager. Instead,
  * it returns the provider's direct web URL (e.g. Google Drive webViewLink)
  * so the browser opens/redirects directly to the provider. The file stays
- * provider-hosted — Flowdek never downloads or copies it.
+ * provider-hosted — Swifter Manager never downloads or copies it.
  *
  * This route is kept for legacy R2 compatibility only. Connected-provider
  * files should use the `providerWebUrl` field from the file record directly
@@ -55,7 +55,7 @@ export async function GET(
     await requireProjectCapability(user.id, file.projectId, 'VIEW_PROJECT');
 
     // Connected-provider files: return the provider's direct web URL.
-    // Do NOT proxy the file bytes through Flowdek.
+    // Do NOT proxy the file bytes through Swifter Manager.
     if (file.storageProvider && file.providerFileId) {
       return NextResponse.json({
         providerWebUrl: file.providerWebUrl,

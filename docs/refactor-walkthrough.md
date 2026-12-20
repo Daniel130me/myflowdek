@@ -32,7 +32,7 @@ post-implementation compliance check required by `instruction.md`.
   migration is visually faithful; status pill pairs are checked for contrast
   in both themes.
 
-### 2.2 Enum palettes: `src/features/flowdeck/model/palette.ts`
+### 2.2 Enum palettes: `src/features/core/model/palette.ts`
 
 Two kinds of palettes, each with the cheapest correct mechanism:
 
@@ -43,7 +43,7 @@ Two kinds of palettes, each with the cheapest correct mechanism:
    use a CSS-variable bridge: the consumer sets `--tag-*` / `--epic-*` from
    the palette entry and applies the paired classes.
 
-### 2.3 Shared idioms: `src/features/flowdeck/components/ui/styles.ts`
+### 2.3 Shared idioms: `src/features/core/components/ui/styles.ts`
 
 Recurring form/popover class strings (formerly shared `CSSProperties`
 objects) are now static, composable through `cn()`.

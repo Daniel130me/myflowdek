@@ -1,4 +1,4 @@
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import type {
   Project,
   Task,
@@ -9,49 +9,49 @@ import type {
   TimeLog,
   CustomColumn,
   Section,
-} from '@/features/flowdeck/model';
+} from '@/features/core/model';
 
 export function useProjectById(projectId: string): Project | null {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.projects[projectId]) || null;
 }
 
 export function useProjectTasks(projectId: string): Task[] {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.tasksByProject[projectId]) || [];
 }
 
 export function useProjectFiles(projectId: string): FileItem[] {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.filesByProject[projectId]) || [];
 }
 
 export function useProjectTags(projectId: string): Tag[] {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.tagsByProject[projectId]) || [];
 }
 
 export function useProjectComments(projectId: string): Comment[] {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.commentsByProject[projectId]) || [];
 }
 
 export function useProjectActivity(projectId: string): ActivityEntry[] {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.activityByProject[projectId]) || [];
 }
 
 export function useProjectTimeLogs(projectId: string): TimeLog[] {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.timeLogsByProject[projectId]) || [];
 }
 
 export function useProjectCustomFields(projectId: string): CustomColumn[] {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.customColsByProject[projectId]) || [];
 }
 
 export function useProjectSections(projectId: string): Section[] {
-  const state = useFlowDeck();
+  const state = useAppStore();
   return (projectId && state.sectionsByProject[projectId]) || [];
 }

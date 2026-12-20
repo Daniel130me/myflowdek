@@ -2,26 +2,28 @@
 
 import React, { useEffect, useRef } from 'react';
 import { usePathname, useRouter, useParams } from 'next/navigation';
-import { type TaskPriority } from '@/features/flowdeck/model';
-import { useViewport } from '@/features/flowdeck/hooks/useViewport';
-import { useWorkspaces } from '@/features/flowdeck/hooks/useWorkspaces';
-import { useKeyboardShortcuts } from '@/features/flowdeck/hooks/useKeyboardShortcuts';
-import { FlowdekDataProvider } from '@/providers/FlowdekDataProvider';
+import { type TaskPriority } from '@/features/core/model';
+import { useViewport } from '@/features/core/hooks/useViewport';
+import { useWorkspaces } from '@/features/core/hooks/useWorkspaces';
+import { useKeyboardShortcuts } from '@/features/core/hooks/useKeyboardShortcuts';
+import { AppDataProvider } from '@/providers/AppDataProvider';
 import { WorkspaceProvider } from '@/providers/WorkspaceProvider';
-import { MemberDirectoryProvider, useProjectMembers, ConfirmProvider } from '@/features/flowdeck/components/ui';
-import { useAuth } from '@/features/flowdeck/components/auth';
-import { useMyTasksBadge } from '@/features/flowdeck/hooks/useMyTasksBadge';
+import { MemberDirectoryProvider, useProjectMembers, ConfirmProvider } from '@/features/core/components/ui';
+import { useAuth } from '@/features/core/components/auth';
+import { useMyTasksBadge } from '@/features/core/hooks/useMyTasksBadge';
 import {
   Sidebar, MobileSidebar, TopBar, MobileSearchRow, BottomNav, MoreMenu,
-} from '@/features/flowdeck/components/layout';
-import { BulkActionBar } from '@/features/flowdeck/components/ui';
-import { PageExample } from '@/features/flowdeck/components/ui/PageExample';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+} from '@/features/core/components/layout';
+import { BulkActionBar } from '@/features/core/components/ui';
+import { PageExample } from '@/features/core/components/ui/PageExample';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { routes, replaceProjectInPath, isProjectSheetPath } from '@/shared/navigation/routes';
+import { withRedirectParam } from '@/shared/navigation/safe-redirect';
 import { getSingleParam } from '@/shared/utils/routeParams';
-import type { TopBarHandle } from '@/features/flowdeck/components/layout/TopBar';
+import type { TopBarHandle } from '@/features/core/components/layout/TopBar';
 import { Toaster } from '@/components/ui/sonner';
-import { ProjectListSkeleton, ProductShellSkeleton } from '@/components/ui/skeleton';
+import { ProductShellSkeleton } from '@/components/ui/skeleton';
+import { skeletonForPath } from '@/components/ui/route-skeleton';
 
 /**
  * Authenticated product shell.
@@ -30,6 +32,12 @@ import { ProjectListSkeleton, ProductShellSkeleton } from '@/components/ui/skele
  * class on <html> drives every token via Tailwind's dark: variants, so this
  * shell carries no theme state at all.
  */
+/** Current path + query + hash, used as the post-auth return target. */
+function currentLocation(): string {
+  const { pathname, search, hash } = window.location;
+  return `${pathname}${search}${hash}`;
+}
+
 export default function ProductLayout({ children, modal }: { children: React.ReactNode; modal?: React.ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
@@ -38,9 +46,11 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
   useEffect(() => {
     if (auth.ready) {
       if (!auth.isAuthenticated) {
-        router.replace(routes.login());
+        // Keep the page the visitor asked for (a shared task link, an email
+        // link) so they land back on it after signing in / onboarding.
+        router.replace(withRedirectParam(routes.login(), currentLocation()));
       } else if (!auth.isOnboarded) {
-        router.replace(routes.onboarding());
+        router.replace(withRedirectParam(routes.onboarding(), currentLocation()));
       }
     }
   }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, router]);
@@ -50,7 +60,7 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
   }
 
   return (
-    <FlowdekDataProvider>
+    <AppDataProvider>
       <MemberDirectoryProvider>
         <WorkspaceProvider>
           <ConfirmProvider>
@@ -61,7 +71,7 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
           </ConfirmProvider>
         </WorkspaceProvider>
       </MemberDirectoryProvider>
-    </FlowdekDataProvider>
+    </AppDataProvider>
   );
 }
 
@@ -75,7 +85,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
 
   const topBarRef = useRef<TopBarHandle>(null);
 
-  const state = useFlowDeck();
+  const state = useAppStore();
   const myTasksBadge = useMyTasksBadge();
   const {
     project, tasks, gridActions,
@@ -286,6 +296,6 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
  * skeleton before its own data request starts.
  */
 function ProductLoadingShell({ pathname }: { pathname: string }) {
-  const content = pathname === routes.projects() ? <ProjectListSkeleton /> : undefined;
-  return <ProductShellSkeleton content={content} />;
+  // Same content skeleton the page itself shows while loading its data.
+  return <ProductShellSkeleton content={skeletonForPath(pathname)} />;
 }

@@ -1,6 +1,6 @@
-# FlowDeck Production Deployment Guide
+# Swifter Manager Production Deployment Guide
 
-This guide covers taking FlowDeck from a fresh host to a running production
+This guide covers taking Swifter Manager from a fresh host to a running production
 deployment. For local development, see the [README](./README.md).
 
 The application enforces several **fail-fast configuration guards** added
@@ -102,7 +102,7 @@ npx prisma generate
 
 `npm run seed:demo` wipes and re-seeds the database with demo accounts and is
 double-gated behind `ALLOW_DESTRUCTIVE_SEED=true`. Never enable that variable
-in a production environment. Demo credentials (`wale.johnson@flowdeck.io`)
+in a production environment. Demo credentials (`wale.johnson@demo.swiftermanager.com`)
 are also inert in production: the demo login button refuses to fire when
 `NODE_ENV === 'production'` (`IS_DEMO_ENV` in `src/lib/auth.constants.ts`).
 
@@ -136,6 +136,25 @@ backoff, and the general mutation rate limit is enforced centrally in
 `src/proxy.ts`. Behind a reverse proxy / load balancer, make sure the platform
 sets the standard forwarding headers (`X-Forwarded-For` / `X-Real-IP`) so the
 IP axis sees real client addresses instead of the proxy IP.
+
+`X-Forwarded-For` is only read when **`TRUST_PROXY=true`** is set. Set it on
+Render, Northflank and Vercel. Without it (and without an `X-Real-IP` header)
+every anonymous visitor shares one rate-limit bucket, so the whole site gets
+5 sign-ups and 30 sign-in attempts per minute. The app logs a
+`[rate-limit] No client IP available` warning once when this happens.
+
+## 5.1 Scheduled jobs
+
+Recurring tasks only get their next copy when something calls
+`POST /api/cron/recurrence` with the header `x-cron-secret: <CRON_SECRET>`.
+Set `CRON_SECRET` and add an hourly cron job on your host (Render Cron Job,
+Northflank job, or any external scheduler). In production the endpoint
+refuses to run without the secret.
+
+"Due date approaching" automation rules run from
+`POST /api/cron/automations` (same header). Call it **once a day**: each run
+fires a rule for tasks due exactly `daysBefore` days later, so a daily
+schedule fires each task once.
 
 ---
 

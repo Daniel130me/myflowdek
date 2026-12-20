@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Project, Task, FileItem, RaidItem } from '@/features/flowdeck/model';
+import type { Project, Task, FileItem, RaidItem } from '@/features/core/model';
 
 /**
  * FCP-5: this adapter no longer seeds business-data defaults from the mock
@@ -10,8 +10,8 @@ import type { Project, Task, FileItem, RaidItem } from '@/features/flowdeck/mode
  * fallback defaults here.
  */
 
-export const STORAGE_KEY = 'flowdeck-state-v1';
-export const TEMPLATES_STORAGE_KEY = 'flowdeck-custom-templates-v1';
+export const STORAGE_KEY = 'swifter-manager-state-v1';
+export const TEMPLATES_STORAGE_KEY = 'swifter-manager-custom-templates-v1';
 export const STORAGE_VERSION = 2;
 
 export const ProjectSchema = z.object({
@@ -167,7 +167,7 @@ export function loadPersistedState(): PersistedState | null {
     if (typeof parsed !== 'object' || parsed === null) return null;
     return migrateState(parsed);
   } catch (err) {
-    console.warn('[Flowdek] Failed to load persisted state from localStorage:', err);
+    console.warn('[Swifter Manager] Failed to load persisted state from localStorage:', err);
     return null;
   }
 }
@@ -181,7 +181,7 @@ export function savePersistedState(state: Record<string, any>): void {
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
   } catch (err) {
-    console.warn('[Flowdek] Failed to save state to localStorage:', err);
+    console.warn('[Swifter Manager] Failed to save state to localStorage:', err);
   }
 }
 
@@ -190,7 +190,7 @@ export function clearPersistedState(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch (err) {
-    console.warn('[Flowdek] Failed to clear persisted state from localStorage:', err);
+    console.warn('[Swifter Manager] Failed to clear persisted state from localStorage:', err);
   }
 }
 
@@ -211,7 +211,7 @@ export function saveCustomTemplates(templates: any[]): void {
   try {
     localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(templates));
   } catch (err) {
-    console.warn('[Flowdek] Failed to save custom templates to localStorage:', err);
+    console.warn('[Swifter Manager] Failed to save custom templates to localStorage:', err);
   }
 }
 
@@ -220,7 +220,7 @@ export function clearCustomTemplates(): void {
   try {
     localStorage.removeItem(TEMPLATES_STORAGE_KEY);
   } catch (err) {
-    console.warn('[Flowdek] Failed to clear custom templates from localStorage:', err);
+    console.warn('[Swifter Manager] Failed to clear custom templates from localStorage:', err);
   }
 }
 
@@ -250,7 +250,7 @@ export function migrateState(rawState: unknown): PersistedState {
 
   const result = PersistedStateSchema.safeParse(sanitized);
   if (!result.success) {
-    console.warn('[Flowdek] Persisted state validation failed, falling back to safe state:', result.error);
+    console.warn('[Swifter Manager] Persisted state validation failed, falling back to safe state:', result.error);
     return createDefaultPersistedState();
   }
 

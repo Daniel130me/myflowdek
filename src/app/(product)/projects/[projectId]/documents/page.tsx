@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { BookOpen, CalendarDays, Cloud, ExternalLink, Eye, FileSpreadsheet, FileText, Loader2, Pencil, Search, Share2, Trash2, UserRound, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { useConfirmDialog } from '@/features/flowdeck/components/ui';
-import { ShareFileModal } from '@/features/flowdeck/components/modals';
+import { useConfirmDialog } from '@/features/core/components/ui';
+import { ShareFileModal } from '@/features/core/components/modals';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { DocumentWorkspace } from './DocumentWorkspace';
 import type { ProjectDocument } from './document-client.types';
@@ -100,33 +100,34 @@ export default function ProjectDocumentsPage() {
 
   async function renameDocument(document: ProjectDocument) {
     if (!projectId) return;
-    const name = window.prompt('Document name in Flowdek', document.name)?.trim();
+    const name = window.prompt('Document name in Swifter Manager', document.name)?.trim();
     if (!name || name === document.name) return;
     try {
       const result = await fetch(`/api/projects/${projectId}/documents/${document.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) })
         .then((r) => readResponse<{ document: ProjectDocument }>(r));
       setDocuments((current) => current.map((item) => item.id === document.id ? result.document : item));
-      toast.success('Flowdek document name updated');
+      toast.success('Swifter Manager document name updated');
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Rename failed'); }
   }
 
   async function removeDocument(document: ProjectDocument) {
     if (!projectId) return;
     const ok = await confirmDialog({
-      title: `Remove “${document.name}” from Flowdek?`,
+      title: `Remove “${document.name}” from Swifter Manager?`,
       description: 'The Google Drive file itself is not deleted.',
-      confirmLabel: 'Remove from Flowdek',
+      confirmLabel: 'Remove from Swifter Manager',
     });
     if (!ok) return;
     try {
       await fetch(`/api/projects/${projectId}/documents/${document.id}`, { method: 'DELETE' }).then((r) => readResponse<Record<string, never>>(r));
       setDocuments((current) => current.filter((item) => item.id !== document.id));
-      toast.success('Removed from Flowdek; the Drive file is unchanged');
+      toast.success('Removed from Swifter Manager; the Drive file is unchanged');
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Remove failed'); }
   }
 
   const drive = connections.find((item) => item.provider === 'GOOGLE_DRIVE');
-  return <main className={styles.page}>
+  // A <div>, not <main>: the product shell already provides the page's main landmark.
+  return <div className={styles.page}>
     <header className={styles.header}>
       <div><div className={styles.eyebrow}><BookOpen size={14} /> Project knowledge</div><h1>Documents</h1><p>Create project-ready Google Docs and Sheets from structured templates.</p></div>
       {drive ? <div className={styles.connected}><Cloud size={16} /> Google Drive · {drive.providerEmail ?? 'Connected'}</div> : <button className={styles.connect} onClick={() => router.push('/settings')}><Cloud size={16} /> Connect Google Drive</button>}
@@ -144,16 +145,16 @@ export default function ProjectDocumentsPage() {
       </div>
       {!filtered.length ? <div className={styles.state}>No templates match these filters.</div> : <div className={styles.grid}>{filtered.map((template) => <article className={styles.card} key={template.id}>
         <div className={styles.cardTop}><div className={styles.fileIcon}><DocumentIcon type={template.documentType} /></div><div className={styles.badges}><span className={styles.typeBadge}>{typeLabel(template.documentType)}</span><span className={styles.badge}>{phaseLabel(template.phase)}</span></div></div>
-        <h2>{template.name}</h2><p>{template.description}</p><div className={styles.tags}>{template.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}</div>
+        <h2>{template.name}</h2><p>{template.description}</p>{/* Tags are internal search keywords (e.g. "google-doc"); the badges above already show type and phase. */}
         <button className={styles.primary} onClick={() => setPreview(template)}>Preview & use</button>
       </article>)}</div>}
-    </section> : !documents.length ? <div className={styles.empty}><div className={styles.emptyIcon}><BookOpen size={30} /></div><h2>No project documents yet</h2><p>Choose a template and Flowdek will create a native file in your Google Drive.</p><button className={styles.primary} onClick={() => setTab('templates')}>Browse templates</button></div> : <section className={styles.list}>
+    </section> : !documents.length ? <div className={styles.empty}><div className={styles.emptyIcon}><BookOpen size={30} /></div><h2>No project documents yet</h2><p>Choose a template and Swifter Manager will create a native file in your Google Drive.</p><button className={styles.primary} onClick={() => setTab('templates')}>Browse templates</button></div> : <section className={styles.list}>
       {documents.map((document) => <article className={styles.row} key={document.id}>
         <div className={styles.fileIcon}><DocumentIcon type={document.template?.documentType ?? document.mimeType ?? ''} /></div>
         <button className={styles.documentMain} onClick={() => setViewer(document)}>
           <h2>{document.name}</h2><div className={styles.metadata}><span><UserRound size={13} /> {document.createdBy.name ?? document.createdBy.email}</span><span><CalendarDays size={13} /> {formatDate(new Date(document.createdAt))}</span>{document.template && <><span>{document.template.name}</span><span>{phaseLabel(document.template.phase)}</span><span>{typeLabel(document.template.documentType)}</span></>}<span><Cloud size={13} /> Google Drive · {drive ? 'Connected' : 'Reconnect required'}</span></div>
         </button>
-        <div className={styles.actions}><button title="Preview in Flowdek" onClick={() => setViewer(document)}><Eye size={17} /></button><button title="Open in Google Drive" onClick={() => window.open(document.providerWebUrl, '_blank', 'noopener,noreferrer')}><ExternalLink size={17} /></button><button title="Share" onClick={() => setSharing(document)}><Share2 size={17} /></button><button title="Rename Flowdek reference" onClick={() => void renameDocument(document)}><Pencil size={17} /></button><button className={styles.danger} title="Remove from Flowdek" onClick={() => void removeDocument(document)}><Trash2 size={17} /></button></div>
+        <div className={styles.actions}><button title="Preview in Swifter Manager" onClick={() => setViewer(document)}><Eye size={17} /></button><button title="Open in Google Drive" onClick={() => window.open(document.providerWebUrl, '_blank', 'noopener,noreferrer')}><ExternalLink size={17} /></button><button title="Share" onClick={() => setSharing(document)}><Share2 size={17} /></button><button title="Rename Swifter Manager reference" onClick={() => void renameDocument(document)}><Pencil size={17} /></button><button className={styles.danger} title="Remove from Swifter Manager" onClick={() => void removeDocument(document)}><Trash2 size={17} /></button></div>
       </article>)}
     </section>}
 
@@ -162,12 +163,12 @@ export default function ProjectDocumentsPage() {
         <button className={styles.close} onClick={() => setPreview(null)} disabled={creating}><X size={18} /></button>
         <div className={styles.previewHeading}><div className={`${styles.fileIcon} ${styles.large}`}><DocumentIcon type={preview.documentType} size={28} /></div><div><span className={styles.badge}>{phaseLabel(preview.phase)}</span><h2>{preview.name}</h2></div></div>
         <p className={styles.description}>{preview.description}</p><h3>What this template contains</h3><ul>{contents(preview).map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul>
-        <div className={styles.note}><Cloud size={17} /><span>A native {preview.documentType === 'GOOGLE_SHEET' ? 'Google Sheet' : 'Google Doc'} will be created in <strong>your</strong> connected Drive. Flowdek stores only its reference.</span></div>
+        <div className={styles.note}><Cloud size={17} /><span>A native {preview.documentType === 'GOOGLE_SHEET' ? 'Google Sheet' : 'Google Doc'} will be created in <strong>your</strong> connected Drive. Swifter Manager stores only its reference.</span></div>
         <div className={styles.modalActions}><button className={styles.secondary} onClick={() => setPreview(null)} disabled={creating}>Cancel</button><button className={styles.primary} onClick={() => void createDocument()} disabled={creating}>{creating ? <><Loader2 className={styles.spin} size={16} /> Creating…</> : 'Create in Google Drive'}</button></div>
       </section>
     </div>}
 
     {sharing && <ShareFileModal fileId={sharing.id} fileName={sharing.name} isOpen shareEndpoint={`/api/projects/${projectId}/documents/${sharing.id}/share`} onClose={() => setSharing(null)} />}
     {viewer && projectId && <DocumentWorkspace projectId={projectId} document={viewer} onClose={() => setViewer(null)} />}
-  </main>;
+  </div>;
 }

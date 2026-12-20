@@ -28,7 +28,7 @@ function readSrc(relPath: string): string {
 
 describe('Connected file URL mapping (behavioral regression)', () => {
   test('useFiles mapFile uses providerWebUrl for connected files, NOT /api/files/:id/download', () => {
-    const source = readSrc('src/features/flowdeck/hooks/useFiles.ts');
+    const source = readSrc('src/features/core/hooks/useFiles.ts');
 
     // The mapFile function must use providerWebUrl as the primary URL
     // for connected-provider files.
@@ -54,7 +54,7 @@ describe('Connected file URL mapping (behavioral regression)', () => {
   });
 
   test('FileItem type includes storageProvider, providerWebUrl, and mimeType', () => {
-    const source = readSrc('src/features/flowdeck/model/types.ts');
+    const source = readSrc('src/features/core/model/types.ts');
 
     assert.ok(
       source.includes('storageProvider') && source.includes("'GOOGLE_DRIVE'"),
@@ -71,7 +71,7 @@ describe('Connected file URL mapping (behavioral regression)', () => {
   });
 
   test('ApiFile interface includes providerWebUrl and mimeType', () => {
-    const source = readSrc('src/features/flowdeck/hooks/useFiles.ts');
+    const source = readSrc('src/features/core/hooks/useFiles.ts');
 
     assert.ok(
       source.includes('providerWebUrl: string | null'),
@@ -86,7 +86,7 @@ describe('Connected file URL mapping (behavioral regression)', () => {
 
 describe('FileViewerModal — connected file handling', () => {
   test('modal never iframes the metadata download endpoint', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/FileViewerModal.tsx');
+    const source = readSrc('src/features/core/components/modals/FileViewerModal.tsx');
 
     // The modal must check if a file is connected before iframing.
     assert.ok(
@@ -94,7 +94,7 @@ describe('FileViewerModal — connected file handling', () => {
       'modal must check if a file is connected before rendering an iframe',
     );
 
-    // Connected files use the provider preview or Flowdek document workspace,
+    // Connected files use the provider preview or Swifter Manager document workspace,
     // never the legacy download route that responds with metadata JSON.
     assert.ok(
       source.includes('if (isConnectedFile(file)) return false'),
@@ -107,7 +107,7 @@ describe('FileViewerModal — connected file handling', () => {
   });
 
   test('modal renders connected-file preview card with "Open in Google Drive" button', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/FileViewerModal.tsx');
+    const source = readSrc('src/features/core/components/modals/FileViewerModal.tsx');
 
     assert.ok(
       source.includes('renderConnectedFilePreview'),
@@ -120,7 +120,7 @@ describe('FileViewerModal — connected file handling', () => {
   });
 
   test('modal handles Google-native document types (Docs, Sheets, Slides)', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/FileViewerModal.tsx');
+    const source = readSrc('src/features/core/components/modals/FileViewerModal.tsx');
 
     assert.ok(
       source.includes('GOOGLE_NATIVE_MIME_TYPES'),
@@ -144,10 +144,10 @@ describe('FileViewerModal — connected file handling', () => {
     );
   });
 
-  test('Google Docs and Sheets open in the shared Flowdek document workspace', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/FileViewerModal.tsx');
+  test('Google Docs and Sheets open in the shared Swifter Manager document workspace', () => {
+    const source = readSrc('src/features/core/components/modals/FileViewerModal.tsx');
 
-    assert.ok(source.includes('FLOWDEK_EDITABLE_MIME_TYPES'));
+    assert.ok(source.includes('APP_EDITABLE_MIME_TYPES'));
     assert.ok(source.includes('<DocumentWorkspace'));
     assert.ok(source.includes('contentEndpoint={`/api/files/${file.id}/content`}'));
     assert.ok(
@@ -157,7 +157,7 @@ describe('FileViewerModal — connected file handling', () => {
   });
 
   test('other Google Drive files use the provider embeddable preview', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/FileViewerModal.tsx');
+    const source = readSrc('src/features/core/components/modals/FileViewerModal.tsx');
 
     assert.ok(source.includes('function googleDrivePreviewUrl'));
     assert.ok(source.includes("'/preview'"));
@@ -165,7 +165,7 @@ describe('FileViewerModal — connected file handling', () => {
   });
 
   test('modal uses providerWebUrl for the "Open in" link (not /api/files/:id/download)', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/FileViewerModal.tsx');
+    const source = readSrc('src/features/core/components/modals/FileViewerModal.tsx');
 
     // The openUrl for connected files must come from providerWebUrl.
     assert.ok(

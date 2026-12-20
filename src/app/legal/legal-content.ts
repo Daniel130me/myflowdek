@@ -1,5 +1,5 @@
 /**
- * Content for FlowDeck's public legal pages (/legal/terms, /legal/privacy).
+ * Content for Swifter Manager's public legal pages (/legal/terms, /legal/privacy).
  *
  * Kept as plain typed data (not JSX) so the documents read as documents:
  * the owner can edit copy here without touching layout code, and
@@ -31,54 +31,54 @@ export interface LegalDocumentData {
 export const TERMS_DOC: LegalDocumentData = {
   title: 'Terms of Service',
   intro:
-    'These Terms of Service ("Terms") govern your access to and use of FlowDeck, a workflow and project management service. By creating an account, accessing, or using FlowDeck, you agree to be bound by these Terms. If you do not agree, do not use the service.',
+    'These Terms of Service ("Terms") govern your access to and use of Swifter Manager, a workflow and project management service. By creating an account, accessing, or using Swifter Manager, you agree to be bound by these Terms. If you do not agree, do not use the service.',
   sections: [
     {
       heading: '1. Who these Terms apply to',
       paragraphs: [
-        'FlowDeck is provided by the FlowDeck team ("we", "us", "our"). "You" means the individual or organisation that creates an account or is invited to use the service on behalf of that organisation. If you use FlowDeck on behalf of a company or other legal entity, you represent that you have authority to bind that entity to these Terms.',
-        'Workspaces in FlowDeck are owned by the organisation that created them. If you join a workspace as an invited member, the workspace owner and administrators control your access, and your content within that workspace is managed on their behalf.',
+        'Swifter Manager is provided by the Swifter Manager team ("we", "us", "our"). "You" means the individual or organisation that creates an account or is invited to use the service on behalf of that organisation. If you use Swifter Manager on behalf of a company or other legal entity, you represent that you have authority to bind that entity to these Terms.',
+        'Workspaces in Swifter Manager are owned by the organisation that created them. If you join a workspace as an invited member, the workspace owner and administrators control your access, and your content within that workspace is managed on their behalf.',
       ],
     },
     {
       heading: '2. Your account',
       paragraphs: [
         'You must provide accurate and complete information when creating an account and keep it up to date. You are responsible for safeguarding your credentials and for all activity that occurs under your account. Notify us immediately if you suspect unauthorised use of your account.',
-        'You must be at least 16 years old, or the minimum digital-consent age in your jurisdiction, to create a FlowDeck account.',
+        'You must be at least 16 years old, or the minimum digital-consent age in your jurisdiction, to create a Swifter Manager account.',
       ],
     },
     {
       heading: '3. Acceptable use',
       paragraphs: [
-        'You agree not to use FlowDeck to break the law or infringe the rights of others, and not to: probe, scan or test the vulnerability of the service; circumvent authentication, rate limits or usage limits; upload malware or content you do not have the right to share; harass other members; or resell or provide the service to third parties as a hosted offering without our written permission.',
+        'You agree not to use Swifter Manager to break the law or infringe the rights of others, and not to: probe, scan or test the vulnerability of the service; circumvent authentication, rate limits or usage limits; upload malware or content you do not have the right to share; harass other members; or resell or provide the service to third parties as a hosted offering without our written permission.',
         'We may suspend or terminate accounts that violate these Terms, that create unacceptable security or legal risk, or that remain unpaid where payment is required for the plan in use.',
       ],
     },
     {
       heading: '4. Your content',
       paragraphs: [
-        '"Content" means the projects, tasks, comments, files, and other material you or your workspace members submit to FlowDeck. You retain all rights you hold in your Content. You grant us a limited, worldwide, non-exclusive licence to host, store, reproduce, and display your Content solely as needed to operate, secure, and support the service for you.',
+        '"Content" means the projects, tasks, comments, files, and other material you or your workspace members submit to Swifter Manager. You retain all rights you hold in your Content. You grant us a limited, worldwide, non-exclusive licence to host, store, reproduce, and display your Content solely as needed to operate, secure, and support the service for you.',
         'You are responsible for the Content you submit and for having the necessary rights to share it, including the rights of anyone who appears in or is referenced by that Content. We do not claim ownership of your Content and will not sell it.',
       ],
     },
     {
       heading: '5. Subscriptions, billing and cancellation',
       paragraphs: [
-        'Some FlowDeck features may be offered on a paid subscription basis. If you purchase a subscription, you agree to pay the fees stated at checkout, which are processed by our third-party payment providers. Subscriptions renew automatically for successive billing periods unless cancelled before the renewal date.',
+        'Some Swifter Manager features may be offered on a paid subscription basis. If you purchase a subscription, you agree to pay the fees stated at checkout, which are processed by our third-party payment providers. Subscriptions renew automatically for successive billing periods unless cancelled before the renewal date.',
         'You may cancel a paid subscription at any time from your billing settings; cancellation stops future charges. Except where required by law, fees already paid are non-refundable. If we make a material adverse change to a paid feature, we will give you reasonable advance notice so you can cancel before the change takes effect.',
       ],
     },
     {
       heading: '6. Service availability and support',
       paragraphs: [
-        'We aim to keep FlowDeck available and performant, and we maintain backups of workspace data. The service is nonetheless provided "as is" and "as available"; we do not promise that it will be uninterrupted or error-free. We may make functional changes, and may discontinue features that are demonstrably unused, with notice where practical.',
+        'We aim to keep Swifter Manager available and performant, and we maintain backups of workspace data. The service is nonetheless provided "as is" and "as available"; we do not promise that it will be uninterrupted or error-free. We may make functional changes, and may discontinue features that are demonstrably unused, with notice where practical.',
         'Scheduled maintenance and urgent security fixes may temporarily limit availability. Where an incident materially affects the service, we will communicate status through the product or the channels we publish.',
       ],
     },
     {
       heading: '7. Intellectual property',
       paragraphs: [
-        'FlowDeck, including its software, design, branding, and documentation, is protected by intellectual-property laws. Except for the limited rights expressly granted in these Terms, we retain all rights in the service. You may not copy, modify, or create derivative works of FlowDeck, or reverse-engineer it except where such restriction is prohibited by law.',
+        'Swifter Manager, including its software, design, branding, and documentation, is protected by intellectual-property laws. Except for the limited rights expressly granted in these Terms, we retain all rights in the service. You may not copy, modify, or create derivative works of Swifter Manager, or reverse-engineer it except where such restriction is prohibited by law.',
       ],
     },
     {
@@ -91,14 +91,14 @@ export const TERMS_DOC: LegalDocumentData = {
     {
       heading: '9. Termination',
       paragraphs: [
-        'You may stop using FlowDeck and delete your account at any time. We may suspend or terminate your access with notice where practical if you materially breach these Terms, create legal or security exposure for us or others, or fail to pay fees when due.',
+        'You may stop using Swifter Manager and delete your account at any time. We may suspend or terminate your access with notice where practical if you materially breach these Terms, create legal or security exposure for us or others, or fail to pay fees when due.',
         'On termination, your workspace and Content may be permanently deleted after any retention window we publish in the Privacy Policy. It is your responsibility to export Content you wish to keep before termination.',
       ],
     },
     {
       heading: '10. Changes to these Terms',
       paragraphs: [
-        'We may update these Terms as the service evolves. If a change materially reduces your rights, we will notify you through the service or by email before it takes effect. Continuing to use FlowDeck after the effective date of an update means you accept the updated Terms.',
+        'We may update these Terms as the service evolves. If a change materially reduces your rights, we will notify you through the service or by email before it takes effect. Continuing to use Swifter Manager after the effective date of an update means you accept the updated Terms.',
       ],
     },
     {
@@ -114,7 +114,7 @@ export const TERMS_DOC: LegalDocumentData = {
 export const PRIVACY_DOC: LegalDocumentData = {
   title: 'Privacy Policy',
   intro:
-    'This Privacy Policy explains how FlowDeck collects, uses, shares, and protects personal data when you use the FlowDeck service, and the choices you have. FlowDeck is the data controller for account and billing data, and processes workspace Content on behalf of the workspace owner.',
+    'This Privacy Policy explains how Swifter Manager collects, uses, shares, and protects personal data when you use the Swifter Manager service, and the choices you have. Swifter Manager is the data controller for account and billing data, and processes workspace Content on behalf of the workspace owner.',
   sections: [
     {
       heading: '1. Data we collect',
@@ -139,14 +139,14 @@ export const PRIVACY_DOC: LegalDocumentData = {
     {
       heading: '4. Sharing and processors',
       paragraphs: [
-        'We share personal data only with the categories of providers needed to run the service, bound by contract to process it only on our instructions: hosting and database providers; transactional email delivery (currently SMTP via Google); payment processors where a paid plan is purchased; and file-integration providers you explicitly connect, such as Google Drive.',
-        'We may also disclose data where required by law or to protect the rights, property, or safety of FlowDeck, our users, or the public, subject to applicable legal safeguards. A workspace owner\'s administrators can see Content and member details within their workspace, consistent with how the product works.',
+        'We share personal data only with the categories of providers needed to run the service, bound by contract to process it only on our instructions: hosting and database providers; transactional email delivery (currently Resend); payment processors where a paid plan is purchased; and file-integration providers you explicitly connect, such as Google Drive.',
+        'We may also disclose data where required by law or to protect the rights, property, or safety of Swifter Manager, our users, or the public, subject to applicable legal safeguards. A workspace owner\'s administrators can see Content and member details within their workspace, consistent with how the product works.',
       ],
     },
     {
       heading: '5. Cookies and similar storage',
       paragraphs: [
-        'FlowDeck uses a session cookie to keep you signed in (authentication is cookie-based), and may use local browser storage to remember interface preferences such as your selected view or theme. We do not use third-party advertising or cross-site tracking cookies.',
+        'Swifter Manager uses a session cookie to keep you signed in (authentication is cookie-based), and may use local browser storage to remember interface preferences such as your selected view or theme. We do not use third-party advertising or cross-site tracking cookies.',
       ],
     },
     {

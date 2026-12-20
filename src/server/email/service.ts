@@ -71,11 +71,11 @@ export async function sendVerificationEmail(
   const link = `${baseUrl}/verify-email?token=${token}`;
   return sendEmail({
     to: email,
-    subject: 'Verify your FlowDeck email',
-    text: `Welcome to FlowDeck!\n\nPlease verify your email address by clicking the link below:\n\n${link}\n\nThis link expires in 24 hours.\n\nIf you didn't create an account, you can safely ignore this email.`,
+    subject: 'Verify your Swifter Manager email',
+    text: `Welcome to Swifter Manager!\n\nPlease verify your email address by clicking the link below:\n\n${link}\n\nThis link expires in 24 hours.\n\nIf you didn't create an account, you can safely ignore this email.`,
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2 style="color: ${EMAIL_BRAND_COLOR};">Welcome to FlowDeck!</h2>
+        <h2 style="color: ${EMAIL_BRAND_COLOR};">Welcome to Swifter Manager!</h2>
         <p>Please verify your email address by clicking the button below:</p>
         <p style="margin: 24px 0;">
           <a href="${link}" style="background: ${EMAIL_BRAND_COLOR}; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block;">Verify Email</a>
@@ -101,12 +101,12 @@ export async function sendPasswordResetEmail(
   const link = `${baseUrl}/reset-password?token=${token}`;
   return sendEmail({
     to: email,
-    subject: 'Reset your FlowDeck password',
-    text: `We received a request to reset your FlowDeck password.\n\nClick the link below to set a new password:\n\n${link}\n\nThis link expires in 1 hour.\n\nIf you didn't request a password reset, you can safely ignore this email.`,
+    subject: 'Reset your Swifter Manager password',
+    text: `We received a request to reset your Swifter Manager password.\n\nClick the link below to set a new password:\n\n${link}\n\nThis link expires in 1 hour.\n\nIf you didn't request a password reset, you can safely ignore this email.`,
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
         <h2 style="color: ${EMAIL_BRAND_COLOR};">Reset your password</h2>
-        <p>We received a request to reset your FlowDeck password.</p>
+        <p>We received a request to reset your Swifter Manager password.</p>
         <p style="margin: 24px 0;">
           <a href="${link}" style="background: ${EMAIL_BRAND_COLOR}; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block;">Reset Password</a>
         </p>
@@ -132,12 +132,12 @@ export async function sendInvitationEmail(
   const link = `${baseUrl}/invitations/${token}`;
   return sendEmail({
     to: email,
-    subject: `You're invited to join "${workspaceName}" on FlowDeck`,
-    text: `You've been invited to join "${workspaceName}" on FlowDeck.\n\nClick the link below to accept the invitation:\n\n${link}\n\nThis invitation expires in 24 hours.\n\nIf you weren't expecting this invitation, you can safely ignore this email.`,
+    subject: `You're invited to join "${workspaceName}" on Swifter Manager`,
+    text: `You've been invited to join "${workspaceName}" on Swifter Manager.\n\nClick the link below to accept the invitation:\n\n${link}\n\nThis invitation expires in 24 hours.\n\nIf you weren't expecting this invitation, you can safely ignore this email.`,
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2 style="color: ${EMAIL_BRAND_COLOR};">You're invited to FlowDeck!</h2>
-        <p>You've been invited to join <strong>${workspaceName}</strong> on FlowDeck.</p>
+        <h2 style="color: ${EMAIL_BRAND_COLOR};">You're invited to Swifter Manager!</h2>
+        <p>You've been invited to join <strong>${workspaceName}</strong> on Swifter Manager.</p>
         <p style="margin: 24px 0;">
           <a href="${link}" style="background: ${EMAIL_BRAND_COLOR}; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block;">Accept Invitation</a>
         </p>

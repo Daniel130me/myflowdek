@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedUser, authErrorResponse } from '@/server/auth/authorization';
+import { requireAuthenticatedUser, authErrorResponse, AuthError } from '@/server/auth/authorization';
+import { generateChat, AiNotConfiguredError } from '@/server/ai/client';
+import { AI_NOT_CONFIGURED_MESSAGE } from '@/server/ai/messages';
 import { db } from '@/server/db/client';
 import { z } from 'zod';
 
@@ -13,11 +15,11 @@ const assistantSchema = z.object({
 /**
  * POST /api/ai/assistant
  *
- * AI assistant endpoint that uses the z-ai-web-dev-sdk to answer questions
+ * AI assistant endpoint (Gemini via @/server/ai/client) that answers questions
  * about the user's tasks and projects. The assistant receives real task data
  * as context so its responses are grounded in the user's actual work.
  *
- * The SDK is used server-side only (never client-side) per the project rules.
+ * The provider is called server-side only; keys never reach the browser.
  */
 export async function POST(req: Request) {
   try {
@@ -51,25 +53,20 @@ export async function POST(req: Request) {
       ? tasks.map(t => `- ${t.name} (status: ${t.status}, priority: ${t.priority}, due: ${t.dueDate?.toISOString().slice(0, 10) ?? 'no due date'}, project: ${t.project.name})`).join('\n')
       : 'No active tasks assigned.';
 
-    const systemPrompt = `You are the FlowDeck AI assistant. Help the user with their project management tasks. Here are the user's current active tasks:\n\n${taskSummary}\n\nAnswer concisely and helpfully. If the user asks about tasks they don't have, let them know.`;
+    const systemPrompt = `You are the Swifter Manager AI assistant. Help the user with their project management tasks. Here are the user's current active tasks:\n\n${taskSummary}\n\nAnswer concisely and helpfully. If the user asks about tasks they don't have, let them know.`;
 
-    // Use the z-ai-web-dev-sdk (server-side only).
-    const ZAI = (await import('z-ai-web-dev-sdk')).default;
-    const zai = await ZAI.create();
-
-    const response = await zai.chat.completions.create({
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: prompt },
-      ],
-    });
-
-    const reply = response.choices[0]?.message?.content ?? 'I could not generate a response.';
+    const reply = (await generateChat({ system: systemPrompt, user: prompt })) || 'I could not generate a response.';
 
     return NextResponse.json({ reply, contextTasks: tasks.length });
   } catch (e) {
-    // If the AI SDK fails, return a graceful error.
-    console.error('[ai/assistant] error:', e);
+    if (e instanceof AiNotConfiguredError) {
+      return NextResponse.json({ error: AI_NOT_CONFIGURED_MESSAGE }, { status: 503 });
+    }
+    // Provider failures become a generic error; raw SDK text never reaches clients.
+    if (!(e instanceof AuthError)) {
+      console.error('[ai/assistant] error:', e);
+      return NextResponse.json({ error: 'Unable to contact the AI service right now.' }, { status: 502 });
+    }
     return authErrorResponse(e);
   }
 }

@@ -3,26 +3,26 @@
 import React from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
 import ProjectTasksPage from '../page';
-import { TaskDetailPanel } from '@/features/flowdeck/components/modals';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectComments } from '@/features/flowdeck/hooks/useProjectComments';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
-import { useConnectedFileMutations } from '@/features/flowdeck/hooks/useConnectedFileMutations';
-import { useProjectFiles } from '@/features/flowdeck/hooks/useProjectFiles';
-import { useProjectMembers } from '@/features/flowdeck/components/ui';
+import { TaskDetailPanel } from '@/features/core/components/modals';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectComments } from '@/features/core/hooks/useProjectComments';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
+import { useConnectedFileMutations } from '@/features/core/hooks/useConnectedFileMutations';
+import { useProjectFiles } from '@/features/core/hooks/useProjectFiles';
+import { useProjectMembers } from '@/features/core/components/ui';
 import { getTaskForProject } from '@/features/tasks/selectors/getTaskForProject';
 import { routes } from '@/shared/navigation/routes';
 import { TaskDetailSkeleton } from '@/components/ui/skeleton';
 import { TaskLoadError } from '@/components/ui/task-load-error';
-import { useTaskActivity } from '@/features/flowdeck/hooks/useAdvancedFeatures';
-import { useTaskTimeLogs } from '@/features/flowdeck/hooks/useTaskTimeLogs';
+import { useTaskActivity } from '@/features/core/hooks/useAdvancedFeatures';
+import { useTaskTimeLogs } from '@/features/core/hooks/useTaskTimeLogs';
 
 export default function TaskDetailRoutePage() {
   const params = useParams();
   const router = useRouter();
   const projectId = typeof params.projectId === 'string' ? params.projectId : '';
   const taskId = typeof params.taskId === 'string' ? params.taskId : '';
-  const state = useFlowDeck();
+  const state = useAppStore();
   const fileMutations = useConnectedFileMutations(projectId);
 
   // Keep project files in the store so the task modal reflects real uploads and attachments.

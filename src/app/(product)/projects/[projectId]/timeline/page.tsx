@@ -2,9 +2,9 @@
 
 import React from 'react';
 import { useRouter, useParams, notFound } from 'next/navigation';
-import { TimelineView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
+import { TimelineView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 
@@ -12,7 +12,7 @@ export default function ProjectTimelinePage() {
   const router = useRouter();
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   // Direct timeline URLs do not pass through the task list or board, so they
   // must hydrate their own task data before rendering the timeline.

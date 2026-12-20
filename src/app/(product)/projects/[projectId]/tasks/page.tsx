@@ -2,21 +2,22 @@
 
 import React, { useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { TaskListView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { TaskListView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { TaskLoadError } from '@/components/ui/task-load-error';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
-import { useProjectTags } from '@/features/flowdeck/hooks/useProjectTags';
+import { RouteSkeleton } from '@/components/ui/route-skeleton';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
+import { useProjectTags } from '@/features/core/hooks/useProjectTags';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
-import { useMemberDirectory } from '@/features/flowdeck/components/ui';
+import { useMemberDirectory } from '@/features/core/components/ui';
 import { toDateInputValue } from '@/shared/utils/date-only';
 
 export default function ProjectTasksPage() {
   const router = useRouter();
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   // Fetch real tasks and tags from the API and sync into the store.
   const { loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
@@ -61,7 +62,8 @@ export default function ProjectTasksPage() {
   const sections = useMemo(() => state.sectionsByProject[projectId] ?? [], [state.sectionsByProject, projectId]);
 
   if (tasksError) return <TaskLoadError onRetry={() => void refetchTasks()} />;
-  if (tasksLoading) return <p role="status" className="p-6 text-sm text-muted-foreground">Loading tasks…</p>;
+  // Same placeholder as the project layout, so loading reads as one step.
+  if (tasksLoading) return <RouteSkeleton />;
 
   return (
     <TaskListView

@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import ProjectsPortfolioPage from '../projects/page';
-import { KeyboardShortcutsModal } from '@/features/flowdeck/components/ui';
+import ProjectsPortfolioPage from '../projects/(portfolio)/page';
+import { KeyboardShortcutsModal } from '@/features/core/components/ui';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 import { routes } from '@/shared/navigation/routes';
 

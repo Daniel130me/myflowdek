@@ -1,5 +1,5 @@
 /**
- * Centralized capability matrix for FlowDeck.
+ * Centralized capability matrix for Swifter Manager.
  *
  * Defines which roles can perform which actions. This is the single source
  * of truth for authorization — routes import these constants instead of

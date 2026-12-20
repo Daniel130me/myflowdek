@@ -1,6 +1,6 @@
-# FlowDeck
+# Swifter Manager
 
-FlowDeck is a Next.js project-management application. The frontend is feature-first,
+Swifter Manager is a Next.js project-management application. The frontend is feature-first,
 and backend-only code is isolated under `src/server` so API routes remain small and
 can be extended without coupling persistence to the UI.
 
@@ -53,7 +53,7 @@ public/                    Static, browser-accessible assets
 src/
   app/                     Next.js pages, layouts, and API transport handlers
   components/ui/           Shared UI primitives used across features
-  features/flowdeck/       FlowDeck components, hooks, state, and domain model
+  features/core/       Swifter Manager components, hooks, state, and domain model
   lib/                     Framework-agnostic shared utilities
   server/                  Server-only database and external-service modules
 services/                  Isolated backend service packages

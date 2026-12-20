@@ -2,28 +2,28 @@
 
 import React from 'react';
 import { useParams, useRouter, notFound } from 'next/navigation';
-import { TaskWorkspace } from '@/features/flowdeck/components/modals/TaskWorkspace';
-import { useTaskTimeLogs } from '@/features/flowdeck/hooks/useTaskTimeLogs';
-import { TaskDetailPanel } from '@/features/flowdeck/components/modals';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectMembers } from '@/features/flowdeck/components/ui';
+import { TaskWorkspace } from '@/features/core/components/modals/TaskWorkspace';
+import { useTaskTimeLogs } from '@/features/core/hooks/useTaskTimeLogs';
+import { TaskDetailPanel } from '@/features/core/components/modals';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectMembers } from '@/features/core/components/ui';
 import { getTaskForProject } from '@/features/tasks/selectors/getTaskForProject';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 import { routes } from '@/shared/navigation/routes';
-import { useConnectedFileMutations } from '@/features/flowdeck/hooks/useConnectedFileMutations';
-import { useProjectFiles } from '@/features/flowdeck/hooks/useProjectFiles';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
-import { useProjectComments } from '@/features/flowdeck/hooks/useProjectComments';
+import { useConnectedFileMutations } from '@/features/core/hooks/useConnectedFileMutations';
+import { useProjectFiles } from '@/features/core/hooks/useProjectFiles';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
+import { useProjectComments } from '@/features/core/hooks/useProjectComments';
 import { TaskDetailSkeleton } from '@/components/ui/skeleton';
 import { TaskLoadError } from '@/components/ui/task-load-error';
-import { useTaskActivity } from '@/features/flowdeck/hooks/useAdvancedFeatures';
+import { useTaskActivity } from '@/features/core/hooks/useAdvancedFeatures';
 
 export default function InterceptedTaskDetailPage() {
   const params = useParams();
   const router = useRouter();
   const projectId = typeof params.projectId === 'string' ? params.projectId : '';
   const taskId = typeof params.taskId === 'string' ? params.taskId : '';
-  const state = useFlowDeck();
+  const state = useAppStore();
   const fileMutations = useConnectedFileMutations(projectId);
   useProjectFiles(projectId);
   const close = useCloseOverlay(routes.projectTasks(projectId));
