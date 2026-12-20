@@ -1,8 +1,8 @@
 {
-  "name": "flowdeck-realtime-service",
+  "name": "swifter-manager-realtime-service",
   "version": "1.0.0",
   "private": true,
-  "description": "Real-time collaboration WebSocket service for FlowDeck",
+  "description": "Real-time collaboration WebSocket service for Swifter Manager",
   "scripts": {
     "dev": "bun --hot index.ts"
   },

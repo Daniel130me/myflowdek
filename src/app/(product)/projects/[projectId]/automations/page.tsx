@@ -2,18 +2,18 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { AutomationsView } from '@/features/flowdeck/components/views';
-import { useAutomations } from '@/features/flowdeck/hooks/useAdvancedFeatures';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { AutomationsView } from '@/features/core/components/views';
+import { useAutomations } from '@/features/core/hooks/useAdvancedFeatures';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import type { AutomationRule } from '@/features/flowdeck/model';
+import type { AutomationRule } from '@/features/core/model';
 
 export default function ProjectAutomationsPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   useEffect(() => {
     if (projectId && state.currentProjectId !== projectId) {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Password policy for FlowDeck.
+ * Password policy for Swifter Manager.
  *
  * Enforces a minimum length plus at least three of four character classes
  * (lowercase, uppercase, digit, symbol). This balances security with

@@ -173,7 +173,7 @@ export async function completeOnboarding(userId: string, input: OnboardingInput)
     const planSection = await tx.section.create({ data: { projectId: sample.id, name: 'Planning and design', position: 0 } });
     const launchSection = await tx.section.create({ data: { projectId: sample.id, name: 'Testing and launch', position: 1 } });
     const ids = examples.map(() => randomUUID());
-    await tx.task.createMany({ data: examples.map((task, index) => ({ id: ids[index], projectId: sample.id, name: task.name, description: 'Example task for learning how FlowDeck works.', status: task.status, priority: task.priority, progress: task.progress, startDate: date(task.from), dueDate: date(task.to), duration: task.to - task.from + 1, sortOrder: index, isMilestone: index === 4, completedAt: task.status === 'done' ? date(task.to) : null, sectionId: index < 3 ? planSection.id : launchSection.id, createdById: userId, assigneeId: userId })) });
+    await tx.task.createMany({ data: examples.map((task, index) => ({ id: ids[index], projectId: sample.id, name: task.name, description: 'Example task for learning how Swifter Manager works.', status: task.status, priority: task.priority, progress: task.progress, startDate: date(task.from), dueDate: date(task.to), duration: task.to - task.from + 1, sortOrder: index, isMilestone: index === 4, completedAt: task.status === 'done' ? date(task.to) : null, sectionId: index < 3 ? planSection.id : launchSection.id, createdById: userId, assigneeId: userId })) });
     await tx.taskDependency.createMany({ data: [[1,0],[3,1],[3,2],[4,3]].map(([task, dependency]) => ({ taskId: ids[task], dependsOnId: ids[dependency] })) });
     if (!project) project = sample;
 

@@ -150,7 +150,7 @@ export class PaystackPaymentProvider implements MarketplacePaymentProvider {
 
   verifyWebhookSignature(rawBody: string, signatureHeader: string): boolean {
     if (!this.webhookSecret || this.webhookSecret.includes('placeholder')) {
-      return isPaymentSandboxEnabled() && signatureHeader === 'flowdek-sandbox';
+      return isPaymentSandboxEnabled() && signatureHeader === 'swifter-manager-sandbox';
     }
 
     const hash = crypto

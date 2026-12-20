@@ -36,7 +36,7 @@ function readSrc(relPath: string): string {
  */
 describe('Picker builder config (behavioral verification)', () => {
   test('PickerBuilder receives setDeveloperKey', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/GooglePickerButton.tsx');
+    const source = readSrc('src/features/core/components/modals/GooglePickerButton.tsx');
     assert.ok(
       source.includes('.setDeveloperKey(config.developerKey)'),
       'PickerBuilder must receive setDeveloperKey(config.developerKey)',
@@ -44,7 +44,7 @@ describe('Picker builder config (behavioral verification)', () => {
   });
 
   test('PickerBuilder receives setAppId', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/GooglePickerButton.tsx');
+    const source = readSrc('src/features/core/components/modals/GooglePickerButton.tsx');
     assert.ok(
       source.includes('.setAppId(config.appId)'),
       'PickerBuilder must receive setAppId(config.appId)',
@@ -52,7 +52,7 @@ describe('Picker builder config (behavioral verification)', () => {
   });
 
   test('PickerBuilder receives setOAuthToken', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/GooglePickerButton.tsx');
+    const source = readSrc('src/features/core/components/modals/GooglePickerButton.tsx');
     assert.ok(
       source.includes('.setOAuthToken(config.accessToken)'),
       'PickerBuilder must receive setOAuthToken(config.accessToken)',
@@ -60,7 +60,7 @@ describe('Picker builder config (behavioral verification)', () => {
   });
 
   test('PickerBuilder receives setCallback', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/GooglePickerButton.tsx');
+    const source = readSrc('src/features/core/components/modals/GooglePickerButton.tsx');
     assert.ok(
       source.includes('.setCallback('),
       'PickerBuilder must receive setCallback',
@@ -103,8 +103,8 @@ describe('Picker config API (behavioral)', () => {
   });
 
   test('multi-select is processed as one batch instead of closing after the first file', () => {
-    const buttonSource = readSrc('src/features/flowdeck/components/modals/GooglePickerButton.tsx');
-    const modalSource = readSrc('src/features/flowdeck/components/modals/CloudFilePickerModal.tsx');
+    const buttonSource = readSrc('src/features/core/components/modals/GooglePickerButton.tsx');
+    const modalSource = readSrc('src/features/core/components/modals/CloudFilePickerModal.tsx');
     assert.ok(buttonSource.includes('onFilesSelected(selectedFiles)'));
     assert.ok(modalSource.includes('for (const file of uniqueFiles)'));
     assert.ok(modalSource.includes('Some Google Drive files were not attached'));
@@ -178,17 +178,17 @@ describe('Share authorization (file owner vs roles)', () => {
  * Test 4: Share target validation — must be a project/workspace member.
  */
 describe('Share target validation', () => {
-  test('share service validates target is a Flowdek user', () => {
+  test('share service validates target is a Swifter Manager user', () => {
     const source = readSrc('src/server/files/file.service.ts');
     const fnStart = source.indexOf('export async function shareFileWithTeammate');
     const fnBody = source.slice(fnStart, fnStart + 3000);
 
     assert.ok(
       fnBody.includes('targetUser') && fnBody.includes('db.user.findUnique'),
-      'must look up the target email as a Flowdek user',
+      'must look up the target email as a Swifter Manager user',
     );
     assert.ok(
-      fnBody.includes('is not a Flowdek user'),
+      fnBody.includes('is not a Swifter Manager user'),
       'must reject non-user emails',
     );
   });
@@ -232,7 +232,7 @@ describe('Download endpoint — no connected-provider proxying', () => {
     // Must NOT stream providerResponse.body
     assert.ok(
       !source.includes('providerResponse'),
-      'must NOT stream providerResponse.body through Flowdek',
+      'must NOT stream providerResponse.body through Swifter Manager',
     );
   });
 
@@ -258,7 +258,7 @@ describe('Download endpoint — no connected-provider proxying', () => {
  */
 describe('Picker UI — only enabled providers shown', () => {
   test('modal uses ENABLED_PROVIDERS list, not hardcoded all providers', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/CloudFilePickerModal.tsx');
+    const source = readSrc('src/features/core/components/modals/CloudFilePickerModal.tsx');
     assert.ok(
       source.includes('ENABLED_PROVIDERS'),
       'must use ENABLED_PROVIDERS list to control which provider tabs are shown',
@@ -270,7 +270,7 @@ describe('Picker UI — only enabled providers shown', () => {
   });
 
   test('modal does not render OneDrive or Dropbox tabs when disabled', () => {
-    const source = readSrc('src/features/flowdeck/components/modals/CloudFilePickerModal.tsx');
+    const source = readSrc('src/features/core/components/modals/CloudFilePickerModal.tsx');
     // The provider tabs should use ENABLED_PROVIDERS.map, not a hardcoded array
     assert.ok(
       source.includes('ENABLED_PROVIDERS.map'),

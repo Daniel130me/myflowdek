@@ -132,7 +132,7 @@ interface OAuthStatePayload {
 }
 
 /**
- * Keep OAuth return destinations inside Flowdek. This prevents a crafted
+ * Keep OAuth return destinations inside Swifter Manager. This prevents a crafted
  * authorize URL from turning the OAuth callback into an open redirect.
  */
 export function sanitizeOAuthReturnTo(returnTo?: string | null): string | undefined {
@@ -140,8 +140,8 @@ export function sanitizeOAuthReturnTo(returnTo?: string | null): string | undefi
   if (!returnTo.startsWith('/') || returnTo.startsWith('//')) return undefined;
 
   try {
-    const parsed = new URL(returnTo, 'https://flowdek.local');
-    if (parsed.origin !== 'https://flowdek.local') return undefined;
+    const parsed = new URL(returnTo, 'https://swiftermanager.local');
+    if (parsed.origin !== 'https://swiftermanager.local') return undefined;
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return undefined;
@@ -365,13 +365,13 @@ export type StorageDisconnectBlocker = {
 };
 
 export function formatStorageDisconnectBlockers(blockers: StorageDisconnectBlocker[]): string {
-  if (blockers.length === 0) return 'This connection is not linked to any Flowdek files or project documents.';
+  if (blockers.length === 0) return 'This connection is not linked to any Swifter Manager files or project documents.';
 
   const firstFew = blockers.slice(0, 3).map((blocker) => `${blocker.name} (${blocker.projectName})`);
   const summary = firstFew.join(', ');
   const suffix = blockers.length > 3 ? ` and ${blockers.length - 3} more` : '';
 
-  return `This connection is still linked to Flowdek content that must be removed first: ${summary}${suffix}. Open the project Documents or Files tab, remove those items from Flowdek, then disconnect again.`;
+  return `This connection is still linked to Swifter Manager content that must be removed first: ${summary}${suffix}. Open the project Documents or Files tab, remove those items from Swifter Manager, then disconnect again.`;
 }
 
 export async function disconnectStorage(userId: string, provider: StorageProvider) {
@@ -459,7 +459,7 @@ export async function getOwnedConnection(userId: string, provider: StorageProvid
 
 function providerName(projectId: string, originalName: string): string {
   const safeName = originalName.replace(/[^a-zA-Z0-9._ -]/g, '_').slice(-180);
-  return `Flowdek-${projectId}-${randomUUID()}-${safeName}`;
+  return `Swifter Manager-${projectId}-${randomUUID()}-${safeName}`;
 }
 
 async function uploadGoogle(token: string, name: string, mimeType: string, bytes: Buffer): Promise<ProviderFile> {

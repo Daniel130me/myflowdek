@@ -2,9 +2,9 @@
 
 import React, { useEffect } from 'react';
 import { useParams, notFound } from 'next/navigation';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProject } from '@/features/flowdeck/hooks/useProject';
-import { useProjectCustomFields } from '@/features/flowdeck/hooks/useProjectCustomFields';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProject } from '@/features/core/hooks/useProject';
+import { useProjectCustomFields } from '@/features/core/hooks/useProjectCustomFields';
 import { ProjectOverviewSkeleton } from '@/components/ui/skeleton';
 
 /**
@@ -23,7 +23,7 @@ import { ProjectOverviewSkeleton } from '@/components/ui/skeleton';
 export default function ProjectLayout({ children }: { children: React.ReactNode }) {
   const params = useParams();
   const projectId = typeof params.projectId === 'string' ? params.projectId : Array.isArray(params.projectId) ? params.projectId[0] : '';
-  const state = useFlowDeck();
+  const state = useAppStore();
   const { project, loading, error } = useProject(projectId || null);
   useProjectCustomFields(projectId || null);
 

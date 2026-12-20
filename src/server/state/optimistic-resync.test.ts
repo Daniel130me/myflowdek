@@ -15,7 +15,7 @@ import { join } from 'node:path';
  * `resyncTasksFromServer` and no longer restore `[projectId]: snapshot`.
  */
 const storeSource = (): string =>
-  readFileSync(join(process.cwd(), 'src/features/flowdeck/store/useFlowDeck.ts'), 'utf-8');
+  readFileSync(join(process.cwd(), 'src/features/core/store/useAppStore.ts'), 'utf-8');
 
 function fnBody(source: string, name: string, span = 2400): string {
   const start = source.indexOf(`const ${name}`);

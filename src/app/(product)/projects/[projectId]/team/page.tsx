@@ -3,13 +3,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, notFound } from 'next/navigation';
 import { Users, UserPlus, UserMinus, Crown } from 'lucide-react';
-import { useAuth } from '@/features/flowdeck/components/auth';
+import { useAuth } from '@/features/core/components/auth';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { fetchJson } from '@/lib/fetch-json';
 import { useOptionalWorkspaceContext } from '@/providers/WorkspaceProvider';
-import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
 
 interface ProjectMember {

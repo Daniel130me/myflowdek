@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { db } from '@/server/db/client';
 import { DOCUMENT_TEMPLATE_CATALOG } from './template-catalog';
 
-/** Upsert Flowdek-owned templates by stable slug. Safe to run repeatedly. */
+/** Upsert Swifter Manager-owned templates by stable slug. Safe to run repeatedly. */
 export async function seedDocumentTemplates(): Promise<number> {
   await db.$transaction(
     DOCUMENT_TEMPLATE_CATALOG.map((template) =>

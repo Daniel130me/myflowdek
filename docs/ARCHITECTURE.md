@@ -1,12 +1,12 @@
-# Flowdek Architecture
+# Swifter Manager Architecture
 
 ## Purpose
 
-This document defines Flowdek's current architecture, intended production
+This document defines Swifter Manager's current architecture, intended production
 architecture, module boundaries, data ownership, and scaling rules. It is the
 reference for deciding where new functionality belongs.
 
-Flowdek is a multi-tenant project-management application. Its primary workload is
+Swifter Manager is a multi-tenant project-management application. Its primary workload is
 relational: users belong to workspaces, workspaces contain projects, and projects
 contain tasks, members, comments, files, approvals, budgets, timesheets, goals,
 forms, automations, and activity records.
@@ -84,10 +84,10 @@ provider object owned by the user's connected storage account.
 
 ### User-connected storage
 
-Every user connects Google Drive. Flowdek stores encrypted OAuth credentials and
+Every user connects Google Drive. Swifter Manager stores encrypted OAuth credentials and
 provider object identifiers in PostgreSQL, while file contents remain in the
 user's cloud account. The active integration uses Google's narrow drive.file
-scope, so Flowdek can access files it creates without requesting broad Drive
+scope, so Swifter Manager can access files it creates without requesting broad Drive
 access. OneDrive and Dropbox remain deferred behind the provider boundary.
 
 A provider failure must fail only the affected file operation. It must not make
@@ -189,10 +189,10 @@ Use two connection strings:
 
 ```env
 # Pooled URL used by the running Next.js application and workers.
-DATABASE_URL="postgresql://...-pooler.../flowdek?sslmode=require"
+DATABASE_URL="postgresql://...-pooler.../swifter-manager?sslmode=require"
 
 # Direct URL used by Prisma migrations, database administration, and pg_dump.
-DIRECT_URL="postgresql://.../flowdek?sslmode=require"
+DIRECT_URL="postgresql://.../swifter-manager?sslmode=require"
 ```
 
 The runtime uses the pooled endpoint to prevent auto-scaling application instances
@@ -317,7 +317,7 @@ analytics database, Kubernetes, or table partitioning.
 
 ## Project Documents and template library
 
-Project Documents is a provider-native document domain. `DocumentTemplate` stores versioned, structured template definitions; `ProjectDocument` stores only project metadata and the provider file reference. File bodies never pass through or remain in Flowdek storage.
+Project Documents is a provider-native document domain. `DocumentTemplate` stores versioned, structured template definitions; `ProjectDocument` stores only project metadata and the provider file reference. File bodies never pass through or remain in Swifter Manager storage.
 
 Creation follows this boundary:
 
@@ -325,8 +325,8 @@ Creation follows this boundary:
 2. The service loads the project, template, and caller's Google connection in one parallel read group.
 3. The allow-listed resolver substitutes project and workspace variables without evaluating code.
 4. The Google adapter creates and populates a native Doc or Sheet.
-5. Only after provider success does Flowdek persist the reference and audit the action.
+5. Only after provider success does Swifter Manager persist the reference and audit the action.
 
-A provider failure therefore leaves no orphaned database reference. Removing a Project Document deletes only the Flowdek reference; it intentionally does not delete the user's Google Drive file. Disconnecting a storage account is blocked while either uploaded files or project-document references depend on it.
+A provider failure therefore leaves no orphaned database reference. Removing a Project Document deletes only the Swifter Manager reference; it intentionally does not delete the user's Google Drive file. Disconnecting a storage account is blocked while either uploaded files or project-document references depend on it.
 
 The adapter interface isolates provider APIs so OneDrive and Dropbox document implementations can be added without changing routes, template data, or the user interface. Template seeding uses stable slugs and transactional upserts, making repeated deployment seeds safe.

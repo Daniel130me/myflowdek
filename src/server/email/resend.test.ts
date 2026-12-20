@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import { sendWithResend, type ResendEmailPayload, type ResendFetch } from './resend';
 
 const message: ResendEmailPayload = {
-  from: 'FlowDeck <onboarding@resend.dev>',
+  from: 'Swifter Manager <onboarding@resend.dev>',
   to: 'recipient@example.com',
   subject: 'Test message',
   text: 'Plain text body',

@@ -6,11 +6,11 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
  * and downloads.
  *
  * Flow:
- *   1. Browser asks Flowdek for a presigned PUT URL (POST /presign)
- *   2. Flowdek verifies permissions + generates a presigned URL
+ *   1. Browser asks Swifter Manager for a presigned PUT URL (POST /presign)
+ *   2. Swifter Manager verifies permissions + generates a presigned URL
  *   3. Browser uploads the file directly to R2 using the presigned URL
- *   4. Browser tells Flowdek the upload is done (POST /confirm)
- *   5. Flowdek stores the file metadata (name, size, mimeType, r2Key) in the DB
+ *   4. Browser tells Swifter Manager the upload is done (POST /confirm)
+ *   5. Swifter Manager stores the file metadata (name, size, mimeType, r2Key) in the DB
  *
  * The application server never handles the binary file — only metadata.
  */

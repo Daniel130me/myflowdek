@@ -61,7 +61,7 @@ export async function POST(
       });
     } catch (error) {
       // Compensate for a metadata failure so the user's drive is not left
-      // with an orphaned upload that Flowdek cannot display or manage.
+      // with an orphaned upload that Swifter Manager cannot display or manage.
       await deleteFromConnection(connection, providerFile.id, providerFile.path).catch(() => undefined);
       throw error;
     }

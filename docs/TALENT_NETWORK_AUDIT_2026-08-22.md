@@ -49,7 +49,7 @@ production build behavior.
 - Requires task-edit permission for matching and competency suggestions.
 - Makes external AI task-content sharing opt-in with `TALENT_AI_SUGGESTIONS_ENABLED=true`.
 - Requires authentication and published visibility before exposing another profile's review history.
-- Makes payment reliability optional and rejects it when no Flowdek payment occurred.
+- Makes payment reliability optional and rejects it when no Swifter Manager payment occurred.
 - Applies `TALENT_NETWORK_ENABLED=false` across Talent pages, Talent APIs, and task-integrated Talent endpoints.
 - Prevents moderation reinstatement from bypassing normal profile publish validation.
 - Routes every Talent API through the centralized active-account and session-version check.

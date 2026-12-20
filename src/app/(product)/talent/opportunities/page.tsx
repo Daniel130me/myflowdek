@@ -4,8 +4,8 @@ import type { Metadata } from 'next';
 import { TalentOpportunitiesDirectory } from '@/features/talent/TalentOpportunitiesDirectory';
 
 export const metadata: Metadata = {
-  title: 'Task Opportunities | Flowdek Talent Network',
-  description: 'Browse and apply for open task opportunities posted by Flowdek project teams.',
+  title: 'Task Opportunities | Swifter Manager Talent Network',
+  description: 'Browse and apply for open task opportunities posted by Swifter Manager project teams.',
 };
 
 import { TableSkeleton } from '@/components/ui/skeleton';

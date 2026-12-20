@@ -1,4 +1,4 @@
-import type { Project } from '@/features/flowdeck/model';
+import type { Project } from '@/features/core/model';
 
 export interface CreateProjectInput {
   name: string;

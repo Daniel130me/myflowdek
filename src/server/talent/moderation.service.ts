@@ -56,7 +56,7 @@ export class ModerationService {
     });
 
     if (adminUser?.platformRole !== 'SUPER_ADMIN') {
-      throw new ServiceError('Only Flowdek platform administrators can perform profile moderation', 403);
+      throw new ServiceError('Only Swifter Manager platform administrators can perform profile moderation', 403);
     }
 
     const profile = await db.professionalProfile.findUnique({

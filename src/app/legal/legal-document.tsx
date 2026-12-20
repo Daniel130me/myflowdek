@@ -34,7 +34,7 @@ export function LegalDocument({ doc }: { doc: LegalDocumentData }) {
           <div className="flex h-[30px] w-[30px] items-center justify-center rounded-lg bg-accent-bright">
             <Layers size={16} color="#FFFFFF" />
           </div>
-          <span className="text-[17px] font-bold text-white">Flowdek</span>
+          <span className="text-[17px] font-bold text-white">Swifter Manager</span>
         </div>
         <Link
           href={routes.login()}
@@ -73,7 +73,7 @@ export function LegalDocument({ doc }: { doc: LegalDocumentData }) {
             Privacy Policy
           </Link>
           <Link href={routes.login()} className="text-muted-foreground no-underline">
-            Back to Flowdek
+            Back to Swifter Manager
           </Link>
         </footer>
       </main>

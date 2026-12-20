@@ -2,9 +2,9 @@
 
 import React, { Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { NewTaskModal } from '@/features/flowdeck/components/modals';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectMembers } from '@/features/flowdeck/components/ui';
+import { NewTaskModal } from '@/features/core/components/modals';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectMembers } from '@/features/core/components/ui';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
@@ -20,7 +20,7 @@ function InterceptedNewTaskInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
   const close = useCloseOverlay(routes.projectTasks(projectId));
 
   const project = state.projects[projectId];

@@ -22,7 +22,7 @@ const presignSchema = z.object({
  * Request a presigned R2 upload URL. The browser will upload the file
  * directly to R2 using this URL, then call /confirm to store the metadata.
  *
- * Flowdek verifies project membership + upload capability before issuing
+ * Swifter Manager verifies project membership + upload capability before issuing
  * the URL.
  */
 export async function POST(

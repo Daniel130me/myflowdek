@@ -131,7 +131,7 @@ describe('Section hydration (item 3)', () => {
   });
 
   test('frontend ApiTask interface includes sectionId', () => {
-    const source = readSrc('src/features/flowdeck/hooks/useTasks.ts');
+    const source = readSrc('src/features/core/hooks/useTasks.ts');
     assert.ok(
       source.includes('sectionId') && source.includes('api.sectionId'),
       'frontend task mapper must include sectionId from the API response',
@@ -155,7 +155,7 @@ describe('Task API mapping (item 2)', () => {
 
 describe('Demo data removal (item 5)', () => {
   test('store does not seed from INITIAL_PROJECTS in production', () => {
-    const source = readSrc('src/features/flowdeck/store/useFlowDeck.ts');
+    const source = readSrc('src/features/core/store/useAppStore.ts');
     // The store should not use INITIAL_PROJECTS as the initial state value
     // (it may be gated behind isDemoMode)
     const projectsInitMatch = source.match(/useState<Record<string, Project>>\(([^)]+)\)/);
@@ -185,7 +185,7 @@ describe('Recurrence lineage', () => {
 
 describe('Tag persistence (item 7)', () => {
   test('store addTag calls apiCreateTag', () => {
-    const source = readSrc('src/features/flowdeck/store/useFlowDeck.ts');
+    const source = readSrc('src/features/core/store/useAppStore.ts');
     assert.ok(
       source.includes('apiCreateTag'),
       'store addTag must call apiCreateTag to persist to the server',
@@ -193,7 +193,7 @@ describe('Tag persistence (item 7)', () => {
   });
 
   test('store removeTag calls apiDeleteTag', () => {
-    const source = readSrc('src/features/flowdeck/store/useFlowDeck.ts');
+    const source = readSrc('src/features/core/store/useAppStore.ts');
     assert.ok(
       source.includes('apiDeleteTag'),
       'store removeTag must call apiDeleteTag to persist to the server',
@@ -211,7 +211,7 @@ describe('Tag persistence (item 7)', () => {
 
 describe('Task reorder persistence (item 7)', () => {
   test('store reorderTask calls apiReorderTasks with batch sortOrder', () => {
-    const source = readSrc('src/features/flowdeck/store/useFlowDeck.ts');
+    const source = readSrc('src/features/core/store/useAppStore.ts');
     const fnStart = source.indexOf('const reorderTask');
     assert.ok(fnStart > 0, 'reorderTask must exist');
     const fnBody = source.slice(fnStart, fnStart + 2000);
@@ -252,7 +252,7 @@ describe('Task reorder persistence (item 7)', () => {
 
 describe('Bulk duplicate persistence (item 2)', () => {
   test('store duplicateTasksBulk calls apiCreateTask', () => {
-    const source = readSrc('src/features/flowdeck/store/useFlowDeck.ts');
+    const source = readSrc('src/features/core/store/useAppStore.ts');
     const fnStart = source.indexOf('const duplicateTasksBulk');
     assert.ok(fnStart > 0, 'duplicateTasksBulk must exist');
     const fnBody = source.slice(fnStart, fnStart + 3000);
@@ -284,7 +284,7 @@ describe('Task relationship hydration (item 3)', () => {
   });
 
   test('frontend mapTask populates deps, tags, and followers from API', () => {
-    const source = readSrc('src/features/flowdeck/hooks/useTasks.ts');
+    const source = readSrc('src/features/core/hooks/useTasks.ts');
     assert.ok(
       source.includes('api.dependencies') && source.includes('dependsOnId'),
       'mapTask must populate deps from api.dependencies',
@@ -326,7 +326,7 @@ describe('Custom field value persistence (item 4)', () => {
   });
 
   test('store updateTask persists customFields via apiSetTaskCustomField', () => {
-    const source = readSrc('src/features/flowdeck/store/useFlowDeck.ts');
+    const source = readSrc('src/features/core/store/useAppStore.ts');
     assert.ok(
       source.includes('apiSetTaskCustomField'),
       'store must call apiSetTaskCustomField when customFields are updated',
@@ -336,7 +336,7 @@ describe('Custom field value persistence (item 4)', () => {
 
 describe('Task tag rollback (item 5)', () => {
   test('toggleTaskTag re-syncs from the server on add failure', () => {
-    const source = readSrc('src/features/flowdeck/store/useFlowDeck.ts');
+    const source = readSrc('src/features/core/store/useAppStore.ts');
     const fnStart = source.indexOf('const toggleTaskTag');
     assert.ok(fnStart > 0, 'toggleTaskTag must exist');
     const fnBody = source.slice(fnStart, fnStart + 2400);

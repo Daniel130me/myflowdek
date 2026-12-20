@@ -1,5 +1,5 @@
 /**
- * DEMO seed script — populates the database with mock FlowDeck data.
+ * DEMO seed script — populates the database with mock Swifter Manager data.
  *
  * Run with: `npm run seed:demo` (a.k.a. `tsx prisma/seed.ts`)
  *
@@ -29,7 +29,7 @@ import {
   initialFiles,
   initialRaid,
   initialTimeLogs,
-} from '../src/features/flowdeck/model/data';
+} from '../src/features/core/model/data';
 import { DEMO_PASSWORD, BCRYPT_ROUNDS, DEMO_EMAIL_DOMAIN } from '../src/lib/auth.constants';
 
 const prisma = new PrismaClient();
@@ -63,7 +63,7 @@ function assertDestructiveSeedAllowed(): void {
 }
 
 /** Build a deterministic demo email from a display name
- *  (e.g. "Wale Johnson" -> "wale.johnson@flowdeck.io"). */
+ *  (e.g. "Wale Johnson" -> "wale.johnson@demo.swiftermanager.com"). */
 function emailFromName(name: string): string {
   return name.toLowerCase().replace(/[^a-z]+/g, '.') + '@' + DEMO_EMAIL_DOMAIN;
 }
@@ -117,8 +117,8 @@ async function main() {
   const workspace = await prisma.workspace.create({
     data: {
       id: 'ws1',
-      name: 'Flowdeck Demo',
-      slug: 'flowdeck-demo',
+      name: 'Swifter Manager Demo',
+      slug: 'swifter-manager-demo',
     },
   });
 

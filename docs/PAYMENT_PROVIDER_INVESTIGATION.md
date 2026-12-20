@@ -1,7 +1,7 @@
-# Flowdek Talent Network — Payment Provider Investigation & Architecture Report
+# Swifter Manager Talent Network — Payment Provider Investigation & Architecture Report
 
 ## Executive Summary
-This document fulfills **Phase 6 (Payment Provider Investigation)** of the Flowdek Talent Network specification. It evaluates payment processor options for marketplace transactions between clients (employers/project managers) and professionals (freelancers/contractors).
+This document fulfills **Phase 6 (Payment Provider Investigation)** of the Swifter Manager Talent Network specification. It evaluates payment processor options for marketplace transactions between clients (employers/project managers) and professionals (freelancers/contractors).
 
 The investigation focuses on supporting:
 1. **Local African / Nigerian Market**: NGN transactions, local bank transfer, USSD, and card processing.
@@ -17,7 +17,7 @@ The investigation focuses on supporting:
 * **Marketplace Product**: Paystack Transfers & Subaccounts (Split Payments).
 * **Why Paystack**:
   - **Market Leadership**: Best-in-class coverage for Nigerian banking rails (NIBSS, instant bank transfers, local cards).
-  - **Subaccount & Split Payment System**: Supports automatically routing a percentage (or fixed fee) to Flowdek's main platform account while directing the remainder to the professional's subaccount upon release.
+  - **Subaccount & Split Payment System**: Supports automatically routing a percentage (or fixed fee) to Swifter Manager's main platform account while directing the remainder to the professional's subaccount upon release.
   - **KYC & Onboarding**: Direct verification via BVN (Bank Verification Number), NIN (National Identity Number), and business registration numbers without heavy friction.
   - **Webhook Support**: Robust, cryptographically signed webhooks (`x-paystack-signature`) for event-driven reconciliation.
   - **Sandbox Environment**: Fully featured test environment supporting simulated bank transfers, card payments, and webhook triggers.
@@ -33,13 +33,13 @@ The investigation focuses on supporting:
 ### Hybrid Architecture Proposal
 - **For NGN / West African Transactions**: Use Paystack Subaccounts & Dedicated Virtual Accounts/Cards.
 - **For International USD/Global Transactions**: Use Stripe Connect.
-- **Abstraction Layer**: All frontend and service layers interact with an abstract `MarketplacePaymentProvider` interface, allowing Flowdek to route transactions based on currency and currency preference seamlessly.
+- **Abstraction Layer**: All frontend and service layers interact with an abstract `MarketplacePaymentProvider` interface, allowing Swifter Manager to route transactions based on currency and currency preference seamlessly.
 
 ---
 
 ## 2. Feature Capability Matrix
 
-| Feature | Paystack (Nigeria / Africa) | Stripe Connect (Global) | Flowdek Status / Alignment |
+| Feature | Paystack (Nigeria / Africa) | Stripe Connect (Global) | Swifter Manager Status / Alignment |
 | :--- | :--- | :--- | :--- |
 | **Customer Checkout** | Cards, Bank Transfer, USSD, Apple Pay | Credit/Debit Cards, Apple Pay, Google Pay | ✅ Confirmed |
 | **Professional Onboarding & KYC** | Bank Account + BVN/NIN lookup API | Hosted Express Onboarding | ✅ Confirmed |
@@ -54,21 +54,21 @@ The investigation focuses on supporting:
 ## 3. Legal & Terminology Clarification: Is "Escrow" Accurate?
 
 > **CRITICAL LEGAL NOTICE**:
-> Flowdek **MUST NOT** use the term "Escrow" in user interfaces, terms of service, or API documentations.
+> Swifter Manager **MUST NOT** use the term "Escrow" in user interfaces, terms of service, or API documentations.
 
 ### Reason:
 1. **Regulatory Definition**: In Nigeria (Central Bank of Nigeria) and international jurisdictions, providing an "Escrow Service" requires a dedicated non-bank financial institution or escrow agent license.
-2. **Provider-Managed Funds**: Flowdek does not hold user funds in a custom bank account or custom digital wallet. All client payments are processed directly through the payment gateway (Paystack/Stripe), where funds remain held within the provider's regulated platform balance until a milestone release signal is sent by Flowdek.
+2. **Provider-Managed Funds**: Swifter Manager does not hold user funds in a custom bank account or custom digital wallet. All client payments are processed directly through the payment gateway (Paystack/Stripe), where funds remain held within the provider's regulated platform balance until a milestone release signal is sent by Swifter Manager.
 3. **Approved Terminology**:
    - Use: **"Provider-Managed Milestone Holding"**, **"Contract Milestone Funding"**, **"Protected Milestone Payments"**, or **"Funded Engagement"**.
-   - Avoid: *"Escrow"*, *"Wallet"*, *"Flowdek Balance"*, *"Vault"*.
+   - Avoid: *"Escrow"*, *"Wallet"*, *"Swifter Manager Balance"*, *"Vault"*.
 
 ---
 
 ## 4. Proposed Payment Flow Architecture
 
 ```
-Client                             Flowdek Server                           Paystack / Gateway
+Client                             Swifter Manager Server                           Paystack / Gateway
   │                                      │                                          │
   ├─ 1. Click "Fund Milestone" ─────────►│                                          │
   │                                      ├─ 2. Create Pending Transaction (DB) ────►│
@@ -173,7 +173,7 @@ PAYSTACK_WEBHOOK_SECRET=paystack_webhook_secret_placeholder
 STRIPE_SECRET_KEY=stripe_secret_key_placeholder
 STRIPE_WEBHOOK_SECRET=stripe_webhook_secret_placeholder
 
-# Flowdek Marketplace Settings
+# Swifter Manager Marketplace Settings
 PLATFORM_FEE_PERCENTAGE=10.0
 DEFAULT_CURRENCY=NGN
 ```

@@ -1,11 +1,11 @@
-# Flowdek Frontend Restructure Audit & Architecture Baseline
+# Swifter Manager Frontend Restructure Audit & Architecture Baseline
 
 ## 1. Current Architecture Overview
-Flowdek is currently a single-page, state-controlled Next.js prototype. Main application orchestration resides in `src/app/page.tsx`, which relies on `activeView` string state inside `useFlowDeck.ts` store.
+Swifter Manager is currently a single-page, state-controlled Next.js prototype. Main application orchestration resides in `src/app/page.tsx`, which relies on `activeView` string state inside `useAppStore.ts` store.
 
 - **Routing:** Controlled via `activeView` React state (e.g. `'dashboard'`, `'tasks'`, `'board'`, `'projects'`, etc.) rather than Next.js App Router URLs.
-- **State Management:** Single monolithic Zustand-like / custom hook store (`useFlowDeck.ts`) combining domain data (projects, tasks, files, goals, automations, etc.), UI state (modals open, active views, search filters), LocalStorage persistence, and view calculations.
-- **Data Access:** Mock fixtures (`INITIAL_PROJECTS`, `TEAM`, etc.) imported directly into state with `localStorage` fallback under `flowdeck-state-v1`.
+- **State Management:** Single monolithic Zustand-like / custom hook store (`useAppStore.ts`) combining domain data (projects, tasks, files, goals, automations, etc.), UI state (modals open, active views, search filters), LocalStorage persistence, and view calculations.
+- **Data Access:** Mock fixtures (`INITIAL_PROJECTS`, `TEAM`, etc.) imported directly into state with `localStorage` fallback under `swifter-manager-state-v1`.
 - **Modals & Drawers:** Boolean flags (`showNewTask`, `selectedTaskId`, `shareOpen`, `fileViewerFileId`) rendering overlay components conditionally without URL representation.
 
 ---
@@ -55,15 +55,15 @@ Flowdek is currently a single-page, state-controlled Next.js prototype. Main app
 ---
 
 ## 4. Data Ownership & Storage Inventory
-- **LocalStorage Key:** `flowdeck-state-v1`
+- **LocalStorage Key:** `swifter-manager-state-v1`
 - **Stored Data Domains:** Projects, Tasks, Files, RAID items, Goals, Automations, Forms, Approvals, Budgets, Timesheets, Submissions, Expenses, Tags, Time logs, Custom columns.
-- **Migration & Compatibility Requirement:** Must validate LocalStorage schema, support legacy state key `flowdeck-state-v1`, and prevent data loss on refresh/migration.
+- **Migration & Compatibility Requirement:** Must validate LocalStorage schema, support legacy state key `swifter-manager-state-v1`, and prevent data loss on refresh/migration.
 
 ---
 
 ## 5. Large Components Technical Debt Inventory
 - `src/app/page.tsx`: 214 lines orchestrating layout, all views, modals, shortcuts, and auth state.
-- `src/features/flowdeck/store/useFlowDeck.ts`: Over 500 lines holding all application state, LocalStorage sync, task filters, undo/redo stack, and entity mutators.
+- `src/features/core/store/useAppStore.ts`: Over 500 lines holding all application state, LocalStorage sync, task filters, undo/redo stack, and entity mutators.
 - View components (`TaskListView.tsx`, `BoardView.tsx`, `SheetView.tsx`, `FormsView.tsx`, etc.): Coupling UI presentation directly with monolithic store mutation functions and inline layout styles.
 
 ---
@@ -150,7 +150,7 @@ src/
 
 ## 7. Migration Risks & Mitigation Strategy
 1. **Broken Deep Links or Overlays:** Solved by typed route builders (`src/shared/navigation/routes.ts`) and fallback rendering when accessed directly.
-2. **LocalStorage Data Loss:** Maintained through a safe data adapter and migration helper (`src/data/local-storage/storageAdapter.ts`) reading `flowdeck-state-v1`.
+2. **LocalStorage Data Loss:** Maintained through a safe data adapter and migration helper (`src/data/local-storage/storageAdapter.ts`) reading `swifter-manager-state-v1`.
 3. **Layout Flicker during Server/Client Auth:** Solved by App Router client layout shell and auth provider wrapping top-level product routes.
 
 ---
@@ -159,7 +159,7 @@ src/
 - **Phase 1: Audit and Routing Foundation** — Route registry, App Router tree for global and project routes, route-based product layout shell, top bar & sidebarpathname integration.
 - **Phase 2: Project & Sub-domain Route Pages** — Render individual feature views based on Next.js params and pathnames with loading/error/not-found boundaries.
 - **Phase 3: URL-Addressable Overlays** — Route-driven drawers/modals for Tasks, Files, New Project, Share, Custom Fields, Shortcuts, and Command Palette.
-- **Phase 4: Data & State Boundaries** — Decouple `useFlowDeck` into focused store/repository interfaces, mock data contracts, and safe LocalStorage persistence.
+- **Phase 4: Data & State Boundaries** — Decouple `useAppStore` into focused store/repository interfaces, mock data contracts, and safe LocalStorage persistence.
 - **Phase 5: Domain & Component Restructuring** — Refactor large components, typed domain values (TaskStatus, TaskPriority, etc.), and clean create/update DTOs.
 - **Phase 6: Quality, Performance & Verification** — Unit tests for route builders and stores, lint/typecheck verification, and performance checks.
 - **Phase 7: Final Documentation & Walkthrough** — Complete technical documentation and final walkthrough compliance report.

@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import { test } from 'node:test';
 import { getTaskForProject } from './getTaskForProject';
-import type { Task } from '@/features/flowdeck/model';
+import type { Task } from '@/features/core/model';
 
 const mockTasks: Record<string, Task[]> = {
   p1: [

@@ -2,14 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams, notFound } from 'next/navigation';
-import { FilesView } from '@/features/flowdeck/components/views';
-import { CloudFilePickerModal, ShareFileModal } from '@/features/flowdeck/components/modals';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectFiles } from '@/features/flowdeck/hooks/useProjectFiles';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
+import { FilesView } from '@/features/core/components/views';
+import { CloudFilePickerModal, ShareFileModal } from '@/features/core/components/modals';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectFiles } from '@/features/core/hooks/useProjectFiles';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
-import { type FileItem } from '@/features/flowdeck/model';
+import { type FileItem } from '@/features/core/model';
 import { toast } from 'sonner';
 
 interface StorageConnection {
@@ -26,7 +26,7 @@ export default function ProjectFilesPage() {
   const router = useRouter();
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
   const { refetch } = useProjectFiles(projectId);
   useProjectTasks(projectId);
   const [connections, setConnections] = useState<StorageConnection[]>([]);

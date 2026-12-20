@@ -3,8 +3,8 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import ProjectsPortfolioPage from '../page';
-import { NewProjectModal } from '@/features/flowdeck/components/modals';
-import { useProjectCreation } from '@/features/flowdeck/hooks/useProjectCreation';
+import { NewProjectModal } from '@/features/core/components/modals';
+import { useProjectCreation } from '@/features/core/hooks/useProjectCreation';
 import { routes } from '@/shared/navigation/routes';
 
 export default function NewProjectRoutePage() {

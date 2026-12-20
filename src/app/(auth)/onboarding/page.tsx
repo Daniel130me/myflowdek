@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
-import { useAuth, OnboardingFlow } from '@/features/flowdeck/components/auth';
+import { useAuth, OnboardingFlow } from '@/features/core/components/auth';
 import { routes } from '@/shared/navigation/routes';
 import { readRedirectParam } from '@/shared/navigation/safe-redirect';
 import { AuthPageSkeleton } from '@/components/ui/skeleton';

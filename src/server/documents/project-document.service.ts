@@ -224,7 +224,7 @@ export async function renameProjectDocumentReference(
   });
 }
 
-/** Remove only Flowdek metadata; the provider file is intentionally untouched. */
+/** Remove only Swifter Manager metadata; the provider file is intentionally untouched. */
 export async function removeProjectDocumentReference(
   projectId: string,
   documentId: string,

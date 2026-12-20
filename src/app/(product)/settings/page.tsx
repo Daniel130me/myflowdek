@@ -3,17 +3,17 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Building2, Users, Mail, Settings, Trash2, Crown, Shield, UserMinus, Send, HardDrive, AlertTriangle, X } from 'lucide-react';
-import { useWorkspaces } from '@/features/flowdeck/hooks/useWorkspaces';
-import { useAuth } from '@/features/flowdeck/components/auth';
-import { useViewport } from '@/features/flowdeck/hooks/useViewport';
+import { useWorkspaces } from '@/features/core/hooks/useWorkspaces';
+import { useAuth } from '@/features/core/components/auth';
+import { useViewport } from '@/features/core/hooks/useViewport';
 import { toast } from 'sonner';
 import { fetchJson } from '@/lib/fetch-json';
-import { useConfirmDialog } from '@/features/flowdeck/components/ui';
+import { useConfirmDialog } from '@/features/core/components/ui';
 import { formatDate } from '@/shared/utils/format';
-import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
-import { SettingsSection } from '@/features/flowdeck/components/settings/SettingsSection';
-import { AccountSettings } from '@/features/flowdeck/components/settings/AccountSettings';
+import { SettingsSection } from '@/features/core/components/settings/SettingsSection';
+import { AccountSettings } from '@/features/core/components/settings/AccountSettings';
 
 interface WorkspaceMember {
   userId: string;
@@ -299,7 +299,7 @@ export default function WorkspaceSettingsPage() {
         {/* Personal connected storage */}
         <SettingsSection title={'Your Connected Storage'} icon={HardDrive}>
           <div className="mb-3 text-xs leading-snug text-muted-foreground">
-            Files you upload are saved in your own cloud account. Flowdek stores file metadata and encrypted access credentials, not file bytes.
+            Files you upload are saved in your own cloud account. Swifter Manager stores file metadata and encrypted access credentials, not file bytes.
           </div>
           {storageProviders.map(({ provider, slug, label }) => {
             const connection = storageConnections.find((item) => item.provider === provider);

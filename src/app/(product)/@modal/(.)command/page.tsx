@@ -1,15 +1,15 @@
 'use client';
 
 import React from 'react';
-import { CommandPalette } from '@/features/flowdeck/components/ui';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { CommandPalette } from '@/features/core/components/ui';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 import { routes } from '@/shared/navigation/routes';
 import { useRouter } from 'next/navigation';
 
 export default function InterceptedCommandPalettePage() {
   const router = useRouter();
-  const state = useFlowDeck();
+  const state = useAppStore();
   const close = useCloseOverlay();
 
   return (

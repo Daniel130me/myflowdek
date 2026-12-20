@@ -2,19 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { BudgetView } from '@/features/flowdeck/components/views';
-import { useBudgets } from '@/features/flowdeck/hooks/useAdvancedFeatures';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { BudgetView } from '@/features/core/components/views';
+import { useBudgets } from '@/features/core/hooks/useAdvancedFeatures';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import type { Budget, Expense } from '@/features/flowdeck/model';
+import type { Budget, Expense } from '@/features/core/model';
 import { apiUpdateBudget, apiListExpenses, apiDeleteExpense } from '@/lib/api-client';
 
 export default function ProjectBudgetsPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   useEffect(() => {
     if (projectId && state.currentProjectId !== projectId) {

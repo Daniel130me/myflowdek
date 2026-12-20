@@ -1,18 +1,18 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { FormsView } from '@/features/flowdeck/components/views';
-import { useForms } from '@/features/flowdeck/hooks/useAdvancedFeatures';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { FormsView } from '@/features/core/components/views';
+import { useForms } from '@/features/core/hooks/useAdvancedFeatures';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { toast } from 'sonner';
 import { fetchJson } from '@/lib/fetch-json';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import { SelectProjectNotice } from '@/features/flowdeck/components/views';
-import type { Form, FormSubmission } from '@/features/flowdeck/model';
+import { SelectProjectNotice } from '@/features/core/components/views';
+import type { Form, FormSubmission } from '@/features/core/model';
 import { apiUpdateForm, apiListFormSubmissions } from '@/lib/api-client';
 
 export default function FormsRoutePage() {
-  const state = useFlowDeck();
+  const state = useAppStore();
   const projectId = state.currentProjectId;
   const { data, loading, refetch } = useForms(projectId);
   const [forms, setForms] = useState<Form[]>([]);

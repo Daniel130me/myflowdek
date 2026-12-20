@@ -20,7 +20,7 @@ export interface WorkspaceSummary {
 }
 
 /** localStorage key for the selected workspace ID. */
-const SELECTED_WORKSPACE_KEY = 'flowdeck_selected_workspace';
+const SELECTED_WORKSPACE_KEY = 'swifter_manager_selected_workspace';
 
 /**
  * Shape exposed by the WorkspaceProvider context. Mirrors the legacy

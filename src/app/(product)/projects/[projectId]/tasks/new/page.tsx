@@ -3,9 +3,9 @@
 import React, { Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import ProjectTasksPage from '../page';
-import { NewTaskModal } from '@/features/flowdeck/components/modals';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectMembers } from '@/features/flowdeck/components/ui';
+import { NewTaskModal } from '@/features/core/components/modals';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectMembers } from '@/features/core/components/ui';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 
@@ -23,7 +23,7 @@ function NewTaskRouteInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
   const close = () => router.push(routes.projectTasks(projectId));
 
   const parentParam = searchParams.get('parent');

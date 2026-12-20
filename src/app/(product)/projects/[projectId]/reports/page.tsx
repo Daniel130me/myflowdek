@@ -2,16 +2,16 @@
 
 import React from 'react';
 import { useParams, notFound } from 'next/navigation';
-import { ReportsView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
+import { ReportsView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
 import { TaskLoadError } from '@/components/ui/task-load-error';
 import { getSingleParam } from '@/shared/utils/routeParams';
 
 export default function ProjectReportsPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   // Reports read the project's tasks, so they must be fetched here too:
   // opening this page directly (or refreshing it) used to show empty charts

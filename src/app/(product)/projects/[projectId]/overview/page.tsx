@@ -2,13 +2,13 @@
 
 import React from 'react';
 import { useRouter, useParams, notFound } from 'next/navigation';
-import { DashboardView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
-import { useProjectComments } from '@/features/flowdeck/hooks/useProjectComments';
-import { useProjectFiles } from '@/features/flowdeck/hooks/useProjectFiles';
-import { useProjectMembers } from '@/features/flowdeck/hooks/useProjectMembers';
-import { useProjectStatusUpdates } from '@/features/flowdeck/hooks/useProjectStatusUpdates';
+import { DashboardView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
+import { useProjectComments } from '@/features/core/hooks/useProjectComments';
+import { useProjectFiles } from '@/features/core/hooks/useProjectFiles';
+import { useProjectMembers } from '@/features/core/hooks/useProjectMembers';
+import { useProjectStatusUpdates } from '@/features/core/hooks/useProjectStatusUpdates';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { TaskLoadError } from '@/components/ui/task-load-error';
@@ -24,7 +24,7 @@ export default function ProjectOverviewPage() {
   const router = useRouter();
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
   const projectFromStore = projectId ? state.projects[projectId] : undefined;
 
   // Fetch real tasks, comments, files, members, and status updates from the

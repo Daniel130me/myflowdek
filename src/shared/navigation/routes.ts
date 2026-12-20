@@ -1,5 +1,5 @@
 /**
- * Canonical route definitions and helper utilities for Flowdek.
+ * Canonical route definitions and helper utilities for Swifter Manager.
  */
 
 export const routes = {

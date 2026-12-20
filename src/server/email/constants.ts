@@ -1,16 +1,16 @@
-const DEVELOPMENT_EMAIL_FROM = 'FlowDeck <onboarding@resend.dev>';
+const DEVELOPMENT_EMAIL_FROM = 'Swifter Manager <onboarding@resend.dev>';
 
 /**
  * Sender address for transactional email.
  *
  * Production must use an address on a domain verified in Resend. A display
- * name may be included, for example: FlowDeck <noreply@example.com>.
+ * name may be included, for example: Swifter Manager <noreply@example.com>.
  * The Resend test sender is only a development fallback.
  */
 function resolveEmailFrom(): string {
   const configured = process.env.EMAIL_FROM?.trim();
   if (configured) {
-    return configured.includes('<') ? configured : 'FlowDeck <' + configured + '>';
+    return configured.includes('<') ? configured : 'Swifter Manager <' + configured + '>';
   }
 
   if (process.env.NODE_ENV === 'production') {
@@ -52,8 +52,8 @@ export const TOKEN_TYPES = {
 
 /** Email subject lines. */
 export const EMAIL_SUBJECTS = {
-  EMAIL_VERIFICATION: 'Verify your FlowDeck email',
-  PASSWORD_RESET: 'Reset your FlowDeck password',
+  EMAIL_VERIFICATION: 'Verify your Swifter Manager email',
+  PASSWORD_RESET: 'Reset your Swifter Manager password',
 } as const;
 
 /** Length of the generated token (URL-safe hex). */

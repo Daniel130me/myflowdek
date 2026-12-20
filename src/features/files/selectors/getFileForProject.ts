@@ -1,4 +1,4 @@
-import type { FileItem } from '@/features/flowdeck/model';
+import type { FileItem } from '@/features/core/model';
 
 export function getFileForProject(
   filesByProject: Record<string, FileItem[]>,

@@ -1,4 +1,4 @@
-import type { Task } from '@/features/flowdeck/model';
+import type { Task } from '@/features/core/model';
 
 export function getTaskForProject(
   tasksByProject: Record<string, Task[]>,

@@ -1,4 +1,4 @@
-// Flowdeck Prisma schema — multi-tenant SaaS foundation.
+// Swifter Manager Prisma schema — multi-tenant SaaS foundation.
 //
 // Tenancy:  Workspace → Project → Task.  Every project belongs to exactly one
 // workspace; permissions are derived from WorkspaceMember / ProjectMember
@@ -64,7 +64,7 @@ enum PlatformRole {
 }
 
 /**
- * User-owned cloud storage providers supported by Flowdek.
+ * User-owned cloud storage providers supported by Swifter Manager.
  */
 enum StorageProvider {
   GOOGLE_DRIVE
@@ -196,7 +196,7 @@ model User {
   jobTitle                String?
   status                  UserStatus            @default(ACTIVE)
   /**
-   * Platform-level role. SUPER_ADMIN = internal Flowdeck team with access
+   * Platform-level role. SUPER_ADMIN = internal Swifter Manager team with access
    * to the admin dashboard. Completely distinct from workspace/project roles.
    */
   platformRole            PlatformRole          @default(USER)
@@ -974,7 +974,7 @@ model CommentAttachment {
 }
 
 /**
- * OAuth credentials for a cloud drive connected by one Flowdek user.
+ * OAuth credentials for a cloud drive connected by one Swifter Manager user.
  */
 model StorageConnection {
   id                    String            @id @default(cuid())

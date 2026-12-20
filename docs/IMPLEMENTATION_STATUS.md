@@ -1,4 +1,4 @@
-# Flowdeck Implementation Status — Honest Assessment
+# Swifter Manager Implementation Status — Honest Assessment
 
 > Last updated: commit `47e6a8a`
 > This document replaces all previous status claims with verified reality.

@@ -4,9 +4,9 @@ import { LegalDocument } from '../legal-document';
 import { TERMS_DOC } from '../legal-content';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service — Flowdek',
+  title: 'Terms of Service — Swifter Manager',
   description:
-    'The Terms of Service that govern the use of Flowdek, the workflow and project management application.',
+    'The Terms of Service that govern the use of Swifter Manager, the workflow and project management application.',
   robots: { index: true, follow: true },
 };
 

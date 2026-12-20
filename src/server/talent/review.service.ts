@@ -102,7 +102,7 @@ export class ReviewService {
       throw new ServiceError('Reviews can only be submitted for completed engagements', 400);
     }
     if (input.paymentRating != null && engagement.payments.length === 0) {
-      throw new ServiceError('Payment reliability can be rated only when a Flowdek payment occurred.', 400);
+      throw new ServiceError('Payment reliability can be rated only when a Swifter Manager payment occurred.', 400);
     }
 
     const existingReview = await db.clientReview.findUnique({
@@ -144,7 +144,7 @@ export class ReviewService {
   }
 
   /**
-   * Recalculates verified Flowdek metrics for a professional profile
+   * Recalculates verified Swifter Manager metrics for a professional profile
    */
   async recalculateProfessionalMetrics(professionalProfileId: string) {
     const completedEngagements = await db.engagement.findMany({

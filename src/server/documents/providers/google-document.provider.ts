@@ -422,7 +422,7 @@ export class GoogleDocumentProviderAdapter implements IDocumentProviderAdapter {
       throw new AuthError('This spreadsheet changed in Google. Reload it before saving your edits.', 409);
     }
     if (current.sheets.some((sheet) => sheet.truncated)) {
-      throw new AuthError('Large spreadsheets are preview-only in Flowdek. Open this file in Google Sheets to edit it.', 400);
+      throw new AuthError('Large spreadsheets are preview-only in Swifter Manager. Open this file in Google Sheets to edit it.', 400);
     }
 
     const currentByTitle = new Map(current.sheets.map((sheet) => [sheet.title, sheet]));

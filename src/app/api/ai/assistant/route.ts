@@ -53,7 +53,7 @@ export async function POST(req: Request) {
       ? tasks.map(t => `- ${t.name} (status: ${t.status}, priority: ${t.priority}, due: ${t.dueDate?.toISOString().slice(0, 10) ?? 'no due date'}, project: ${t.project.name})`).join('\n')
       : 'No active tasks assigned.';
 
-    const systemPrompt = `You are the FlowDeck AI assistant. Help the user with their project management tasks. Here are the user's current active tasks:\n\n${taskSummary}\n\nAnswer concisely and helpfully. If the user asks about tasks they don't have, let them know.`;
+    const systemPrompt = `You are the Swifter Manager AI assistant. Help the user with their project management tasks. Here are the user's current active tasks:\n\n${taskSummary}\n\nAnswer concisely and helpfully. If the user asks about tasks they don't have, let them know.`;
 
     const reply = (await generateChat({ system: systemPrompt, user: prompt })) || 'I could not generate a response.';
 

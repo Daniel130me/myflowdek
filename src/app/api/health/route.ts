@@ -9,7 +9,7 @@ export async function GET() {
     await db.$queryRaw`SELECT 1`;
 
     return NextResponse.json({
-      service: "flowdeck",
+      service: "swifter-manager",
       status: "ok",
       database: "connected",
       timestamp: new Date().toISOString(),
@@ -18,7 +18,7 @@ export async function GET() {
     console.error("Health check failed:", error);
     return NextResponse.json(
       {
-        service: "flowdeck",
+        service: "swifter-manager",
         status: "degraded",
         database: "unavailable",
         timestamp: new Date().toISOString(),

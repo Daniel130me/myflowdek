@@ -1,7 +1,7 @@
 import { db } from '@/server/db/client';
 import { Prisma } from '@prisma/client';
 import { AuthError } from '@/server/auth/authorization';
-import { PROJECT_TEMPLATES } from '@/features/flowdeck/model/templates';
+import { PROJECT_TEMPLATES } from '@/features/core/model/templates';
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_PROJECT_COLOR } from './constants';
 import type {

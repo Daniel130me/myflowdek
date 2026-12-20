@@ -1,7 +1,7 @@
 import { db } from '@/server/db/client';
 
 /**
- * Admin service — platform-level metrics for the internal Flowdeck admin
+ * Admin service — platform-level metrics for the internal Swifter Manager admin
  * dashboard.
  *
  * All queries are aggregate counts (COUNT, SUM) — they don't load rows into

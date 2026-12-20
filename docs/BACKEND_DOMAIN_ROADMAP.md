@@ -1,6 +1,6 @@
 # Backend Domain Roadmap
 
-> Documents which FlowDeck frontend domains still require backend persistence.
+> Documents which Swifter Manager frontend domains still require backend persistence.
 > The product foundation (auth, workspace, project, task, comment, file, RAID,
 > time log) is already persisted in PostgreSQL. This roadmap covers the
 > remaining domains so future schema work is deliberate, not ad hoc.

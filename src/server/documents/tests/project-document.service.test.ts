@@ -47,8 +47,8 @@ const provider: IDocumentProviderAdapter = {
 };
 
 before(async () => {
-  const owner = await prisma.user.create({ data: { email: `documents-owner-${runId}@flowdek.test`, name: 'Documents Owner', passwordHash: 'hash' } });
-  const outsider = await prisma.user.create({ data: { email: `documents-outsider-${runId}@flowdek.test`, name: 'Outsider', passwordHash: 'hash' } });
+  const owner = await prisma.user.create({ data: { email: `documents-owner-${runId}@swiftermanager.test`, name: 'Documents Owner', passwordHash: 'hash' } });
+  const outsider = await prisma.user.create({ data: { email: `documents-outsider-${runId}@swiftermanager.test`, name: 'Outsider', passwordHash: 'hash' } });
   ownerId = owner.id; outsiderId = outsider.id;
   const workspace = await prisma.workspace.create({ data: { name: 'Documents Test', slug: workspaceSlug, members: { create: { userId: owner.id, role: 'OWNER' } } } });
   const project = await prisma.project.create({ data: { name: 'Website Redesign', description: 'Modernize the customer experience', ownerId: owner.id, workspaceId: workspace.id, members: { create: { userId: owner.id, role: 'OWNER' } } } });
@@ -100,7 +100,7 @@ describe('project document lifecycle', () => {
     assert.equal((await listProjectDocuments(projectId))[0]?.id, document.id);
   });
 
-  test('removes only the Flowdek reference', async () => {
+  test('removes only the Swifter Manager reference', async () => {
     const document = await createProjectDocumentFromTemplate(projectId, ownerId, { templateId, name: 'Removable Charter' }, () => provider);
     await removeProjectDocumentReference(projectId, document.id, ownerId, 'OWNER');
     assert.equal(await prisma.projectDocument.findUnique({ where: { id: document.id } }), null);

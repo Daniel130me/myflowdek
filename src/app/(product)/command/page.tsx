@@ -3,14 +3,14 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import ProjectsPortfolioPage from '../projects/page';
-import { CommandPalette } from '@/features/flowdeck/components/ui';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { CommandPalette } from '@/features/core/components/ui';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { routes } from '@/shared/navigation/routes';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 
 export default function CommandRoutePage() {
   const router = useRouter();
-  const state = useFlowDeck();
+  const state = useAppStore();
   // Real route = hard navigation (deep link/bookmark/refresh). Closing must
   // stay in-app: push the fallback instead of router.back(), which can exit
   // the site when the previous history entry is not ours (audit Table 5.1).

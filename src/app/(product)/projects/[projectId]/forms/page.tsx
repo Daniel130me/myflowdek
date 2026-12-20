@@ -2,19 +2,19 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { FormsView } from '@/features/flowdeck/components/views';
-import { useForms } from '@/features/flowdeck/hooks/useAdvancedFeatures';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { FormsView } from '@/features/core/components/views';
+import { useForms } from '@/features/core/hooks/useAdvancedFeatures';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import type { Form, FormSubmission } from '@/features/flowdeck/model';
+import type { Form, FormSubmission } from '@/features/core/model';
 import { apiUpdateForm, apiListFormSubmissions } from '@/lib/api-client';
 
 export default function ProjectFormsPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   useEffect(() => {
     if (projectId && state.currentProjectId !== projectId) {

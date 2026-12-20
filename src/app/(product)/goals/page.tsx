@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState, useCallback } from 'react';
-import { GoalsView } from '@/features/flowdeck/components/views';
-import { useWorkspaces } from '@/features/flowdeck/hooks/useWorkspaces';
-import { useGoals } from '@/features/flowdeck/hooks/useAdvancedFeatures';
+import { GoalsView } from '@/features/core/components/views';
+import { useWorkspaces } from '@/features/core/hooks/useWorkspaces';
+import { useGoals } from '@/features/core/hooks/useAdvancedFeatures';
 import { toast } from 'sonner';
 import { TableSkeleton } from '@/components/ui/skeleton';
-import type { Goal, KeyResult } from '@/features/flowdeck/model';
+import type { Goal, KeyResult } from '@/features/core/model';
 import { apiUpdateKeyResult, apiDeleteKeyResult } from '@/lib/api-client';
 
 /**

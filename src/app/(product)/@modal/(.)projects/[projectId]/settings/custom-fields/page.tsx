@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { useParams } from 'next/navigation';
-import { CustomFieldsModal } from '@/features/flowdeck/components/modals';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { CustomFieldsModal } from '@/features/core/components/modals';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
@@ -11,7 +11,7 @@ import { getSingleParam } from '@/shared/utils/routeParams';
 export default function InterceptedCustomFieldsPage() {
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
   const close = useCloseOverlay(routes.projectOverview(projectId));
 
   const columns = state.customColsByProject[projectId] ?? [];

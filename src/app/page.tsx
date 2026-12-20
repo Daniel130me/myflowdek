@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/features/flowdeck/components/auth';
+import { useAuth } from '@/features/core/components/auth';
 import { routes } from '@/shared/navigation/routes';
 import { RootPageSkeleton } from '@/components/ui/skeleton';
 

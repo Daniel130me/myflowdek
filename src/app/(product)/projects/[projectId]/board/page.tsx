@@ -2,22 +2,22 @@
 
 import React, { useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { BoardView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
+import { BoardView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
 import { TaskLoadError } from '@/components/ui/task-load-error';
-import { useProjectTasks } from '@/features/flowdeck/hooks/useProjectTasks';
-import { useProjectTags } from '@/features/flowdeck/hooks/useProjectTags';
-import { useProjectFiles } from '@/features/flowdeck/hooks/useProjectFiles';
+import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
+import { useProjectTags } from '@/features/core/hooks/useProjectTags';
+import { useProjectFiles } from '@/features/core/hooks/useProjectFiles';
 import { routes } from '@/shared/navigation/routes';
 import { getSingleParam } from '@/shared/utils/routeParams';
-import { useMemberDirectory } from '@/features/flowdeck/components/ui';
+import { useMemberDirectory } from '@/features/core/components/ui';
 import { toDateInputValue } from '@/shared/utils/date-only';
 
 export default function ProjectBoardPage() {
   const router = useRouter();
   const params = useParams();
   const projectId = getSingleParam(params.projectId);
-  const state = useFlowDeck();
+  const state = useAppStore();
 
   // Fetch real tasks, tags, and files from the API and sync into the store.
   const { loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);

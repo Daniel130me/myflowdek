@@ -5,13 +5,13 @@ import { Users, Building2, Activity, Heart, AlertTriangle, HardDrive, TrendingUp
 import { useRouter } from 'next/navigation';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { formatDateTime } from '@/shared/utils/format';
-import { dataColorStyle } from '@/features/flowdeck/model/palette';
+import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
 import { routes } from '@/shared/navigation/routes';
 import { withRedirectParam } from '@/shared/navigation/safe-redirect';
 
 /**
- * Internal Flowdeck Admin Dashboard.
+ * Internal Swifter Manager Admin Dashboard.
  *
  * Accessible only by SUPER_ADMIN users. The API routes enforce this via
  * requireSuperAdmin(), so if a non-admin visits the page the API calls
@@ -140,7 +140,7 @@ export default function AdminDashboardPage() {
       <div className="mx-auto max-w-[1200px]">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="mb-1 text-[28px] font-extrabold">Flowdeck Admin</h1>
+          <h1 className="mb-1 text-[28px] font-extrabold">Swifter Manager Admin</h1>
           <p className="text-sm text-ink-faint">Internal platform dashboard — SUPER_ADMIN only</p>
         </div>
 

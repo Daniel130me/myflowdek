@@ -115,7 +115,7 @@ export function TalentOpportunitiesDirectory() {
           <div>
             <h1>Task Opportunities</h1>
             <p>
-              Discover open, scoped tasks posted by project managers across Flowdek. Submit proposals
+              Discover open, scoped tasks posted by project managers across Swifter Manager. Submit proposals
               matching your skills and experience.
             </p>
           </div>

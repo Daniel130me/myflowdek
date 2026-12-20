@@ -1,6 +1,6 @@
 # Google Integrations Setup
 
-Flowdek currently uses Google Drive for user-owned file storage and Resend for
+Swifter Manager currently uses Google Drive for user-owned file storage and Resend for
 transactional email. OneDrive and Dropbox are deferred. Email callers use the
 provider-neutral sendEmail service.
 
@@ -21,10 +21,10 @@ provider-neutral sendEmail service.
    GOOGLE_DRIVE_CLIENT_SECRET=
 
 7. Confirm APP_BASE_URL and NEXTAUTH_URL are both http://localhost:3004.
-8. Sign in to Flowdek, open Settings, and select Connect beside Google Drive.
+8. Sign in to Swifter Manager, open Settings, and select Connect beside Google Drive.
 
-Flowdek requests the narrow drive.file scope. The same grant is used by the Docs and Sheets APIs to create native documents in the user's account. It can manage files created through
-Flowdek without receiving broad access to every file in the user's Drive. OAuth
+Swifter Manager requests the narrow drive.file scope. The same grant is used by the Docs and Sheets APIs to create native documents in the user's account. It can manage files created through
+Swifter Manager without receiving broad access to every file in the user's Drive. OAuth
 access and refresh tokens are encrypted in PostgreSQL with
 STORAGE_TOKEN_ENCRYPTION_KEY.
 
@@ -35,7 +35,7 @@ Official references:
 
 ## Resend transactional email
 
-Flowdek sends verification, password-reset, and workspace-invitation emails
+Swifter Manager sends verification, password-reset, and workspace-invitation emails
 through the Resend Email API. It does not need SMTP credentials or a Twilio
 SendGrid account.
 
@@ -48,13 +48,13 @@ SendGrid account.
    `.env` file. Never commit the key or expose it to browser code.
 5. Set `EMAIL_FROM` to a sender on that verified domain, for example:
 
-   `EMAIL_FROM="FlowDeck <noreply@your-verified-domain.com>"`
+   `EMAIL_FROM="Swifter Manager <noreply@your-verified-domain.com>"`
 
 6. Set `APP_BASE_URL` and `NEXTAUTH_URL` to the exact public application origin.
 7. Restart the application and test registration verification, password reset,
    and workspace invitations.
 
-For local smoke tests only, `FlowDeck <onboarding@resend.dev>` may be used.
+For local smoke tests only, `Swifter Manager <onboarding@resend.dev>` may be used.
 Resend restricts the test sender to the account's own verified recipient
 address; it is not suitable for production or sending to all users.
 

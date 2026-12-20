@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import { test } from 'node:test';
 import { getFileForProject } from './getFileForProject';
-import type { FileItem } from '@/features/flowdeck/model';
+import type { FileItem } from '@/features/core/model';
 
 const mockFiles: Record<string, FileItem[]> = {
   p1: [

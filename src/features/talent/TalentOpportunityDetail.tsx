@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 import { routes } from '@/shared/navigation/routes';
-import { useConfirmDialog } from '@/features/flowdeck/components/ui';
+import { useConfirmDialog } from '@/features/core/components/ui';
 import styles from './talent.module.css';
 import type { PublicOpportunity, TalentProposalDto } from './types';
 import { readApiMessage } from './types';
@@ -506,7 +506,7 @@ export function TalentOpportunityDetail({ opportunityId }: TalentOpportunityDeta
                       Submit Proposal
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      Propose your price and delivery approach. Your public Flowdek professional profile
+                      Propose your price and delivery approach. Your public Swifter Manager professional profile
                       will be attached.
                     </p>
 

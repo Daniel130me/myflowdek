@@ -59,7 +59,7 @@ export function toPublicProfessionalProfileDto(profile: PublicProfessionalProfil
   return {
     id: profile.id,
     slug: profile.slug,
-    displayName: profile.user.name ?? 'Flowdek Professional',
+    displayName: profile.user.name ?? 'Swifter Manager Professional',
     avatarColor: profile.user.avatarColor,
     professionalTitle: profile.professionalTitle,
     bio: profile.bio,

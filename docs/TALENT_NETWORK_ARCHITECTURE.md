@@ -1,4 +1,4 @@
-# Flowdek Talent Network: Phase 0 Architecture Map
+# Swifter Manager Talent Network: Phase 0 Architecture Map
 
 ## Decision summary
 
@@ -25,7 +25,7 @@ new explicit records rather than overloading either one.
 | Audit trail | `src/server/audit/log.ts` | Create, update, publish, unpublish, and portfolio mutations |
 | Product routing | `src/shared/navigation/routes.ts` | Canonical profile and edit routes |
 | Product shell | `src/app/(product)/layout.tsx` | Existing authenticated, scrollable desktop/mobile shell |
-| Navigation | `src/features/flowdeck/components/layout/navItems.ts` | Talent entry in desktop and mobile More navigation |
+| Navigation | `src/features/core/components/layout/navItems.ts` | Talent entry in desktop and mobile More navigation |
 | Notifications | `src/server/notifications/notification.service.ts` | No Phase 1 self-notifications; reuse in later invitations/engagements |
 | Tests | Node test runner via `tsx --test` | Pure validation/service tests plus route-helper coverage |
 | Seeds | transactional upsert pattern in document template seeding | Idempotent role and skill taxonomy seed |
@@ -132,7 +132,7 @@ service, and translate known errors.
 - `src/features/talent/TalentProfileEditor.tsx`: accessible form and portfolio
   management.
 - `src/features/talent/talent.module.css`: scoped responsive styling that reuses
-  Flowdek color and spacing conventions.
+  Swifter Manager color and spacing conventions.
 
 ## Migration and seed order
 

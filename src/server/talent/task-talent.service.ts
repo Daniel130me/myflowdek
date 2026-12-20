@@ -81,7 +81,7 @@ export async function createTaskTalentInvitation(taskId: string, invitedById: st
     });
 
     await Promise.all([
-      transaction.notification.create({ data: { userId: profile.userId, actorId: invitedById, taskId, type: 'talent_invitation', message: 'You received a professional invitation for a Flowdek task.' } }),
+      transaction.notification.create({ data: { userId: profile.userId, actorId: invitedById, taskId, type: 'talent_invitation', message: 'You received a professional invitation for a Swifter Manager task.' } }),
       transaction.auditLog.create({ data: { userId: invitedById, action: 'talent_invitation_created', meta: { invitationId: invitation.id, taskId, professionalProfileId: profile.id } } }),
     ]);
     return toTaskInvitationDto(invitation);
@@ -122,7 +122,7 @@ function toTaskInvitationDto(invitation: TaskInvitationRecord) {
     professional: {
       id: professionalProfile.id,
       slug: professionalProfile.slug,
-      displayName: professionalProfile.user.name ?? 'Flowdek Professional',
+      displayName: professionalProfile.user.name ?? 'Swifter Manager Professional',
       avatarColor: professionalProfile.user.avatarColor,
       professionalTitle: professionalProfile.professionalTitle,
     },

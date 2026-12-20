@@ -356,7 +356,7 @@ export function TalentProfileEditor() {
 
             <section className={styles.editorSection}>
               <h2>Skills and proficiency</h2>
-              <p>Add up to 30 skills. Proficiency is self-declared and is not verified by Flowdek.</p>
+              <p>Add up to 30 skills. Proficiency is self-declared and is not verified by Swifter Manager.</p>
               <div className={styles.skillPicker}>
                 <select className={styles.inlineSelect} value={skillToAdd} onChange={(event) => setSkillToAdd(event.target.value)} aria-label="Skill to add">
                   <option value="">Choose a skill</option>

@@ -1,6 +1,6 @@
-# FlowDeck Production Deployment Guide
+# Swifter Manager Production Deployment Guide
 
-This guide covers taking FlowDeck from a fresh host to a running production
+This guide covers taking Swifter Manager from a fresh host to a running production
 deployment. For local development, see the [README](./README.md).
 
 The application enforces several **fail-fast configuration guards** added
@@ -102,7 +102,7 @@ npx prisma generate
 
 `npm run seed:demo` wipes and re-seeds the database with demo accounts and is
 double-gated behind `ALLOW_DESTRUCTIVE_SEED=true`. Never enable that variable
-in a production environment. Demo credentials (`wale.johnson@flowdeck.io`)
+in a production environment. Demo credentials (`wale.johnson@demo.swiftermanager.com`)
 are also inert in production: the demo login button refuses to fire when
 `NODE_ENV === 'production'` (`IS_DEMO_ENV` in `src/lib/auth.constants.ts`).
 

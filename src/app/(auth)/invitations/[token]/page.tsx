@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/features/flowdeck/components/auth';
+import { useAuth } from '@/features/core/components/auth';
 import { AuthPageSkeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -140,7 +140,7 @@ export default function InvitationPage({ params }: { params: Promise<{ token: st
           <div className="h-[18px] w-[18px] rounded-md bg-white" />
         </div>
         <h2 className={cn(HEADING_CLASSES, 'text-foreground')}>
-          You're invited to FlowDeck
+          You're invited to Swifter Manager
         </h2>
         <p className={cn(BODY_CLASSES, 'mb-1')}>
           You've been invited to join

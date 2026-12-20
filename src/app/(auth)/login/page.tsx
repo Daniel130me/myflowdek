@@ -2,11 +2,11 @@
 
 import React, { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useAuth, LoginPage } from '@/features/flowdeck/components/auth';
+import { useAuth, LoginPage } from '@/features/core/components/auth';
 import { AuthPageSkeleton } from '@/components/ui/skeleton';
 import { routes } from '@/shared/navigation/routes';
 import { toSafeRedirect, withRedirectParam, REDIRECT_PARAM } from '@/shared/navigation/safe-redirect';
-import type { AuthMode } from '@/features/flowdeck/components/auth/LoginPage';
+import type { AuthMode } from '@/features/core/components/auth/LoginPage';
 
 /**
  * Inner component that reads `useSearchParams()` and decides where to send

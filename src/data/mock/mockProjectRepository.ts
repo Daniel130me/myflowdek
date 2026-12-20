@@ -1,6 +1,6 @@
 import type { ProjectRepository, CreateProjectInput, UpdateProjectInput } from '../contracts/projectRepository';
-import type { Project } from '@/features/flowdeck/model';
-import { INITIAL_PROJECTS } from '@/features/flowdeck/model/data';
+import type { Project } from '@/features/core/model';
+import { INITIAL_PROJECTS } from '@/features/core/model/data';
 import { loadPersistedState, savePersistedState } from '../local-storage/storageAdapter';
 import { defaultIdGenerator } from '@/shared/utils/id';
 

@@ -2,12 +2,12 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { PortfolioView } from '@/features/flowdeck/components/views';
-import { useFlowDeck } from '@/features/flowdeck/store/useFlowDeck';
-import { useWorkspaces } from '@/features/flowdeck/hooks/useWorkspaces';
-import { useProjects } from '@/features/flowdeck/hooks/useProjects';
+import { PortfolioView } from '@/features/core/components/views';
+import { useAppStore } from '@/features/core/store/useAppStore';
+import { useWorkspaces } from '@/features/core/hooks/useWorkspaces';
+import { useProjects } from '@/features/core/hooks/useProjects';
 import { AlertTriangle, X } from 'lucide-react';
-import { type Project } from '@/features/flowdeck/model';
+import { type Project } from '@/features/core/model';
 import { routes } from '@/shared/navigation/routes';
 import { toast } from 'sonner';
 import { ProjectListSkeleton } from '@/components/ui/skeleton';
@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
  */
 export default function ProjectsPortfolioPage() {
   const router = useRouter();
-  const state = useFlowDeck();
+  const state = useAppStore();
   const wsHook = useWorkspaces();
   const {
     loading,

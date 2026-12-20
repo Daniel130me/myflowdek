@@ -5,19 +5,19 @@ import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
 
 export const metadata: Metadata = {
-  title: "Flowdek - Workflow & Task Management",
+  title: "Swifter Manager - Workflow & Task Management",
   // Search/social copy describes the product, not the tech stack it is built on.
   description: "Plan projects, track tasks and collaborate with your team: boards, timelines, sheets, calendars, budgets and approvals in one workspace.",
-  keywords: ["Flowdek", "project management", "task management", "workflow", "team collaboration"],
-  authors: [{ name: "Flowdek Team" }],
+  keywords: ["Swifter Manager", "project management", "task management", "workflow", "team collaboration"],
+  authors: [{ name: "Swifter Manager Team" }],
   openGraph: {
-    title: "Flowdek",
+    title: "Swifter Manager",
     description: "Workflow and task management",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Flowdek",
+    title: "Swifter Manager",
     description: "Workflow and task management",
   },
 };
@@ -36,7 +36,7 @@ export default function RootLayout({
             on <html> is required by next-themes' no-flash script. */}
         <ThemeProvider
           attribute="class"
-          storageKey="flowdeck-theme"
+          storageKey="swifter-manager-theme"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange

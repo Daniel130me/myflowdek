@@ -2,7 +2,7 @@
 
 import React from 'react';
 import ProjectsPortfolioPage from '../projects/page';
-import { KeyboardShortcutsModal } from '@/features/flowdeck/components/ui';
+import { KeyboardShortcutsModal } from '@/features/core/components/ui';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 import { routes } from '@/shared/navigation/routes';
 
