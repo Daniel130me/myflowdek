@@ -35,7 +35,8 @@ import type {
   MilestoneStatus,
 } from './types';
 import { readApiMessage } from './types';
-import { formatDate, formatDateTime, formatNumber } from '@/shared/utils/format';
+import { formatDate, formatDateTime, formatMoney, formatNumber } from '@/shared/utils/format';
+import { PAYMENT_STATE_LABELS, paymentStateTone } from './payment-labels';
 
 interface EngagementWorkspaceProps {
   engagementId: string;
@@ -184,8 +185,8 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
 
   const handleReleasePayment = async (paymentId: string) => {
     if (!(await confirmDialog({
-      title: 'Release funded payout to contractor?',
-      description: 'This transfers the net funds to the contractor account and cannot be reversed.',
+      title: 'Pay the freelancer from escrow?',
+      description: "The held money (less the platform fee) goes to the freelancer's bank. This can't be undone.",
       confirmLabel: 'Release payment',
     }))) return;
     setActionLoading(true);
@@ -196,11 +197,46 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
         { method: 'POST' }
       );
       if (!res.ok) throw new Error(await readApiMessage(res));
-      setActionSuccess('Payout released to contractor successfully!');
+      setActionSuccess("Payment released. It's on its way to the freelancer's bank.");
       loadEngagementPayments();
       loadEngagement();
     } catch (err: any) {
       setActionError(err.message ?? 'Failed to release payout.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  /**
+   * Return held money to the client. The server decides who may: the
+   * freelancer always, the client only before work is handed in.
+   */
+  const handleRefundPayment = async (paymentId: string) => {
+    const isProfessional = data?.viewerRole === 'professional';
+    if (!(await confirmDialog({
+      title: isProfessional ? 'Return this payment to the client?' : 'Get this payment back?',
+      description: isProfessional
+        ? "The held money goes back to the client's card or account. You won't be paid for this part."
+        : 'The held money goes back to your card or account, and the freelancer is told.',
+      confirmLabel: isProfessional ? 'Return payment' : 'Refund to me',
+    }))) return;
+    setActionLoading(true);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/talent/engagements/${encodeURIComponent(engagementId)}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paymentId,
+          reason: isProfessional ? 'Returned by the freelancer' : 'Refunded by the client before work was handed in',
+        }),
+      });
+      if (!res.ok) throw new Error(await readApiMessage(res));
+      setActionSuccess('Refund started. The money is going back to the client.');
+      loadEngagementPayments();
+      loadEngagement();
+    } catch (err: any) {
+      setActionError(err.message ?? 'Failed to start the refund.');
     } finally {
       setActionLoading(false);
     }
@@ -780,26 +816,26 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className={styles.panel}>
                 <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider block mb-1">
-                  Total Contract Value
+                  Contract value
                 </span>
                 <strong className="text-xl text-foreground font-bold">
-                  {data.currency} {formatDateTime(data.agreedPrice)}
+                  {formatMoney(data.agreedPrice, data.currency)}
                 </strong>
               </div>
               <div className={styles.panel}>
                 <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider block mb-1">
-                  Total Funded in Protection
+                  Held safely
                 </span>
                 <strong className="text-xl text-emerald-600 font-bold">
-                  {data.currency} {formatNumber(paymentsData?.summary?.totalFunded ?? 0)}
+                  {formatMoney(paymentsData?.summary?.totalHeld ?? 0, data.currency)}
                 </strong>
               </div>
               <div className={styles.panel}>
                 <span className="text-xs text-muted-foreground uppercase font-bold tracking-wider block mb-1">
-                  Released Payouts
+                  Paid to the freelancer
                 </span>
                 <strong className="text-xl text-primary font-bold">
-                  {data.currency} {formatNumber(paymentsData?.summary?.totalReleased ?? 0)}
+                  {formatMoney(paymentsData?.summary?.totalReleased ?? 0, data.currency)}
                 </strong>
               </div>
             </div>
@@ -831,9 +867,9 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
             {data.viewerRole === 'client' && (
               <div className="flex justify-between items-center bg-card p-4 rounded-xl border border-border">
                 <div>
-                  <h3 className="text-sm font-bold m-0">Provider-Managed Protected Payments</h3>
+                  <h3 className="text-sm font-bold m-0">Pay into escrow</h3>
                   <p className="text-xs text-muted-foreground m-0">
-                    The payment provider manages milestone funding and payout after approved work.
+                    You pay each part up front. The money is held and only goes to the freelancer when you approve the work.
                   </p>
                 </div>
                 <button
@@ -846,7 +882,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
                   disabled={data.currency !== 'NGN'}
                 >
                   <DollarSign className="w-4 h-4 mr-1 inline" />
-                  Fund Milestone / Contract
+                  Pay a milestone
                 </button>
               </div>
             )}
@@ -866,23 +902,17 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
                     <div key={p.id} className="p-3 rounded-lg border border-border bg-secondary/30 flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <span className={`text-xs px-2 py-0.5 rounded font-bold ${
-                            p.state === 'RELEASED'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : p.state === 'FUNDED'
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-zinc-100 text-zinc-700'
-                          }`}>
-                            {p.state}
+                          <span className={cn('text-xs px-2 py-0.5 rounded font-bold', paymentStateTone(p.state))}>
+                            {PAYMENT_STATE_LABELS[p.state as keyof typeof PAYMENT_STATE_LABELS] ?? p.state}
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            Ref: {p.providerReference || p.id.slice(-8)}
+                            {p.milestone?.title ?? 'Whole contract'}
                           </span>
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          Gross Amount: <strong>{p.currency} {formatNumber(Number(p.amount))}</strong> |
-                          Platform Fee (10%): {p.currency} {formatNumber(Number(p.platformFee))} |
-                          Net Contractor Payout: <strong>{p.currency} {formatNumber(Number(p.netAmount))}</strong>
+                          Paid in: <strong>{formatMoney(p.amount, p.currency)}</strong> ·
+                          Platform fee ({paymentsData?.summary?.platformFeeRate ?? 0}%): {formatMoney(p.platformFee, p.currency)} ·
+                          To the freelancer: <strong>{formatMoney(p.netAmount, p.currency)}</strong>
                         </div>
                       </div>
 
@@ -894,7 +924,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
                             onClick={() => handleSimulateFunding(p.id)}
                             className={styles.secondaryButton}
                           >
-                            Simulate Funding (Sandbox)
+                            Mark as paid (test)
                           </button>
                         )}
 
@@ -905,7 +935,19 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
                             onClick={() => handleReleasePayment(p.id)}
                             className={styles.primaryButton}
                           >
-                            Release Payout to Contractor
+                            Release payment
+                          </button>
+                        )}
+
+                        {/* Refund: the server says who may (see clientMayRefundDirectly). */}
+                        {p.canRefund && (
+                          <button
+                            type="button"
+                            onClick={() => handleRefundPayment(p.id)}
+                            className={styles.secondaryButton}
+                            disabled={actionLoading}
+                          >
+                            {data.viewerRole === 'professional' ? 'Return to client' : 'Refund to me'}
                           </button>
                         )}
                       </div>

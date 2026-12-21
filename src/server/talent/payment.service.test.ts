@@ -3,39 +3,89 @@ import test from 'node:test';
 import { connectPaymentAccountSchema, initializePaymentSchema, requestRefundSchema } from './payment.schemas';
 import { db } from '@/server/db/client';
 import { PaymentService, PAYOUT_BANK_CACHE_TTL_MS } from './payment.service';
-import { dedupeAndSortBanks, type MarketplacePaymentProvider } from './payment.provider';
+import {
+  dedupeAndSortBanks,
+  minorToMajorString,
+  type MarketplacePaymentProvider,
+  type PayoutTransferInput,
+} from './payment.provider';
+import { singleProviderSet } from './payment-providers';
 
 const TEST_BANKS = [
   { code: '044', name: 'Access Bank' },
   { code: '058', name: 'Guaranty Trust Bank' },
 ];
 
+/** Header the test provider treats as a valid signature. */
+const TEST_SIGNATURE = new Headers({ 'x-test-signature': 'ok' });
+
+/**
+ * A provider double with Paystack-shaped webhooks. Payout status and
+ * failures can be changed per test through `testControls`.
+ */
+const testControls = {
+  payoutStatus: 'SUCCESS' as 'SUCCESS' | 'PENDING' | 'FAILED',
+  payoutError: null as Error | null,
+  lastPayout: null as PayoutTransferInput | null,
+};
+
 const testPaymentProvider: MarketplacePaymentProvider = {
+  id: 'PAYSTACK',
+  isConfigured: () => true,
   async listPayoutBanks() {
     return TEST_BANKS;
   },
-  async createProfessionalAccount(input) {
+  async registerPayoutAccount(input) {
     return {
-      accountCode: `RCP_TEST_${input.userId}`,
+      accountCode: `RCP_TEST_${input.bankCode}_${input.accountNumber}_${Math.random().toString(36).slice(2)}`,
       accountNumberMasked: `******${input.accountNumber.slice(-4)}`,
       accountName: 'TEST ACCOUNT HOLDER',
+      needsAccountNumberForPayout: false,
     };
   },
   async initializeCheckout(input) {
-    return { checkoutUrl: `/test-checkout/${input.engagementId}`, transactionReference: `REF_${input.engagementId}_${input.milestoneId ?? 'full'}` };
+    return { checkoutUrl: `/test-checkout/${input.engagementId}` };
   },
-  verifyWebhookSignature() {
-    return true;
+  async parseWebhook(rawBody, headers) {
+    if (headers.get('x-test-signature') !== 'ok') return null;
+    const payload = JSON.parse(rawBody);
+    const eventKey = `${payload.event}:${payload.data.id}`;
+    if (payload.event === 'charge.success') {
+      return {
+        kind: 'charge_succeeded',
+        eventKey,
+        eventType: payload.event,
+        reference: payload.data.reference,
+        amount: minorToMajorString(payload.data.amount),
+        currency: payload.data.currency ?? null,
+      };
+    }
+    if (payload.event === 'transfer.success' || payload.event === 'transfer.failed') {
+      return {
+        kind: payload.event === 'transfer.success' ? 'transfer_succeeded' : 'transfer_failed',
+        eventKey,
+        eventType: payload.event,
+        reference: payload.data.reference,
+      };
+    }
+    return { kind: 'ignored', eventKey, eventType: payload.event };
   },
   async releasePayout(input) {
-    return { transferReference: `TRF_${input.engagementPaymentId}`, status: 'SUCCESS' };
+    testControls.lastPayout = input;
+    if (testControls.payoutError) throw testControls.payoutError;
+    return { status: testControls.payoutStatus };
   },
   async processRefund(input) {
     return { refundReference: `RFD_${input.providerReference}`, status: 'APPROVED' };
   },
 };
 
-const paymentService = new PaymentService(testPaymentProvider);
+const paymentService = new PaymentService(singleProviderSet(testPaymentProvider));
+
+/** Deliver a webhook to the service the way the route does. */
+function deliver(service: PaymentService, payload: unknown, headers: Headers = TEST_SIGNATURE) {
+  return service.handleWebhookEvent('PAYSTACK', JSON.stringify(payload), headers);
+}
 
 test('connectPaymentAccountSchema validates bank details and masked output', () => {
   // Invalid account number length
@@ -158,7 +208,6 @@ test('Phase 7 Payment lifecycle: initialize, simulate webhook funding, payout ac
   try {
     // 1. Pro connects bank payout account
     const payoutAccount = await paymentService.saveProfessionalPaymentAccount(proUser.id, {
-      provider: 'PAYSTACK',
       bankCode: '058',
       accountNumber: '0123456789',
       currency: 'NGN',
@@ -207,24 +256,23 @@ test('Phase 7 Payment lifecycle: initialize, simulate webhook funding, payout ac
     ]) {
       const invalid = { ...webhookPayload, data };
       await assert.rejects(
-        () => paymentService.handleWebhookEvent(JSON.stringify(invalid), 'test-signature', invalid),
+        () => deliver(paymentService, invalid),
         /Webhook funding amount|Webhook amount|Webhook currency/i,
       );
     }
     assert.equal((await db.engagementPayment.findUniqueOrThrow({ where: { id: initResult.payment.id } })).state, 'FUNDING_PENDING');
 
+    // An unsigned delivery is refused before anything is recorded.
+    await assert.rejects(() => deliver(paymentService, webhookPayload, new Headers()), (error: { status?: number }) => error.status === 401);
+
     const deliveries = await Promise.all([
-      paymentService.handleWebhookEvent(JSON.stringify(webhookPayload), 'test-signature', webhookPayload),
-      paymentService.handleWebhookEvent(JSON.stringify(webhookPayload), 'test-signature', webhookPayload),
+      deliver(paymentService, webhookPayload),
+      deliver(paymentService, webhookPayload),
     ]);
     assert.deepEqual(deliveries.map((result) => result.status).sort(), ['already_processed', 'success']);
 
     // Repeat webhook call to verify idempotency
-    const repeatResult = await paymentService.handleWebhookEvent(
-      JSON.stringify(webhookPayload),
-      'test-signature',
-      webhookPayload
-    );
+    const repeatResult = await deliver(paymentService, webhookPayload);
     assert.equal(repeatResult.status, 'already_processed');
 
     // 4. Verify payment state updated to FUNDED
@@ -287,7 +335,7 @@ test('listPayoutBanks caches per currency and retries after a provider failure',
       return TEST_BANKS;
     },
   };
-  const service = new PaymentService(provider, () => clock);
+  const service = new PaymentService(singleProviderSet(provider), () => clock);
 
   // A failure surfaces as a friendly 502 and is not cached.
   await assert.rejects(service.listPayoutBanks('NGN'), (error: { status?: number }) => error.status === 502);
@@ -307,7 +355,6 @@ test('saveProfessionalPaymentAccount rejects a bank code that is not on the prov
     await db.professionalProfile.create({ data: { userId: user.id, slug: `bank-check-${suffix}` } });
     await assert.rejects(
       paymentService.saveProfessionalPaymentAccount(user.id, {
-        provider: 'PAYSTACK',
         bankCode: '999',
         accountNumber: '0123456789',
         currency: 'NGN',

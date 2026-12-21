@@ -9,6 +9,7 @@ import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
 import { routes } from '@/shared/navigation/routes';
 import { withRedirectParam } from '@/shared/navigation/safe-redirect';
+import { DisputesPanel } from '@/features/admin/DisputesPanel';
 
 /**
  * Internal Swifter Manager Admin Dashboard.
@@ -23,6 +24,7 @@ import { withRedirectParam } from '@/shared/navigation/safe-redirect';
  *   - Workspaces table (name, members, projects)
  *   - Recent audit events
  *   - System health (DB latency, migrations)
+ *   - Talent disputes over money held in escrow, with the decision buttons
  */
 
 interface Overview {
@@ -213,6 +215,11 @@ export default function AdminDashboardPage() {
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Talent disputes (loads its own data) */}
+        <div className="mb-8">
+          <DisputesPanel cardClassName={CARD_CLASSES} />
         </div>
 
         {/* Audit log */}
