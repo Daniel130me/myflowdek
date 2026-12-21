@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Building2, Users, Mail, Settings, Trash2, Crown, Shield, UserMinus, Send, HardDrive, AlertTriangle, X, RotateCw } from 'lucide-react';
+import { Building2, Users, Mail, Settings, Trash2, Crown, Shield, UserMinus, Send, HardDrive, AlertTriangle, X, RotateCw, Lightbulb } from 'lucide-react';
 import { useWorkspaces } from '@/features/core/hooks/useWorkspaces';
 import { useAuth } from '@/features/core/components/auth';
 import { useViewport } from '@/features/core/hooks/useViewport';
@@ -16,6 +16,7 @@ import { SettingsSection } from '@/features/core/components/settings/SettingsSec
 import { AccountSettings } from '@/features/core/components/settings/AccountSettings';
 import { extractErrorMessage } from '@/lib/api-client';
 import { TableSkeleton } from '@/components/ui/skeleton';
+import { showAllPageGuides } from '@/features/core/components/ui/PageExample';
 
 interface WorkspaceMember {
   userId: string;
@@ -310,6 +311,20 @@ export default function WorkspaceSettingsPage() {
 
         {/* Personal account: profile + password (workspace settings follow). */}
         <AccountSettings />
+
+        {/* Page guides hidden with their × can be brought back here. */}
+        <SettingsSection title="Page guides" icon={Lightbulb}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[13px] text-muted-foreground">Short guides at the top of each page explain what it is for. You can hide them one by one.</p>
+            <button
+              type="button"
+              onClick={() => { showAllPageGuides(); toast.success('Page guides are back on every page'); }}
+              className="cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-[13px] font-semibold text-foreground hover:bg-muted"
+            >
+              Show all guides
+            </button>
+          </div>
+        </SettingsSection>
 
         {/* General */}
         <SettingsSection title="General" icon={Building2}>
