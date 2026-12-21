@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
+import { toAccountFocus, DEFAULT_ACCOUNT_FOCUS, type AccountFocus } from '@/shared/account/account-focus';
 import {
   ONBOARDING_STORAGE_KEY,
   DEFAULT_JOB_TITLE_FALLBACK,
@@ -61,6 +62,8 @@ export function useAuth() {
   const isAuthenticated = status === 'authenticated' && !!session?.user;
   // Source of truth for onboarding is the server-issued session.
   const isOnboarded = isAuthenticated && !!session?.user?.onboardedAt;
+  // What the person signed up to do; decides their setup, home and navigation.
+  const accountFocus: AccountFocus = toAccountFocus(session?.user?.accountFocus);
 
   const [onboarding, setOnboarding] = useState<OnboardingData | null>(null);
 
@@ -91,7 +94,7 @@ export function useAuth() {
    * Returns { ok, error } so callers can handle failures without redirecting.
    */
   const login = useCallback(
-    async (email: string, password: string, name?: string): Promise<LoginResult> => {
+    async (email: string, password: string, name?: string, focus: AccountFocus = DEFAULT_ACCOUNT_FOCUS): Promise<LoginResult> => {
       const cleanEmail = email.trim().toLowerCase();
 
       // If a name is supplied, treat this as a registration request first.
@@ -100,7 +103,7 @@ export function useAuth() {
           const res = await fetch('/api/auth/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email: cleanEmail, password }),
+            body: JSON.stringify({ name, email: cleanEmail, password, accountFocus: focus }),
           });
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
@@ -207,6 +210,7 @@ export function useAuth() {
     ready,
     isAuthenticated,
     isOnboarded,
+    accountFocus,
     user,
     onboarding,
     login,

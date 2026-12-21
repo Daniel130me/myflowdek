@@ -2,12 +2,24 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { connectPaymentAccountSchema, initializePaymentSchema, requestRefundSchema } from './payment.schemas';
 import { db } from '@/server/db/client';
-import { PaymentService } from './payment.service';
-import type { MarketplacePaymentProvider } from './payment.provider';
+import { PaymentService, PAYOUT_BANK_CACHE_TTL_MS } from './payment.service';
+import { dedupeAndSortBanks, type MarketplacePaymentProvider } from './payment.provider';
+
+const TEST_BANKS = [
+  { code: '044', name: 'Access Bank' },
+  { code: '058', name: 'Guaranty Trust Bank' },
+];
 
 const testPaymentProvider: MarketplacePaymentProvider = {
+  async listPayoutBanks() {
+    return TEST_BANKS;
+  },
   async createProfessionalAccount(input) {
-    return { accountCode: `RCP_TEST_${input.userId}`, accountNumberMasked: `******${input.accountNumber.slice(-4)}` };
+    return {
+      accountCode: `RCP_TEST_${input.userId}`,
+      accountNumberMasked: `******${input.accountNumber.slice(-4)}`,
+      accountName: 'TEST ACCOUNT HOLDER',
+    };
   },
   async initializeCheckout(input) {
     return { checkoutUrl: `/test-checkout/${input.engagementId}`, transactionReference: `REF_${input.engagementId}_${input.milestoneId ?? 'full'}` };
@@ -29,7 +41,6 @@ test('connectPaymentAccountSchema validates bank details and masked output', () 
   // Invalid account number length
   assert.equal(
     connectPaymentAccountSchema.safeParse({
-      bankName: 'Access Bank',
       bankCode: '044',
       accountNumber: '123',
       currency: 'NGN',
@@ -40,7 +51,6 @@ test('connectPaymentAccountSchema validates bank details and masked output', () 
   // Valid account details
   assert.equal(
     connectPaymentAccountSchema.safeParse({
-      bankName: 'Access Bank',
       bankCode: '044',
       accountNumber: '0123456789',
       currency: 'NGN',
@@ -149,13 +159,14 @@ test('Phase 7 Payment lifecycle: initialize, simulate webhook funding, payout ac
     // 1. Pro connects bank payout account
     const payoutAccount = await paymentService.saveProfessionalPaymentAccount(proUser.id, {
       provider: 'PAYSTACK',
-      bankName: 'GTBank',
       bankCode: '058',
       accountNumber: '0123456789',
       currency: 'NGN',
     });
 
-    assert.equal(payoutAccount.bankName, 'GTBank');
+    // The bank's name comes from the provider's list, not the client.
+    assert.equal(payoutAccount.bankName, 'Guaranty Trust Bank');
+    assert.equal(payoutAccount.accountName, 'TEST ACCOUNT HOLDER');
     assert.equal(payoutAccount.accountNumberMasked, '******6789');
 
     // 2. Client initializes milestone funding
@@ -259,4 +270,66 @@ test('Phase 7 Payment lifecycle: initialize, simulate webhook funding, payout ac
       where: { id: { in: [clientUser.id, proUser.id] } },
     });
   }
+});
+
+test('listPayoutBanks caches per currency and retries after a provider failure', async () => {
+  let calls = 0;
+  let failNext = true;
+  let clock = 0;
+  const provider: MarketplacePaymentProvider = {
+    ...testPaymentProvider,
+    async listPayoutBanks() {
+      calls += 1;
+      if (failNext) {
+        failNext = false;
+        throw new Error('provider down');
+      }
+      return TEST_BANKS;
+    },
+  };
+  const service = new PaymentService(provider, () => clock);
+
+  // A failure surfaces as a friendly 502 and is not cached.
+  await assert.rejects(service.listPayoutBanks('NGN'), (error: { status?: number }) => error.status === 502);
+  assert.deepEqual(await service.listPayoutBanks('NGN'), TEST_BANKS);
+  assert.deepEqual(await service.listPayoutBanks('NGN'), TEST_BANKS);
+  assert.equal(calls, 2, 'the second success is served from the cache');
+
+  clock = PAYOUT_BANK_CACHE_TTL_MS + 1;
+  await service.listPayoutBanks('NGN');
+  assert.equal(calls, 3, 'an expired cache asks the provider again');
+});
+
+test('saveProfessionalPaymentAccount rejects a bank code that is not on the provider list', async () => {
+  const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const user = await db.user.create({ data: { email: `bank-check-${suffix}@example.com`, name: 'Bank Check' } });
+  try {
+    await db.professionalProfile.create({ data: { userId: user.id, slug: `bank-check-${suffix}` } });
+    await assert.rejects(
+      paymentService.saveProfessionalPaymentAccount(user.id, {
+        provider: 'PAYSTACK',
+        bankCode: '999',
+        accountNumber: '0123456789',
+        currency: 'NGN',
+      }),
+      (error: { status?: number }) => error.status === 400,
+    );
+    assert.equal(await db.professionalPaymentAccount.count({ where: { professionalProfile: { userId: user.id } } }), 0);
+  } finally {
+    await db.user.delete({ where: { id: user.id } });
+  }
+});
+
+test('dedupeAndSortBanks keeps one entry per code, sorted by name', () => {
+  assert.deepEqual(
+    dedupeAndSortBanks([
+      { code: '2', name: 'Zenith Bank' },
+      { code: '1', name: 'Access Bank' },
+      { code: '2', name: 'Zenith Bank (duplicate page)' },
+    ]),
+    [
+      { code: '1', name: 'Access Bank' },
+      { code: '2', name: 'Zenith Bank' },
+    ],
+  );
 });

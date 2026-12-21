@@ -91,7 +91,7 @@ describe('professional profile lifecycle', () => {
       rateType: 'HOURLY',
       minimumRate: 50,
       maximumRate: 90,
-      currency: 'USD',
+      currency: 'NGN',
       roleIds: [roleId],
       skills: [{ skillId, proficiency: 'EXPERT' }],
       availability: {
@@ -147,6 +147,15 @@ describe('professional profile validation', () => {
       ],
     });
     assert.equal(result.success, false);
+  });
+
+  test('profile rates use a currency clients can pay in', () => {
+    // A rate in a currency the payment provider can't fund would promise
+    // clients a price they can never pay through Swifter Manager.
+    assert.equal(updateProfessionalProfileSchema.safeParse({ currency: 'USD' }).success, false);
+    const lower = updateProfessionalProfileSchema.safeParse({ currency: 'ngn' });
+    assert.equal(lower.success && lower.data.currency, 'NGN');
+    assert.equal(updateProfessionalProfileSchema.safeParse({ currency: null }).success, true);
   });
 
   test('accepts only web portfolio links', () => {

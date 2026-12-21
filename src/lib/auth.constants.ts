@@ -14,6 +14,8 @@ export const BCRYPT_ROUNDS = 10;
  *  field (e.g. shown on a profile badge). Authorization NEVER derives from
  *  this — it comes from WorkspaceMember.role / ProjectMember.role. */
 export const DEFAULT_JOB_TITLE = 'Project Manager';
+/** Starting display title for accounts that signed up to find freelance work. */
+export const FREELANCER_JOB_TITLE = 'Freelancer';
 
 /** Avatar colour assigned at registration (picked at random from this palette).
  *  Mirrors the team-member palette in `features/core/model/data.ts` so a

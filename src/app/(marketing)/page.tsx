@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { routes } from '@/shared/navigation/routes';
+import { homeRouteFor, onboardingRouteFor } from '@/shared/navigation/home-route';
+import { toAccountFocus } from '@/shared/account/account-focus';
 import { LandingPage } from '@/features/marketing/LandingPage';
 import { landingJsonLd, faqJsonLd, jsonLdScript } from '@/features/marketing/seo';
 import { LANDING_FAQS } from '@/features/marketing/landing-content';
@@ -20,7 +21,8 @@ export default async function MarketingRootPage() {
   try {
     const session = await getServerSession(authOptions);
     if (session?.user?.id) {
-      destination = session.user.onboardedAt ? routes.projects() : routes.onboarding();
+      const focus = toAccountFocus(session.user.accountFocus);
+      destination = session.user.onboardedAt ? homeRouteFor(focus) : onboardingRouteFor(focus);
     }
   } catch {
     // An unreadable or expired session cookie is treated as signed out: the

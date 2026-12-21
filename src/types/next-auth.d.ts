@@ -1,5 +1,6 @@
 import 'next-auth';
 import 'next-auth/jwt';
+import type { AccountFocus } from '@/shared/account/account-focus';
 
 declare module 'next-auth' {
   interface Session {
@@ -10,6 +11,7 @@ declare module 'next-auth' {
       jobTitle?: string;
       avatarColor?: string;
       onboardedAt?: string | null;
+      accountFocus?: AccountFocus;
       sessionVersion?: number;
     };
   }
@@ -21,6 +23,7 @@ declare module 'next-auth' {
     jobTitle?: string;
     avatarColor?: string;
     onboardedAt?: Date | null;
+    accountFocus?: AccountFocus;
     sessionVersion?: number;
   }
 }
@@ -31,6 +34,7 @@ declare module 'next-auth/jwt' {
     jobTitle?: string;
     avatarColor?: string;
     onboardedAt?: string | null;
+    accountFocus?: AccountFocus;
     sessionVersion?: number;
   }
 }

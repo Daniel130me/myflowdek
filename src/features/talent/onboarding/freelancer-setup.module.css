@@ -1,0 +1,126 @@
+/* Guided freelancer setup: one narrow column that reads well on a phone. */
+.shell {
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: 16px clamp(16px, 4vw, 24px) 40px;
+  color: var(--foreground);
+}
+
+.header {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stepCount {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.progressTrack {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressFill { transition: none; }
+}
+
+.body {
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(22px, 5vw, 28px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.intro {
+  margin: -8px 0 4px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.stack {
+  display: grid;
+  gap: 18px;
+}
+
+.fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.skillList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.removeSkill {
+  min-width: 28px;
+  min-height: 28px;
+  margin-left: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.removeSkill:hover,
+.removeSkill:focus-visible {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+.footer {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.grow {
+  flex: 1;
+  justify-content: center;
+}
+
+.switch {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}

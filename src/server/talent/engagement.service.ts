@@ -21,6 +21,8 @@ import {
   toEngagementListItemDto,
 } from './engagement.select';
 import { ServiceError } from '@/server/http/errors';
+import { routes } from '@/shared/navigation/routes';
+import { runWithTalentNotices } from './talent-notifications';
 export { ServiceError };
 
 function assertFundableCurrency(currency: string) {
@@ -208,7 +210,7 @@ export async function sendEngagementOffer(userId: string, engagementId: string, 
 
   assertFundableCurrency(input?.currency ?? engagement.currency);
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     if (input?.milestones) {
       await tx.engagementMilestone.deleteMany({
         where: { engagementId },
@@ -249,13 +251,12 @@ export async function sendEngagementOffer(userId: string, engagementId: string, 
     });
 
     // Notify professional
-    await tx.notification.create({
-      data: {
-        userId: engagement.professionalProfile.userId,
-        actorId: userId,
-        type: 'talent_engagement_offer',
-        message: `You have received an engagement offer for "${updated.title}".`,
-      },
+    await notify({
+      type: 'talent_engagement_offer',
+      recipientId: engagement.professionalProfile.userId,
+      actorId: userId,
+      subject: updated.title,
+      link: routes.talentEngagement(engagementId),
     });
 
     return toEngagementDetailDto(updated, userId);
@@ -288,7 +289,7 @@ export async function acceptEngagement(userId: string, engagementId: string) {
 
   const now = new Date();
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     const claimed = await tx.engagement.updateMany({
       where: { id: engagementId, status: 'AWAITING_PROFESSIONAL_ACCEPTANCE' },
       data: {
@@ -312,13 +313,12 @@ export async function acceptEngagement(userId: string, engagementId: string) {
 
     // Scoped access is derived from the ACTIVE engagement. The existing task
     // assignee remains untouched because contractors are not project members.
-    await tx.notification.create({
-      data: {
-        userId: engagement.clientUserId,
-        actorId: userId,
-        type: 'talent_engagement_accepted',
-        message: `Professional accepted the engagement for "${engagement.title}".`,
-      },
+    await notify({
+      type: 'talent_engagement_accepted',
+      recipientId: engagement.clientUserId,
+      actorId: userId,
+      subject: engagement.title,
+      link: routes.talentEngagement(engagementId),
     });
 
     await tx.auditLog.create({
@@ -365,7 +365,7 @@ export async function declineEngagement(userId: string, engagementId: string, re
 
   const now = new Date();
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     const claimed = await tx.engagement.updateMany({
       where: { id: engagementId, status: 'AWAITING_PROFESSIONAL_ACCEPTANCE' },
       data: {
@@ -392,13 +392,13 @@ export async function declineEngagement(userId: string, engagementId: string, re
       select: engagementDetailSelect,
     });
 
-    await tx.notification.create({
-      data: {
-        userId: engagement.clientUserId,
-        actorId: userId,
-        type: 'talent_engagement_declined',
-        message: `Professional declined the engagement offer for "${engagement.title}".`,
-      },
+    await notify({
+      type: 'talent_engagement_declined',
+      recipientId: engagement.clientUserId,
+      actorId: userId,
+      subject: engagement.title,
+      link: routes.talentEngagement(engagementId),
+      detail: reason,
     });
 
     return toEngagementDetailDto(updated, userId);
@@ -442,7 +442,7 @@ export async function submitMilestone(
 
   const now = new Date();
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     await tx.engagementMilestone.update({
       where: { id: milestoneId },
       data: {
@@ -468,13 +468,12 @@ export async function submitMilestone(
     });
 
     // Notify client
-    await tx.notification.create({
-      data: {
-        userId: engagement.clientUserId,
-        actorId: userId,
-        type: 'talent_milestone_submitted',
-        message: `Milestone "${milestone.title}" was submitted for review.`,
-      },
+    await notify({
+      type: 'talent_milestone_submitted',
+      recipientId: engagement.clientUserId,
+      actorId: userId,
+      subject: milestone.title,
+      link: routes.talentEngagement(engagementId),
     });
 
     return toEngagementDetailDto(updated, userId);
@@ -516,7 +515,7 @@ export async function reviewMilestone(
   const now = new Date();
   const isApproval = input.action === 'APPROVE';
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     await tx.engagementMilestone.update({
       where: { id: milestoneId },
       data: isApproval
@@ -550,15 +549,14 @@ export async function reviewMilestone(
     });
 
     // Notify professional
-    await tx.notification.create({
-      data: {
-        userId: engagement.professionalProfile.userId,
-        actorId: userId,
-        type: isApproval ? 'talent_milestone_approved' : 'talent_milestone_revision',
-        message: isApproval
-          ? `Milestone "${milestone.title}" was approved!`
-          : `Revision requested for milestone "${milestone.title}".`,
-      },
+    await notify({
+      type: isApproval ? 'talent_milestone_approved' : 'talent_milestone_revision',
+      recipientId: engagement.professionalProfile.userId,
+      actorId: userId,
+      subject: milestone.title,
+      link: routes.talentEngagement(engagementId),
+      // What to change, so the professional sees it in the notice and email.
+      detail: isApproval ? null : input.rejectionReason,
     });
 
     return toEngagementDetailDto(updated, userId);
@@ -587,7 +585,7 @@ export async function submitDeliverable(userId: string, engagementId: string, in
     throw new ServiceError('You are not authorized to submit deliverables for this engagement.', 403);
   }
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     if (input.milestoneId) {
       const milestone = await tx.engagementMilestone.findFirst({
         where: { id: input.milestoneId, engagementId },
@@ -628,13 +626,12 @@ export async function submitDeliverable(userId: string, engagementId: string, in
 
     // Notify other party
     const recipientUserId = isProfessional ? engagement.clientUserId : engagement.professionalProfile.userId;
-    await tx.notification.create({
-      data: {
-        userId: recipientUserId,
-        actorId: userId,
-        type: 'talent_deliverable_submitted',
-        message: `New deliverable "${input.title}" was submitted.`,
-      },
+    await notify({
+      type: 'talent_deliverable_submitted',
+      recipientId: recipientUserId,
+      actorId: userId,
+      subject: input.title,
+      link: routes.talentEngagement(engagementId),
     });
 
     return toEngagementDetailDto(updated, userId);
@@ -663,7 +660,7 @@ export async function submitFinalWork(userId: string, engagementId: string, note
     throw new ServiceError('Only active engagements can have work submitted.', 400);
   }
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     const updated = await tx.engagement.update({
       where: { id: engagementId },
       data: {
@@ -680,13 +677,12 @@ export async function submitFinalWork(userId: string, engagementId: string, note
       select: engagementDetailSelect,
     });
 
-    await tx.notification.create({
-      data: {
-        userId: engagement.clientUserId,
-        actorId: userId,
-        type: 'talent_work_submitted',
-        message: `Professional submitted all final work for "${engagement.title}".`,
-      },
+    await notify({
+      type: 'talent_work_submitted',
+      recipientId: engagement.clientUserId,
+      actorId: userId,
+      subject: engagement.title,
+      link: routes.talentEngagement(engagementId),
     });
 
     return toEngagementDetailDto(updated, userId);
@@ -718,7 +714,7 @@ export async function completeEngagement(userId: string, engagementId: string) {
 
   const now = new Date();
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     // 1. Mark all pending/submitted milestones as APPROVED
     await tx.engagementMilestone.updateMany({
       where: {
@@ -759,13 +755,12 @@ export async function completeEngagement(userId: string, engagementId: string) {
     });
 
     // 4. Notify professional
-    await tx.notification.create({
-      data: {
-        userId: engagement.professionalProfile.userId,
-        actorId: userId,
-        type: 'talent_engagement_completed',
-        message: `Engagement for "${engagement.title}" has been approved and completed!`,
-      },
+    await notify({
+      type: 'talent_engagement_completed',
+      recipientId: engagement.professionalProfile.userId,
+      actorId: userId,
+      subject: engagement.title,
+      link: routes.talentEngagement(engagementId),
     });
 
     // 5. Audit log
@@ -813,7 +808,7 @@ export async function cancelEngagement(userId: string, engagementId: string, inp
 
   const now = new Date();
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     const updated = await tx.engagement.update({
       where: { id: engagementId },
       data: {
@@ -834,13 +829,13 @@ export async function cancelEngagement(userId: string, engagementId: string, inp
 
     // Notify other party
     const recipientUserId = isClient ? engagement.professionalProfile.userId : engagement.clientUserId;
-    await tx.notification.create({
-      data: {
-        userId: recipientUserId,
-        actorId: userId,
-        type: 'talent_engagement_cancelled',
-        message: `Engagement for "${engagement.title}" was cancelled. Reason: ${input.reason}`,
-      },
+    await notify({
+      type: 'talent_engagement_cancelled',
+      recipientId: recipientUserId,
+      actorId: userId,
+      subject: engagement.title,
+      link: routes.talentEngagement(engagementId),
+      detail: input.reason,
     });
 
     return toEngagementDetailDto(updated, userId);
@@ -875,7 +870,7 @@ export async function disputeEngagement(userId: string, engagementId: string, in
 
   const now = new Date();
 
-  return db.$transaction(async (tx) => {
+  return runWithTalentNotices(async (tx, notify) => {
     const updated = await tx.engagement.update({
       where: { id: engagementId },
       data: {
@@ -896,13 +891,13 @@ export async function disputeEngagement(userId: string, engagementId: string, in
 
     // Notify other party
     const recipientUserId = isClient ? engagement.professionalProfile.userId : engagement.clientUserId;
-    await tx.notification.create({
-      data: {
-        userId: recipientUserId,
-        actorId: userId,
-        type: 'talent_engagement_disputed',
-        message: `A dispute has been opened on engagement "${engagement.title}". Reason: ${input.reason}`,
-      },
+    await notify({
+      type: 'talent_engagement_disputed',
+      recipientId: recipientUserId,
+      actorId: userId,
+      subject: engagement.title,
+      link: routes.talentEngagement(engagementId),
+      detail: input.reason,
     });
 
     return toEngagementDetailDto(updated, userId);

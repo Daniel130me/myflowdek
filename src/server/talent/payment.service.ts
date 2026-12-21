@@ -1,7 +1,34 @@
 import { Prisma } from '@prisma/client';
 import { db } from '@/server/db/client';
 import { ServiceError } from '@/server/http/errors';
-import { defaultPaymentProvider, isPaymentSandboxEnabled, MarketplacePaymentProvider } from './payment.provider';
+import { defaultPaymentProvider, isPaymentSandboxEnabled, MarketplacePaymentProvider, type PayoutBank } from './payment.provider';
+import { DEFAULT_PAYMENT_CURRENCY } from '@/shared/payments/currency';
+import { routes } from '@/shared/navigation/routes';
+import { formatMoney } from '@/shared/utils/format';
+import { deliverTalentEmails, recordTalentNotice, runWithTalentNotices, type PendingTalentEmail } from './talent-notifications';
+
+/** The engagement fields a payment notice needs (who to tell, what it's for). */
+const paymentNoticeEngagementSelect = {
+  id: true,
+  title: true,
+  clientUserId: true,
+  professionalProfile: { select: { userId: true } },
+} satisfies Prisma.EngagementSelect;
+
+/** Tell the professional their payment is now held for them. */
+function recordFundedNotice(
+  tx: Prisma.TransactionClient,
+  payment: { netAmount: Prisma.Decimal; currency: string; engagement: Prisma.EngagementGetPayload<{ select: typeof paymentNoticeEngagementSelect }> },
+) {
+  return recordTalentNotice(tx, {
+    type: 'talent_payment_funded',
+    recipientId: payment.engagement.professionalProfile.userId,
+    actorId: payment.engagement.clientUserId,
+    subject: payment.engagement.title,
+    link: routes.talentEngagement(payment.engagement.id),
+    detail: formatMoney(payment.netAmount.toString(), payment.currency),
+  });
+}
 import { ConnectPaymentAccountInput, InitializePaymentInput, RequestRefundInput } from './payment.schemas';
 
 /**
@@ -31,8 +58,39 @@ type PaymentWebhookPayload = {
   };
 };
 
+/**
+ * Bank lists change rarely (a new bank a few times a year), so one provider
+ * call a day per currency is plenty and keeps the payout form fast.
+ */
+export const PAYOUT_BANK_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
 export class PaymentService {
-  constructor(private provider: MarketplacePaymentProvider = defaultPaymentProvider) {}
+  private bankCache = new Map<string, { banks: PayoutBank[]; expiresAt: number }>();
+
+  constructor(
+    private provider: MarketplacePaymentProvider = defaultPaymentProvider,
+    private now: () => number = Date.now,
+  ) {}
+
+  /**
+   * Banks a professional can be paid into. Cached per currency; a failed
+   * provider call is reported as 502 and never cached, so the next request
+   * tries again.
+   */
+  async listPayoutBanks(currency: string = DEFAULT_PAYMENT_CURRENCY): Promise<PayoutBank[]> {
+    const cached = this.bankCache.get(currency);
+    if (cached && cached.expiresAt > this.now()) return cached.banks;
+
+    let banks: PayoutBank[];
+    try {
+      banks = await this.provider.listPayoutBanks(currency);
+    } catch (error) {
+      console.error('[payments] bank list failed:', error instanceof Error ? error.message : error);
+      throw new ServiceError("We couldn't load the list of banks just now. Please try again in a moment.", 502);
+    }
+    this.bankCache.set(currency, { banks, expiresAt: this.now() + PAYOUT_BANK_CACHE_TTL_MS });
+    return banks;
+  }
 
   /**
    * Connects / saves a professional contractor's payout bank account
@@ -49,14 +107,30 @@ export class PaymentService {
 
     const businessName = profile.user.name || 'Professional Contractor';
 
-    // Register with provider
-    const createdAccount = await this.provider.createProfessionalAccount({
-      userId,
-      accountNumber: input.accountNumber,
-      bankCode: input.bankCode,
-      bankName: input.bankName,
-      businessName,
-    });
+    // The bank must be one the provider can pay into; its name comes from
+    // the provider's list, never from the client.
+    const bank = (await this.listPayoutBanks(input.currency)).find(({ code }) => code === input.bankCode);
+    if (!bank) {
+      throw new ServiceError('Choose your bank from the list.', 400);
+    }
+
+    // Register with the provider, which checks the account with the bank.
+    let createdAccount;
+    try {
+      createdAccount = await this.provider.createProfessionalAccount({
+        userId,
+        accountNumber: input.accountNumber,
+        bankCode: bank.code,
+        bankName: bank.name,
+        businessName,
+      });
+    } catch (error) {
+      console.error('[payments] payout account failed:', error instanceof Error ? error.message : error);
+      throw new ServiceError(
+        "The bank couldn't confirm this account. Check the account number and bank, then try again.",
+        422,
+      );
+    }
 
     // Save in database
     const paymentAccount = await db.professionalPaymentAccount.upsert({
@@ -66,21 +140,23 @@ export class PaymentService {
         provider: input.provider,
         accountCode: createdAccount.accountCode,
         accountNumberMasked: createdAccount.accountNumberMasked,
-        bankName: input.bankName,
-        bankCode: input.bankCode,
+        bankName: bank.name,
+        bankCode: bank.code,
         currency: input.currency,
         isVerified: true,
       },
       update: {
         accountNumberMasked: createdAccount.accountNumberMasked,
-        bankName: input.bankName,
-        bankCode: input.bankCode,
+        bankName: bank.name,
+        bankCode: bank.code,
         currency: input.currency,
         isVerified: true,
       },
     });
 
-    return paymentAccount;
+    // The account holder's name is shown once so the person can confirm the
+    // money goes to them. It is not stored: the bank stays the source of it.
+    return { ...paymentAccount, accountName: createdAccount.accountName };
   }
 
   /**
@@ -242,6 +318,7 @@ export class PaymentService {
       throw new ServiceError('Payment webhook event ID is required.', 400);
     }
 
+    let fundedEmail: PendingTalentEmail | null = null;
     const processed = await db.$transaction(async (tx) => {
       // Claim the unique event in the same transaction as payment changes.
       // Concurrent deliveries of the same event become a successful no-op.
@@ -262,7 +339,7 @@ export class PaymentService {
 
       const payment = await tx.engagementPayment.findUnique({
         where: { providerReference: reference },
-        include: { engagement: true },
+        include: { engagement: { select: paymentNoticeEngagementSelect } },
       });
 
       if (!payment) return true;
@@ -303,10 +380,13 @@ export class PaymentService {
             description: `Contract milestone funded with ${payment.currency} ${payment.amount}. Funds held in provider protection.`,
           },
         });
+        fundedEmail = await recordFundedNotice(tx, payment);
       }
       return true;
     });
 
+    // Sent only after the funding is committed (a rolled-back webhook emails nobody).
+    await deliverTalentEmails([fundedEmail]);
     return { status: processed ? 'success' : 'already_processed' };
   }
 
@@ -319,7 +399,7 @@ export class PaymentService {
     }
     const payment = await db.engagementPayment.findUnique({
       where: { id: paymentId },
-      include: { engagement: true },
+      include: { engagement: { select: paymentNoticeEngagementSelect } },
     });
 
     if (!payment) {
@@ -330,7 +410,7 @@ export class PaymentService {
       throw new ServiceError('Unauthorized', 403);
     }
 
-    return db.$transaction(async (tx) => {
+    return runWithTalentNotices(async (tx, notify) => {
       const claimed = await tx.engagementPayment.updateMany({
         where: { id: paymentId, state: 'FUNDING_PENDING' },
         data: {
@@ -352,6 +432,14 @@ export class PaymentService {
           type: 'PAYMENT_FUNDED',
           description: `Milestone funded in protected holding (${payment.currency} ${payment.amount}).`,
         },
+      });
+      await notify({
+        type: 'talent_payment_funded',
+        recipientId: payment.engagement.professionalProfile.userId,
+        actorId: clientUserId,
+        subject: payment.engagement.title,
+        link: routes.talentEngagement(payment.engagementId),
+        detail: formatMoney(payment.netAmount.toString(), payment.currency),
       });
 
       return tx.engagementPayment.findUniqueOrThrow({ where: { id: paymentId } });
@@ -420,7 +508,7 @@ export class PaymentService {
       throw new ServiceError('Payout status is pending provider reconciliation.', 502);
     }
 
-    return db.$transaction(async (tx) => {
+    return runWithTalentNotices(async (tx, notify) => {
       const releasedPayment = await tx.engagementPayment.update({
         where: { id: paymentId },
         data: {
@@ -460,6 +548,19 @@ export class PaymentService {
           description: `Milestone payout of ${payment.currency} ${payment.netAmount} released to contractor account.`,
         },
       });
+
+      // A transfer the provider accepted (sent or still settling) is on its
+      // way; a failed one is not announced to the professional.
+      if (payoutResult.status !== 'FAILED') {
+        await notify({
+          type: 'talent_payment_released',
+          recipientId: payment.engagement.professionalProfile.userId,
+          actorId: clientUserId,
+          subject: payment.engagement.title,
+          link: routes.talentEngagement(payment.engagementId),
+          detail: formatMoney(payment.netAmount.toString(), payment.currency),
+        });
+      }
 
       return releasedPayment;
     });

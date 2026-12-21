@@ -295,7 +295,18 @@ export default function WorkspaceSettingsPage() {
   // show the page skeleton instead of a false "No workspace selected".
   if (!workspaceId) {
     if (ws.loading) return <TableSkeleton />;
-    return <div className="p-10 text-muted-foreground">No workspace selected.</div>;
+    // People without a workspace (freelancers) still manage their own
+    // account here: name, password and sign-in details.
+    return (
+      <div className={cn('min-h-full bg-background text-foreground', isMobile ? 'pt-[18px]' : 'pt-1')}>
+        <div className="mx-auto max-w-[800px] pb-[70px]">
+          <h1 className={cn('flex items-center gap-2 font-extrabold', isMobile ? 'mb-5 text-xl' : 'mb-7 text-2xl')}>
+            <Settings size={24} className="text-primary" /> Settings
+          </h1>
+          <AccountSettings />
+        </div>
+      </div>
+    );
   }
 
   const isOwner = selectedWs?.role === 'OWNER';

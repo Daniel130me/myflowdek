@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { toAccountFocus, type AccountFocus } from '@/shared/account/account-focus';
 import type { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
@@ -262,6 +263,7 @@ export const authOptions: NextAuthOptions = {
             jobTitle: user.jobTitle ?? undefined,
             avatarColor: user.avatarColor ?? undefined,
             onboardedAt: user.onboardedAt ?? undefined,
+            accountFocus: user.accountFocus,
             sessionVersion: user.sessionVersion,
           };
         } catch (err) {
@@ -298,6 +300,7 @@ export const authOptions: NextAuthOptions = {
         token.onboardedAt = (user as AuthUser).onboardedAt
           ? String((user as AuthUser).onboardedAt)
           : null;
+        token.accountFocus = toAccountFocus((user as AuthUser).accountFocus);
         token.sessionVersion = (user as AuthUser).sessionVersion ?? 0;
       }
 
@@ -310,6 +313,7 @@ export const authOptions: NextAuthOptions = {
           select: {
             name: true,
             onboardedAt: true,
+            accountFocus: true,
             jobTitle: true,
             avatarColor: true,
             status: true,
@@ -326,6 +330,7 @@ export const authOptions: NextAuthOptions = {
           token.onboardedAt = dbUser.onboardedAt
             ? String(dbUser.onboardedAt)
             : null;
+          token.accountFocus = dbUser.accountFocus;
           token.jobTitle = dbUser.jobTitle ?? undefined;
           token.avatarColor = dbUser.avatarColor ?? undefined;
         }
@@ -344,6 +349,8 @@ export const authOptions: NextAuthOptions = {
         session.user.avatarColor =
           (token.avatarColor as string | undefined) ?? DEFAULT_AVATAR_COLOR;
         session.user.onboardedAt = (token.onboardedAt as string | null) ?? null;
+        // Tokens issued before accountFocus existed carry none: treat as team.
+        session.user.accountFocus = toAccountFocus(token.accountFocus);
         (session.user as { sessionVersion?: number }).sessionVersion =
           (token.sessionVersion as number | undefined) ?? 0;
       }
@@ -366,5 +373,6 @@ interface AuthUser {
   jobTitle?: string;
   avatarColor?: string;
   onboardedAt?: Date | null;
+  accountFocus?: AccountFocus;
   sessionVersion?: number;
 }

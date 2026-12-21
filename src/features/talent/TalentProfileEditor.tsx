@@ -19,12 +19,21 @@ import type {
   SkillOption,
 } from './types';
 import { readApiMessage } from './types';
-import { DEFAULT_PAYMENT_CURRENCY } from '@/shared/payments/currency';
-
-const proficiencyLevels: ProficiencyLevel[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'];
-const availabilityStatuses: AvailabilityStatus[] = ['AVAILABLE_NOW', 'AVAILABLE_SOON', 'LIMITED', 'UNAVAILABLE'];
-const remotePreferences: RemotePreference[] = ['REMOTE_ONLY', 'HYBRID', 'ONSITE', 'FLEXIBLE'];
-const rateTypes: RateType[] = ['HOURLY', 'FIXED', 'NEGOTIABLE'];
+import { PAYMENT_CURRENCIES } from '@/shared/payments/currency';
+import {
+  AVAILABILITY_STATUSES as availabilityStatuses,
+  DEFAULT_SKILL_PROFICIENCY,
+  MAX_PROFILE_ROLES,
+  MAX_PROFILE_SKILLS,
+  PROFICIENCY_LEVELS as proficiencyLevels,
+  RATE_TYPES as rateTypes,
+  REMOTE_PREFERENCES as remotePreferences,
+  deviceTimezone,
+  groupSkillsByCategory,
+  numberOrNull,
+  profileFormCurrency,
+  rateTypeNeedsAmounts,
+} from './profile-form';
 
 interface EditorForm {
   professionalTitle: string;
@@ -50,12 +59,12 @@ function profileToForm(profile: ProfessionalProfile): EditorForm {
     bio: profile.bio ?? '',
     yearsOfExperience: profile.yearsOfExperience?.toString() ?? '',
     location: profile.location ?? '',
-    timezone: profile.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timezone: profile.timezone ?? deviceTimezone(),
     remotePreference: profile.remotePreference ?? '',
     rateType: profile.rateType ?? '',
     minimumRate: profile.minimumRate ?? '',
     maximumRate: profile.maximumRate ?? '',
-    currency: profile.currency ?? DEFAULT_PAYMENT_CURRENCY,
+    currency: profileFormCurrency(profile.currency),
     roleIds: profile.roles.map(({ id }) => id),
     skills: profile.skills.map(({ id, proficiency }) => ({ skillId: id, proficiency })),
     availabilityStatus: profile.availability?.status ?? 'UNAVAILABLE',
@@ -107,13 +116,7 @@ export function TalentProfileEditor() {
     return () => { active = false; };
   }, []);
 
-  const skillsByCategory = useMemo(() => {
-    const grouped = new Map<string, SkillOption[]>();
-    for (const skill of skills) {
-      grouped.set(skill.category, [...(grouped.get(skill.category) ?? []), skill]);
-    }
-    return [...grouped.entries()];
-  }, [skills]);
+  const skillsByCategory = useMemo(() => groupSkillsByCategory(skills), [skills]);
 
   function updateField<K extends keyof EditorForm>(field: K, value: EditorForm[K]) {
     setForm((current) => current ? { ...current, [field]: value } : current);
@@ -128,7 +131,7 @@ export function TalentProfileEditor() {
 
   function addSkill() {
     if (!form || !skillToAdd || form.skills.some(({ skillId }) => skillId === skillToAdd)) return;
-    updateField('skills', [...form.skills, { skillId: skillToAdd, proficiency: 'INTERMEDIATE' }]);
+    updateField('skills', [...form.skills, { skillId: skillToAdd, proficiency: DEFAULT_SKILL_PROFICIENCY }]);
     setSkillToAdd('');
   }
 
@@ -149,7 +152,6 @@ export function TalentProfileEditor() {
     setError(null);
     setSuccess(null);
     try {
-      const numberOrNull = (value: string) => value.trim() === '' ? null : Number(value);
       const response = await fetch('/api/talent/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -348,7 +350,7 @@ export function TalentProfileEditor() {
               <div className={styles.choiceGrid}>
                 {roles.map((role) => (
                   <label className={styles.choice} key={role.id}>
-                    <input type="checkbox" checked={form.roleIds.includes(role.id)} disabled={!form.roleIds.includes(role.id) && form.roleIds.length >= 5} onChange={() => toggleRole(role.id)} />
+                    <input type="checkbox" checked={form.roleIds.includes(role.id)} disabled={!form.roleIds.includes(role.id) && form.roleIds.length >= MAX_PROFILE_ROLES} onChange={() => toggleRole(role.id)} />
                     <span>{role.name}</span>
                   </label>
                 ))}
@@ -367,7 +369,7 @@ export function TalentProfileEditor() {
                     </optgroup>
                   ))}
                 </select>
-                <button type="button" className={styles.secondaryButton} onClick={addSkill} disabled={!skillToAdd || form.skills.length >= 30}><Plus size={16} /> Add skill</button>
+                <button type="button" className={styles.secondaryButton} onClick={addSkill} disabled={!skillToAdd || form.skills.length >= MAX_PROFILE_SKILLS}><Plus size={16} /> Add skill</button>
               </div>
               <div className={styles.skillRows}>
                 {form.skills.map((declaredSkill) => {
@@ -399,15 +401,18 @@ export function TalentProfileEditor() {
                 </div>
                 <div className={styles.field}>
                   <label htmlFor="currency">Currency</label>
-                  <input id="currency" value={form.currency} onChange={(event) => updateField('currency', event.target.value.toUpperCase())} maxLength={3} placeholder={DEFAULT_PAYMENT_CURRENCY} />
+                  <select id="currency" value={form.currency} onChange={(event) => updateField('currency', event.target.value)}>
+                    {PAYMENT_CURRENCIES.map((code) => <option value={code} key={code}>{code}</option>)}
+                  </select>
+                  <span className={styles.hint}>Clients pay in this currency.</span>
                 </div>
                 <div className={styles.field}>
                   <label htmlFor="minimum-rate">Minimum rate</label>
-                  <input id="minimum-rate" type="number" min="0" step="0.01" value={form.minimumRate} onChange={(event) => updateField('minimumRate', event.target.value)} disabled={form.rateType === 'NEGOTIABLE'} />
+                  <input id="minimum-rate" type="number" min="0" step="0.01" value={form.minimumRate} onChange={(event) => updateField('minimumRate', event.target.value)} disabled={!rateTypeNeedsAmounts(form.rateType)} />
                 </div>
                 <div className={styles.field}>
                   <label htmlFor="maximum-rate">Maximum rate</label>
-                  <input id="maximum-rate" type="number" min="0" step="0.01" value={form.maximumRate} onChange={(event) => updateField('maximumRate', event.target.value)} disabled={form.rateType === 'NEGOTIABLE'} />
+                  <input id="maximum-rate" type="number" min="0" step="0.01" value={form.maximumRate} onChange={(event) => updateField('maximumRate', event.target.value)} disabled={!rateTypeNeedsAmounts(form.rateType)} />
                 </div>
                 <div className={styles.field}>
                   <label htmlFor="availability-status">Availability</label>

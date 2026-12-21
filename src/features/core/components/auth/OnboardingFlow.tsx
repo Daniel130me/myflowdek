@@ -15,6 +15,11 @@ interface OnboardingFlowProps {
   onComplete: (data: OnboardingData) => void;
   onUpdateUser: (patch: Partial<UserProfile>) => void;
   onSkip: () => void;
+  /**
+   * Offer the other sign-up path (e.g. "Here to find freelance work?") for
+   * someone who picked the wrong option. Shown beside the skip controls.
+   */
+  switchPrompt?: { question: string; actionLabel: string; onSelect: () => void; disabled?: boolean };
 }
 
 const STEPS = ['Welcome', 'Your Project', 'Invite Team', 'Preferences'];
@@ -59,7 +64,7 @@ function useIsMobile(breakpoint = 768) {
   return isMobile;
 }
 
-export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: OnboardingFlowProps) {
+export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip, switchPrompt }: OnboardingFlowProps) {
   const isMobile = useIsMobile(768);
   const [step, setStep] = useState(0);
   const [animDir, setAnimDir] = useState<'forward' | 'back'>('forward');
@@ -194,6 +199,15 @@ export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: Onboa
           <div style={{ width: `${progress}%` }} className="h-full bg-primary transition-[width] duration-[400ms] ease-[ease]" />
         </div>
 
+        {switchPrompt && (
+          <p className="m-0 shrink-0 border-b border-border bg-card px-4 py-2 text-xs text-muted-foreground">
+            {switchPrompt.question}{' '}
+            <button type="button" onClick={switchPrompt.onSelect} disabled={switchPrompt.disabled} className="min-h-8 cursor-pointer border-0 bg-transparent p-0 font-semibold text-primary">
+              {switchPrompt.actionLabel}
+            </button>
+          </p>
+        )}
+
         {/* Scrollable content area */}
         <div className="min-h-0 flex-1 overflow-y-auto [-webkit-overflow-scrolling:touch]">
           <div key={animKey} className={cn('px-5 pt-5 pb-6', animClasses)}>
@@ -289,8 +303,16 @@ export function OnboardingFlow({ user, onComplete, onUpdateUser, onSkip }: Onboa
           })}
         </div>
 
-        {/* Skip link in sidebar */}
-        <div className="mt-auto pt-6">
+        {/* Skip link (and the other sign-up path) in sidebar */}
+        <div className="mt-auto flex flex-col gap-3 pt-6">
+          {switchPrompt && (
+            <p className="m-0 text-[13px] leading-snug text-white/60">
+              {switchPrompt.question}{' '}
+              <button type="button" onClick={switchPrompt.onSelect} disabled={switchPrompt.disabled} className="cursor-pointer border-0 bg-transparent p-0 font-semibold text-white underline underline-offset-2">
+                {switchPrompt.actionLabel}
+              </button>
+            </p>
+          )}
           <button
             onClick={onSkip}
             className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-white/40"

@@ -22,14 +22,40 @@ export interface PayoutTransferInput {
   reason: string;
 }
 
+/** A bank a payout can be sent to, as the payment provider lists it. */
+export interface PayoutBank {
+  code: string;
+  name: string;
+}
+
+/**
+ * Banks offered when the payment sandbox is on (no provider keys). Clearly
+ * fake so a sandbox account can never be mistaken for a real one.
+ */
+export const SANDBOX_PAYOUT_BANKS: readonly PayoutBank[] = [
+  { code: '001', name: 'Sandbox Test Bank' },
+  { code: '002', name: 'Sandbox Second Bank' },
+];
+
+/** Paystack pages bank lists; this bounds the walk if its cursor misbehaves. */
+const BANK_LIST_PAGE_SIZE = 100;
+const BANK_LIST_MAX_PAGES = 10;
+
 export interface MarketplacePaymentProvider {
+  /** Banks that can receive payouts in this currency, sorted by name. */
+  listPayoutBanks(currency: string): Promise<PayoutBank[]>;
+
+  /**
+   * Register a payout account. The provider checks the account with the bank
+   * and returns the account holder's name as the bank has it, when known.
+   */
   createProfessionalAccount(input: {
     userId: string;
     accountNumber: string;
     bankCode: string;
     bankName: string;
     businessName: string;
-  }): Promise<{ accountCode: string; accountNumberMasked: string }>;
+  }): Promise<{ accountCode: string; accountNumberMasked: string; accountName: string | null }>;
 
   initializeCheckout(input: InitializeCheckoutInput): Promise<{
     checkoutUrl: string;
@@ -62,13 +88,45 @@ export class PaystackPaymentProvider implements MarketplacePaymentProvider {
     return Boolean(this.secretKey && !this.secretKey.includes('placeholder'));
   }
 
+  async listPayoutBanks(currency: string): Promise<PayoutBank[]> {
+    if (this.hasConfiguredSecret()) {
+      const banks: PayoutBank[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < BANK_LIST_MAX_PAGES; page += 1) {
+        const query = new URLSearchParams({ currency, perPage: String(BANK_LIST_PAGE_SIZE), use_cursor: 'true' });
+        if (cursor) query.set('next', cursor);
+        const response = await fetch(`https://api.paystack.co/bank?${query}`, {
+          headers: { Authorization: `Bearer ${this.secretKey}` },
+        });
+        const data = await response.json();
+        if (!response.ok || !data.status || !Array.isArray(data.data)) {
+          throw new Error(data.message || 'Paystack could not list banks.');
+        }
+        for (const bank of data.data as Array<{ code?: unknown; name?: unknown; active?: unknown; is_deleted?: unknown }>) {
+          // Skip banks Paystack marks inactive or deleted: transfers to them fail.
+          if (typeof bank.code !== 'string' || typeof bank.name !== 'string') continue;
+          if (bank.active === false || bank.is_deleted === true) continue;
+          banks.push({ code: bank.code, name: bank.name });
+        }
+        cursor = typeof data.meta?.next === 'string' && data.meta.next ? data.meta.next : null;
+        if (!cursor) break;
+      }
+      return dedupeAndSortBanks(banks);
+    }
+
+    if (!isPaymentSandboxEnabled()) {
+      throw new Error('Paystack is not configured and payment sandbox mode is disabled.');
+    }
+    return [...SANDBOX_PAYOUT_BANKS];
+  }
+
   async createProfessionalAccount(input: {
     userId: string;
     accountNumber: string;
     bankCode: string;
     bankName: string;
     businessName: string;
-  }): Promise<{ accountCode: string; accountNumberMasked: string }> {
+  }): Promise<{ accountCode: string; accountNumberMasked: string; accountName: string | null }> {
     const masked = `******${input.accountNumber.slice(-4)}`;
 
     // In live mode with API key, call Paystack /transferrecipient endpoint
@@ -91,7 +149,12 @@ export class PaystackPaymentProvider implements MarketplacePaymentProvider {
       if (!response.ok || !data.status || !data.data?.recipient_code) {
         throw new Error(data.message || 'Paystack could not create the transfer recipient.');
       }
-      return { accountCode: data.data.recipient_code, accountNumberMasked: masked };
+      const accountName = data.data.details?.account_name;
+      return {
+        accountCode: data.data.recipient_code,
+        accountNumberMasked: masked,
+        accountName: typeof accountName === 'string' && accountName.trim() ? accountName.trim() : null,
+      };
     }
 
     if (!isPaymentSandboxEnabled()) {
@@ -102,6 +165,7 @@ export class PaystackPaymentProvider implements MarketplacePaymentProvider {
     return {
       accountCode: mockRecipientCode,
       accountNumberMasked: masked,
+      accountName: null,
     };
   }
 
@@ -235,6 +299,13 @@ export class PaystackPaymentProvider implements MarketplacePaymentProvider {
 
     return { refundReference: `RFD_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`, status: 'APPROVED' };
   }
+}
+
+/** One entry per bank code (the provider can repeat a bank across pages), A to Z. */
+export function dedupeAndSortBanks(banks: PayoutBank[]): PayoutBank[] {
+  const byCode = new Map<string, PayoutBank>();
+  for (const bank of banks) if (!byCode.has(bank.code)) byCode.set(bank.code, bank);
+  return [...byCode.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export const defaultPaymentProvider = new PaystackPaymentProvider();

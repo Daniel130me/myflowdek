@@ -33,11 +33,18 @@ export const TopBar = forwardRef<TopBarHandle, {
   onShowNewTask: () => void; onShowNewProject: () => void; onSearchChange: (q: string) => void;
   onSearchFiltersChange: (f: SearchFilters) => void; onClearFilters: () => void;
   onLogout?: () => void;
+  /** Title shown when no project is open (e.g. "All Projects", "Talent Network", "Home"). */
+  sectionTitle: string;
+  /**
+   * Freelancer accounts have no workspace: no project menu, project search,
+   * New Project/Task button or navigation drawer (their bottom bar has it all).
+   */
+  freelancerView?: boolean;
 }>(function TopBar({ isMobile, project, projects, searchQuery, projectMenuOpen, topbarHeight,
   searchFilters, activeFilterCount, tags,
   onToggleSidebar, onToggleProjectMenu, onOpenProject,
   onShowNewTask, onShowNewProject, onSearchChange, onSearchFiltersChange, onClearFilters,
-  onLogout
+  onLogout, sectionTitle, freelancerView = false,
 }, ref) {
   const router = useRouter();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -98,13 +105,13 @@ export const TopBar = forwardRef<TopBarHandle, {
         isMobile ? 'gap-2 px-3' : 'gap-4 px-7',
       )}
     >
-      {isMobile && (
+      {isMobile && !freelancerView && (
         <button onClick={onToggleSidebar} aria-label="Open navigation menu" className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-btn p-1.5 text-foreground">
           <Menu size={20} strokeWidth={1.8} />
         </button>
       )}
 
-      {project ? (
+      {project && !freelancerView ? (
         <div className="relative min-w-0 flex-1">
           <button onClick={onToggleProjectMenu} aria-expanded={projectMenuOpen} className={cn(
             'flex min-w-0 cursor-pointer items-center gap-2 border-0 bg-none p-0 py-1 font-bold tracking-[-0.3px]',
@@ -137,10 +144,10 @@ export const TopBar = forwardRef<TopBarHandle, {
           )}
         </div>
       ) : (
-        <div className={cn('font-bold tracking-[-0.3px] text-foreground', isMobile ? 'text-sm' : 'text-base')}>All Projects</div>
+        <div className={cn('font-bold tracking-[-0.3px] text-foreground', isMobile ? 'text-sm' : 'text-base')}>{sectionTitle}</div>
       )}
 
-      {!isMobile && (
+      {!isMobile && !freelancerView && (
         <div className="flex max-w-[360px] flex-1 items-center gap-2 rounded-btn border border-border bg-muted px-3.5 py-2">
           <Search size={15} className="text-ink-faint" strokeWidth={1.8} />
           <input ref={searchRef} placeholder={project ? 'Search tasks or people\u2026' : 'Search projects\u2026'} value={searchQuery}
@@ -166,7 +173,7 @@ export const TopBar = forwardRef<TopBarHandle, {
 
       <div className={cn('ml-auto flex items-center', isMobile ? 'gap-1' : 'gap-3')}>
         {/* Project sharing: teammates' avatars, or an Invite button when you're alone. Opens the Share dialog. */}
-        {!isMobile && project && (
+        {!isMobile && project && !freelancerView && (
           teammates.length > 0 ? (
             <Link
               href={routes.projectShare(project.id)}
@@ -195,12 +202,12 @@ export const TopBar = forwardRef<TopBarHandle, {
             </Link>
           )
         )}
-        <button onClick={() => project ? onShowNewTask() : onShowNewProject()} aria-label={project ? 'New task' : 'New project'} className={cn(
+        {!freelancerView && <button onClick={() => project ? onShowNewTask() : onShowNewProject()} aria-label={project ? 'New task' : 'New project'} className={cn(
           'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_1px_3px_rgba(254,128,41,0.3)] transition-colors hover:bg-accent-dark',
           isMobile ? 'h-[38px] px-3' : 'px-4 py-2.5',
         )}>
           <Plus size={15} strokeWidth={2} /> {!isMobile && (project ? 'New Task' : 'New Project')}
-        </button>
+        </button>}
 
         {/* Notification bell */}
         <NotificationBell />
@@ -237,7 +244,7 @@ export const TopBar = forwardRef<TopBarHandle, {
                 className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-foreground"
               >
                 <Settings size={15} strokeWidth={1.8} className="text-primary" />
-                Workspace Settings
+                {freelancerView ? 'Account settings' : 'Workspace Settings'}
               </Link>
               {onLogout && (
                 <>

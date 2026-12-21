@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { MessageSquare, UserPlus, CalendarClock, ArrowRightLeft, CheckCircle2, AtSign, Check, Filter, Bell, BellOff, CheckCheck } from 'lucide-react';
+import { MessageSquare, UserPlus, CalendarClock, ArrowRightLeft, CheckCircle2, AtSign, Check, Filter, Bell, BellOff, CheckCheck, BriefcaseBusiness } from 'lucide-react';
 import { type Project } from '@/features/core/model';
 import { Avatar, SectionHeader, useMemberDirectory } from '../ui';
 import { useViewport } from '../../hooks/useViewport';
@@ -9,6 +9,7 @@ import type { InboxNotification } from '../../hooks/useNotifications';
 import { formatDateTime } from '@/shared/utils/format';
 import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
+import { notificationDestination } from '@/shared/notifications/destination';
 
 interface InboxViewProps {
   /** Fetched notifications from `useNotifications`. */
@@ -24,7 +25,8 @@ interface InboxViewProps {
   /** Project registry (used to resolve project colour when the API doesn't
    *  return one — the notifications endpoint only returns the projectId). */
   projects: Record<string, Project>;
-  onOpenTask?: (projectId: string, taskId: string) => void;
+  /** Open what a notice is about; `destination` comes from notificationDestination. */
+  onOpenNotification?: (entry: InboxNotification, destination: string) => void;
 }
 
 const ICON_MAP = {
@@ -34,6 +36,7 @@ const ICON_MAP = {
   status_change: ArrowRightLeft,
   completed: CheckCircle2,
   mentioned: AtSign,
+  talent: BriefcaseBusiness,
 };
 
 /** Notification-type pills — closed enum → constant class strings (label text kept). */
@@ -44,6 +47,7 @@ const TYPE_LABEL: Record<string, { label: string; classes: string }> = {
   status_change: { label: 'Status', classes: 'bg-accent text-accent-bright' },
   completed: { label: 'Completed', classes: 'bg-green-soft text-green' },
   mentioned: { label: 'Mentioned', classes: 'bg-pink-soft text-pink' },
+  talent: { label: 'Talent', classes: 'bg-accent text-primary' },
 };
 
 /**
@@ -63,7 +67,7 @@ export function InboxView({
   onMarkAsRead,
   onMarkAllAsRead,
   projects,
-  onOpenTask,
+  onOpenNotification,
 }: InboxViewProps) {
   const { isMobile } = useViewport();
   const { lookup } = useMemberDirectory();
@@ -131,21 +135,20 @@ export function InboxView({
           const projectColor = project?.color ?? 'var(--muted-foreground)';
           const projectName = project?.name ?? '';
           const timeStr = fmtTime(entry.timestamp);
+          const destination = notificationDestination(entry);
 
           return (
             <div
               key={entry.id}
               onClick={() => {
                 if (!entry.read) onMarkAsRead(entry.id);
-                if (entry.projectId && entry.taskId) {
-                  onOpenTask?.(entry.projectId, entry.taskId);
-                }
+                if (destination) onOpenNotification?.(entry, destination);
               }}
               className={cn(
                 'flex rounded-xl border border-border transition-shadow duration-150',
                 isMobile ? 'px-3.5 py-3' : 'px-4 py-3.5',
                 entry.read ? 'bg-card' : 'bg-accent-bright/[0.04]',
-                onOpenTask ? 'cursor-pointer' : 'cursor-default',
+                destination && onOpenNotification ? 'cursor-pointer' : 'cursor-default',
               )}
               onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.06)')}
               onMouseLeave={e => (e.currentTarget.style.boxShadow = 'none')}

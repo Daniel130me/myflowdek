@@ -5,6 +5,8 @@ import { PROJECT_PERMISSIONS } from '@/server/auth/capabilities';
 import { DEFAULT_PAYMENT_CURRENCY, isPaymentCurrency, unsupportedCurrencyMessage } from '@/shared/payments/currency';
 import { db } from '@/server/db/client';
 import { ServiceError } from '@/server/http/errors';
+import { routes } from '@/shared/navigation/routes';
+import { deliverTalentEmails, recordTalentNotice } from './talent-notifications';
 import type {
   CreateTalentProposalInput,
   OpportunityDirectorySort,
@@ -460,7 +462,7 @@ export async function submitTalentProposal(
     throw new ServiceError('The application deadline for this opportunity has passed.', 400);
   }
 
-  return db.$transaction(async (tx) => {
+  const { dto, email } = await db.$transaction(async (tx) => {
     // Check if user already submitted a proposal
     const existing = await tx.talentProposal.findFirst({
       where: {
@@ -509,26 +511,25 @@ export async function submitTalentProposal(
       });
     }
 
-    await Promise.all([
-      tx.notification.create({
-        data: {
-          userId: opportunity.createdById,
-          actorId: userId,
-          type: 'talent_proposal',
-          message: `New proposal received for "${opportunity.title}".`,
-        },
-      }),
-      tx.auditLog.create({
-        data: {
-          userId,
-          action: 'talent_proposal_submitted',
-          meta: { proposalId: proposalRecord.id, opportunityId },
-        },
-      }),
-    ]);
+    const email = await recordTalentNotice(tx, {
+      type: 'talent_proposal',
+      recipientId: opportunity.createdById,
+      actorId: userId,
+      subject: opportunity.title,
+      link: routes.talentOpportunity(opportunityId),
+    });
+    await tx.auditLog.create({
+      data: {
+        userId,
+        action: 'talent_proposal_submitted',
+        meta: { proposalId: proposalRecord.id, opportunityId },
+      },
+    });
 
-    return toProposalDto(proposalRecord);
+    return { dto: toProposalDto(proposalRecord), email };
   });
+  await deliverTalentEmails([email]);
+  return dto;
 }
 
 /**
@@ -649,7 +650,7 @@ async function requireProposalManager(tx: Prisma.TransactionClient, opportunityI
 export async function shortlistTalentProposal(proposalId: string, managerUserId: string) {
   const proposal = await db.talentProposal.findUnique({
     where: { id: proposalId },
-    select: { id: true, opportunityId: true, status: true },
+    select: { id: true, opportunityId: true, status: true, ...proposalNoticeSelect },
   });
 
   if (!proposal) throw new ServiceError('Proposal was not found.', 404);
@@ -658,10 +659,20 @@ export async function shortlistTalentProposal(proposalId: string, managerUserId:
     throw new ServiceError('Only submitted proposals can be shortlisted.', 400);
   }
 
-  const updated = await db.talentProposal.update({
-    where: { id: proposal.id, status: 'SUBMITTED' },
-    data: { status: 'SHORTLISTED', reviewedAt: new Date() },
-    select: proposalDetailSelect,
+  const updated = await db.$transaction(async (tx) => {
+    const record = await tx.talentProposal.update({
+      where: { id: proposal.id, status: 'SUBMITTED' },
+      data: { status: 'SHORTLISTED', reviewedAt: new Date() },
+      select: proposalDetailSelect,
+    });
+    await recordTalentNotice(tx, {
+      type: 'talent_proposal_shortlisted',
+      recipientId: proposal.professionalProfile.userId,
+      actorId: managerUserId,
+      subject: proposal.opportunity.title,
+      link: routes.talentOpportunity(proposal.opportunityId),
+    });
+    return record;
   });
 
   await audit({
@@ -679,7 +690,7 @@ export async function shortlistTalentProposal(proposalId: string, managerUserId:
 export async function rejectTalentProposal(proposalId: string, managerUserId: string) {
   const proposal = await db.talentProposal.findUnique({
     where: { id: proposalId },
-    select: { id: true, opportunityId: true, status: true },
+    select: { id: true, opportunityId: true, status: true, ...proposalNoticeSelect },
   });
 
   if (!proposal) throw new ServiceError('Proposal was not found.', 404);
@@ -688,10 +699,16 @@ export async function rejectTalentProposal(proposalId: string, managerUserId: st
     throw new ServiceError(`Cannot reject a proposal with status ${proposal.status}.`, 400);
   }
 
-  const updated = await db.talentProposal.update({
-    where: { id: proposal.id, status: { in: ['SUBMITTED', 'SHORTLISTED', 'REJECTED'] } },
-    data: { status: 'REJECTED', respondedAt: new Date() },
-    select: proposalDetailSelect,
+  const alreadyRejected = proposal.status === 'REJECTED';
+  const updated = await db.$transaction(async (tx) => {
+    const record = await tx.talentProposal.update({
+      where: { id: proposal.id, status: { in: ['SUBMITTED', 'SHORTLISTED', 'REJECTED'] } },
+      data: { status: 'REJECTED', respondedAt: new Date() },
+      select: proposalDetailSelect,
+    });
+    // Rejecting twice is allowed (idempotent) but tells the professional once.
+    if (!alreadyRejected) await recordRejectionNotice(tx, proposal.professionalProfile.userId, managerUserId, proposal.opportunity.title);
+    return record;
   });
 
   await audit({
@@ -712,7 +729,7 @@ export async function rejectTalentProposal(proposalId: string, managerUserId: st
  * 4. Audit & notification.
  */
 export async function acceptTalentProposal(proposalId: string, managerUserId: string) {
-  return db.$transaction(async (tx) => {
+  const { result, email } = await db.$transaction(async (tx) => {
     const proposal = await tx.talentProposal.findUnique({
       where: { id: proposalId },
       include: {
@@ -757,7 +774,15 @@ export async function acceptTalentProposal(proposalId: string, managerUserId: st
       select: proposalDetailSelect,
     });
 
-    // 2. Reject other active proposals
+    // 2. Reject other active proposals, and tell each of those professionals.
+    const otherActive = await tx.talentProposal.findMany({
+      where: {
+        opportunityId: proposal.opportunityId,
+        id: { not: proposal.id },
+        status: { in: ['SUBMITTED', 'SHORTLISTED'] },
+      },
+      select: { professionalProfile: { select: { userId: true } } },
+    });
     await tx.talentProposal.updateMany({
       where: {
         opportunityId: proposal.opportunityId,
@@ -790,16 +815,19 @@ export async function acceptTalentProposal(proposalId: string, managerUserId: st
       },
     });
 
-    // 5. Audit & notifications
+    // 5. Audit & notifications. The winner's notice opens the new contract
+    // offer, which is where they accept it.
+    const email = await recordTalentNotice(tx, {
+      type: 'talent_proposal_accepted',
+      recipientId: proposal.professionalProfile.userId,
+      actorId: managerUserId,
+      subject: proposal.opportunity.title,
+      link: routes.talentEngagement(createdEngagement.id),
+    });
+    for (const other of otherActive) {
+      await recordRejectionNotice(tx, other.professionalProfile.userId, managerUserId, proposal.opportunity.title);
+    }
     await Promise.all([
-      tx.notification.create({
-        data: {
-          userId: proposal.professionalProfile.userId,
-          actorId: managerUserId,
-          type: 'talent_proposal_accepted',
-          message: `Your proposal for "${proposal.opportunity.title}" was accepted!`,
-        },
-      }),
       tx.auditLog.create({
         data: {
           userId: managerUserId,
@@ -814,9 +842,32 @@ export async function acceptTalentProposal(proposalId: string, managerUserId: st
     ]);
 
     return {
-      ...toProposalDto(acceptedProposal),
-      engagementId: createdEngagement.id,
+      result: { ...toProposalDto(acceptedProposal), engagementId: createdEngagement.id },
+      email,
     };
+  });
+  // Emails go out only once the award is committed.
+  await deliverTalentEmails([email]);
+  return result;
+}
+
+/** What a proposal notice needs: who wrote it and what it was for. */
+const proposalNoticeSelect = {
+  professionalProfile: { select: { userId: true } },
+  opportunity: { select: { title: true } },
+} satisfies Prisma.TalentProposalSelect;
+
+/**
+ * Tell a professional their proposal wasn't chosen. In-app only, and it
+ * opens Find work: the opportunity itself may already be closed to them.
+ */
+function recordRejectionNotice(tx: Prisma.TransactionClient, recipientId: string, actorId: string, opportunityTitle: string) {
+  return recordTalentNotice(tx, {
+    type: 'talent_proposal_rejected',
+    recipientId,
+    actorId,
+    subject: opportunityTitle,
+    link: routes.talentOpportunities(),
   });
 }
 

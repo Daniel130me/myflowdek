@@ -148,6 +148,10 @@ export const GETTING_STARTED_STEPS: ReadonlyArray<{ title: string; description: 
 /** Landing FAQ, answered without spin. */
 export const LANDING_FAQS: ReadonlyArray<{ question: string; answer: string }> = [
   {
+    question: 'Can I make money on Swifter Manager?',
+    answer: 'Yes. Sign up with "Find freelance work", make a professional profile and teams can invite you to their tasks or accept your proposals. Payments are held safely while you work and sent to your bank when the work is approved.',
+  },
+  {
     question: 'Is Swifter Manager really free?',
     answer: 'Yes — every feature is free for everyone right now. There is no credit card, no trial clock and no plan picker. When paid plans arrive someday, existing work stays yours and we will always tell you well in advance.',
   },
@@ -296,7 +300,55 @@ export const HERO_FLOATING_CHIPS: ReadonlyArray<{ icon: LucideIcon; label: strin
 
 export const MARKETING_NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [
   { href: '/features', label: 'Features' },
+  { href: '/freelancers', label: 'For freelancers' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/security', label: 'Security' },
   { href: '/#faq', label: 'FAQ' },
+];
+
+/*
+ * --------------------------------------------------------------------------
+ * Freelancers: the "earn on Swifter Manager" story. Every line describes
+ * something the product does today (guided profile, invitations and
+ * proposals, contract offers, protected payments, naira payouts).
+ * --------------------------------------------------------------------------
+ */
+
+export const FREELANCER_STEPS: ReadonlyArray<{ title: string; description: string }> = [
+  { title: 'Make your profile', description: 'Three short steps: what you do, your skills and your rate. No workspace, no setup beyond that.' },
+  { title: 'Get invited or send proposals', description: 'Teams invite you to their tasks, or you answer open work with a proposal. We email you when anything needs you.' },
+  { title: 'Agree a contract', description: 'Accept an offer with a clear price, scope and milestones before any work starts.' },
+  { title: 'Get paid to your bank', description: 'Clients pay into protected holding first. When they approve your work, the money is sent to your bank account.' },
+];
+
+export const FREELANCER_BENEFITS: ReadonlyArray<string> = [
+  'Free to join, with no workspace to set up',
+  'Real tasks from teams already planning their work here',
+  'Paid in naira, straight to your Nigerian bank account',
+  'Money is held safely before you start each milestone',
+  'Invitations, offers and payments land in your inbox and email',
+  'Start your own team workspace any time, from the same account',
+];
+
+export const FREELANCER_FAQS: ReadonlyArray<{ question: string; answer: string }> = [
+  {
+    question: 'Do I need a workspace to freelance?',
+    answer: 'No. Choose "Find freelance work" when you sign up and you only set up a professional profile. You can start a team workspace later if you ever want one.',
+  },
+  {
+    question: 'How do I get paid?',
+    answer: 'Add your bank account in your profile by picking your bank from the list and typing your account number; the bank confirms the account name. When a client approves your work, the payment for it is sent to that account.',
+  },
+  {
+    question: 'Which currency are payments in?',
+    answer: 'Naira. Contracts, proposals and payouts on Swifter Manager are in Nigerian naira for now.',
+  },
+  {
+    question: 'Does it cost anything?',
+    answer: 'Joining and making a profile are free. A service fee is taken from each payment, and every contract shows the fee and what you take home before money moves.',
+  },
+  {
+    question: 'Who sees my profile?',
+    answer: 'Your profile stays private until you publish it. Once published, signed-in Swifter Manager users can find you, invite you to tasks and read your proposals.',
+  },
 ];

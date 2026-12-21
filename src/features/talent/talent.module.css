@@ -1434,3 +1434,31 @@
   .inboxCardTop, .proposalHeader { flex-direction: column; }
   .invitationFacts { grid-template-columns: 1fr; }
 }
+
+/* Payout account summary (profile, guided setup). */
+.payoutSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+}
+
+.payoutSummary > div {
+  display: flex;
+  flex: 1 1 200px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.payoutConfirmed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--green);
+}

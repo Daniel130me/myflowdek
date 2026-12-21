@@ -14,11 +14,15 @@ import { useMyTasksBadge } from '@/features/core/hooks/useMyTasksBadge';
 import {
   Sidebar, MobileSidebar, TopBar, MobileSearchRow, BottomNav, MoreMenu,
 } from '@/features/core/components/layout';
+import { sectionTitleFor } from '@/features/core/components/layout/navItems';
+import { FreelancerSidebar, FreelancerBottomNav } from '@/features/talent/freelancer/FreelancerChrome';
+import { FreelancerNoWorkspace } from '@/features/talent/freelancer/FreelancerNoWorkspace';
 import { BulkActionBar } from '@/features/core/components/ui';
 import { PageExample } from '@/features/core/components/ui/PageExample';
 import { useAppStore } from '@/features/core/store/useAppStore';
 import { routes, replaceProjectInPath, isProjectSheetPath } from '@/shared/navigation/routes';
 import { withRedirectParam } from '@/shared/navigation/safe-redirect';
+import { onboardingRouteFor } from '@/shared/navigation/home-route';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import type { TopBarHandle } from '@/features/core/components/layout/TopBar';
 import { Toaster } from '@/components/ui/sonner';
@@ -50,10 +54,10 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
         // link) so they land back on it after signing in / onboarding.
         router.replace(withRedirectParam(routes.login(), currentLocation()));
       } else if (!auth.isOnboarded) {
-        router.replace(withRedirectParam(routes.onboarding(), currentLocation()));
+        router.replace(withRedirectParam(onboardingRouteFor(auth.accountFocus), currentLocation()));
       }
     }
-  }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, router]);
+  }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, auth.accountFocus, router]);
 
   if (!auth.ready || !auth.isAuthenticated || !auth.isOnboarded) {
     return <ProductLoadingShell pathname={pathname} />;
@@ -64,7 +68,7 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
       <MemberDirectoryProvider>
         <WorkspaceProvider>
           <ConfirmProvider>
-            <ProductShellInner onLogout={auth.logout} modal={modal}>
+            <ProductShellInner onLogout={auth.logout} modal={modal} freelancerView={auth.accountFocus === 'FREELANCE'}>
               {children}
             </ProductShellInner>
             <Toaster />
@@ -75,7 +79,11 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
   );
 }
 
-function ProductShellInner({ children, modal, onLogout }: { children: React.ReactNode; modal?: React.ReactNode; onLogout: () => void }) {
+/**
+ * `freelancerView`: the account signed up to find freelance work and has no
+ * workspace, so the shell shows freelancer navigation instead of projects.
+ */
+function ProductShellInner({ children, modal, onLogout, freelancerView }: { children: React.ReactNode; modal?: React.ReactNode; onLogout: () => void; freelancerView: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const params = useParams();
@@ -130,6 +138,8 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
     onOutdent: () => routeProjectId && gridActions.onOutdent(routeProjectId),
     onDelete: () => routeProjectId && gridActions.onDeleteSelected(routeProjectId),
     onShowNewTask: () => {
+      // Freelancers have no workspace to create projects or tasks in.
+      if (freelancerView) return;
       if (createProjectId) router.push(routes.newTask(createProjectId)); else router.push(routes.newProject());
     },
     onSearchFocus: () => topBarRef.current?.focusSearch(),
@@ -177,7 +187,9 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
       >
         Skip to content
       </a>
-      {!isMobile && (
+      {!isMobile && freelancerView && <FreelancerSidebar onLogout={onLogout} />}
+
+      {!isMobile && !freelancerView && (
         <Sidebar
           project={project}
           projects={projects}
@@ -190,7 +202,7 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
         />
       )}
 
-      {isMobile && (
+      {isMobile && !freelancerView && (
         <MobileSidebar
           open={sidebarOpen}
           onClose={() => state.setSidebarOpen(false)}
@@ -227,9 +239,11 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
           onSearchFiltersChange={setSearchFilters}
           onClearFilters={clearFilters}
           onLogout={onLogout}
+          sectionTitle={sectionTitleFor(pathname, freelancerView)}
+          freelancerView={freelancerView}
         />
 
-        {isMobile && (
+        {isMobile && !freelancerView && (
           <MobileSearchRow
             project={project}
             searchQuery={searchQuery}
@@ -256,14 +270,17 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
           style={isMobile ? { paddingBottom: state.selectedIds.size > 0 && routeProjectId ? 'calc(144px + env(safe-area-inset-bottom,0px))' : bottomNavHeight } : undefined}
         >
           <PageExample />
-          {children}
+          {/* The projects portfolio needs a workspace; freelancers get the
+              choice to start one instead of an empty, broken portfolio. */}
+          {freelancerView && pathname === routes.projects() ? <FreelancerNoWorkspace /> : children}
         </main>
         {modal}
 
-        {isMobile && (
+        {isMobile && freelancerView && <FreelancerBottomNav />}
+        {isMobile && !freelancerView && (
           <BottomNav project={project} onOpenMore={() => state.setMoreMenuOpen(o => !o)} />
         )}
-        {isMobile && moreMenuOpen && (
+        {isMobile && !freelancerView && moreMenuOpen && (
           <MoreMenu onClose={() => state.setMoreMenuOpen(false)} project={project} />
         )}
       </div>

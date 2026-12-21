@@ -2,6 +2,8 @@ import { Prisma, TalentInvitationStatus } from '@prisma/client';
 
 import { db } from '@/server/db/client';
 import { ServiceError } from '@/server/http/errors';
+import { routes } from '@/shared/navigation/routes';
+import { deliverTalentEmails, recordTalentNotice } from './talent-notifications';
 import type { CreateTalentInvitationInput, ReplaceTaskCompetenciesInput } from './task-talent.schemas';
 
 const DEFAULT_INVITATION_LIFETIME_DAYS = 14;
@@ -55,7 +57,7 @@ export async function createTaskTalentInvitation(taskId: string, invitedById: st
   const expiresAt = new Date();
   expiresAt.setUTCDate(expiresAt.getUTCDate() + DEFAULT_INVITATION_LIFETIME_DAYS);
 
-  return db.$transaction(async (transaction) => {
+  const { dto, email } = await db.$transaction(async (transaction) => {
     await transaction.talentInvitation.updateMany({
       where: { taskId, professionalProfileId: profile.id, status: 'PENDING', expiresAt: { lte: new Date() } },
       data: { status: 'EXPIRED' },
@@ -80,12 +82,22 @@ export async function createTaskTalentInvitation(taskId: string, invitedById: st
       select: taskInvitationSelect,
     });
 
-    await Promise.all([
-      transaction.notification.create({ data: { userId: profile.userId, actorId: invitedById, taskId, type: 'talent_invitation', message: 'You received a professional invitation for a Swifter Manager task.' } }),
-      transaction.auditLog.create({ data: { userId: invitedById, action: 'talent_invitation_created', meta: { invitationId: invitation.id, taskId, professionalProfileId: profile.id } } }),
-    ]);
-    return toTaskInvitationDto(invitation);
+    const task = await transaction.task.findUniqueOrThrow({ where: { id: taskId }, select: { name: true } });
+    // The professional is not on the project, so the notice opens their
+    // invitations page rather than the task.
+    const email = await recordTalentNotice(transaction, {
+      type: 'talent_invitation',
+      recipientId: profile.userId,
+      actorId: invitedById,
+      subject: task.name,
+      link: routes.talentInvitations(),
+    });
+    await transaction.auditLog.create({ data: { userId: invitedById, action: 'talent_invitation_created', meta: { invitationId: invitation.id, taskId, professionalProfileId: profile.id } } });
+    return { dto: toTaskInvitationDto(invitation), email };
   }, { timeout: 15_000 });
+  // Emails go out only once the invitation is committed.
+  await deliverTalentEmails([email]);
+  return dto;
 }
 
 const taskInvitationSelect = {
@@ -187,7 +199,7 @@ export async function listOwnTalentInvitations(userId: string) {
 export async function respondToOwnTalentInvitation(userId: string, invitationId: string, status: Extract<TalentInvitationStatus, 'ACCEPTED' | 'DECLINED'>) {
   const invitation = await db.talentInvitation.findFirst({
     where: { id: invitationId, professionalProfile: { userId } },
-    select: { id: true, taskId: true, status: true, expiresAt: true },
+    select: { id: true, taskId: true, status: true, expiresAt: true, invitedById: true, task: { select: { name: true, projectId: true } } },
   });
   if (!invitation) throw new ServiceError('Invitation was not found.', 404);
   if (invitation.status !== 'PENDING') throw new ServiceError('This invitation can no longer be answered.', 409);
@@ -215,6 +227,16 @@ export async function respondToOwnTalentInvitation(userId: string, invitationId:
     });
     if (updated.count === 0) throw new ServiceError('This invitation can no longer be answered.', 409);
     await transaction.auditLog.create({ data: { userId, action: status === 'ACCEPTED' ? 'talent_invitation_accepted' : 'talent_invitation_declined', meta: { invitationId, taskId: invitation.taskId } } });
+    // The person who invited is on the project, so the notice opens the task.
+    await recordTalentNotice(transaction, {
+      type: status === 'ACCEPTED' ? 'talent_invitation_accepted' : 'talent_invitation_declined',
+      recipientId: invitation.invitedById,
+      actorId: userId,
+      subject: invitation.task.name,
+      link: routes.task(invitation.task.projectId, invitation.taskId),
+      projectId: invitation.task.projectId,
+      taskId: invitation.taskId,
+    });
     return { id: invitation.id, status, respondedAt: respondedAt.toISOString() };
   }, { timeout: 15_000 });
 }

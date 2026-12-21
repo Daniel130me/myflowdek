@@ -4,6 +4,7 @@ import {
   LayoutGrid, GanttChartSquare, KanbanSquare, ListChecks, Users, BarChart3,
   ShieldAlert, FolderOpen, BookOpen, Calendar as CalendarIcon, Table2, MoreHorizontal,
   CheckSquare, Link2, Inbox, Target, Zap, FileText, CheckCircle, DollarSign, Clock, Sparkles, BriefcaseBusiness,
+  Home, Search, Mail, Handshake, UserRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { routes } from '@/shared/navigation/routes';
@@ -106,6 +107,39 @@ export const MORE_NAV: NavItem[] = [
   { id: 'timesheets', label: 'Timesheets', icon: Clock, href: () => routes.timesheets() },
   { id: 'ai', label: 'AI Assistant', icon: Sparkles, href: () => routes.ai() },
 ];
+
+/**
+ * Navigation for freelancer accounts (no workspace). The same five entries
+ * are the desktop sidebar and the mobile bottom bar, so a freelancer finds
+ * everything in the same place on any device.
+ */
+export const FREELANCER_NAV: NavItem[] = [
+  { id: 'freelancer-home', label: 'Home', icon: Home, href: () => routes.freelancerHome() },
+  { id: 'find-work', label: 'Find work', icon: Search, href: () => routes.talentOpportunities() },
+  { id: 'invitations', label: 'Invitations', icon: Mail, href: () => routes.talentInvitations() },
+  { id: 'contracts', label: 'Contracts', icon: Handshake, href: () => routes.talentEngagements() },
+  { id: 'profile', label: 'Profile', icon: UserRound, href: () => routes.talentProfile() },
+];
+
+/** Freelancer entries that only fit the desktop sidebar (the bell covers the inbox on phones). */
+export const FREELANCER_EXTRA_NAV: NavItem[] = [
+  { id: 'inbox', label: 'Inbox', icon: Inbox, href: () => routes.inbox() },
+];
+
+/**
+ * Top bar title for pages outside a project. Talent pages used to say
+ * "All Projects", which made no sense there (and none at all to freelancers).
+ */
+export function sectionTitleFor(pathname: string, freelancerView: boolean): string {
+  const startsWith = (target: string) => pathname === target || pathname.startsWith(`${target}/`);
+  if (freelancerView) {
+    const match = [...FREELANCER_NAV, ...FREELANCER_EXTRA_NAV].find((item) => startsWith(item.href()));
+    if (match) return match.label;
+  }
+  if (startsWith(routes.talentDirectory())) return 'Talent Network';
+  if (startsWith(routes.settings())) return 'Settings';
+  return 'All Projects';
+}
 
 /** Icon for the bottom bar's "More" button (kept beside the link items). */
 export const MORE_ICON: LucideIcon = MoreHorizontal;

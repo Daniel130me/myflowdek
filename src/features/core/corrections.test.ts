@@ -88,8 +88,10 @@ test('post-login navigation keeps one loading placeholder per page', () => {
   const projectLoading = readFileSync(app('projects/[projectId]/loading.tsx'), 'utf8');
   const projectLayout = readFileSync(app('projects/[projectId]/layout.tsx'), 'utf8');
 
-  assert.ok(loginPage.includes('router.replace(postLoginUrl)'));
-  assert.ok(!loginPage.includes('window.location.href = postLoginUrl'));
+  // Signed-in routing is a client-side replace (no full reload that would
+  // replay every loading boundary); it now picks the home by account focus.
+  assert.ok(loginPage.includes('router.replace(homeRouteFor(auth.accountFocus))'));
+  assert.ok(!loginPage.includes('window.location.href'));
   assert.ok(!existsSync(app('loading.tsx')), 'product routes must not share an overview-specific fallback');
   // A loading.tsx directly under /projects would wrap every project page in the
   // portfolio-list skeleton, which then swaps to a different skeleton.

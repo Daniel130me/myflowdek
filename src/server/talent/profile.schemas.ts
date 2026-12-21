@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { paymentCurrencySchema } from './currency.schema';
+
 export const REMOTE_PREFERENCES = ['REMOTE_ONLY', 'HYBRID', 'ONSITE', 'FLEXIBLE'] as const;
 export const RATE_TYPES = ['HOURLY', 'FIXED', 'NEGOTIABLE'] as const;
 export const AVAILABILITY_STATUSES = ['AVAILABLE_NOW', 'AVAILABLE_SOON', 'LIMITED', 'UNAVAILABLE'] as const;
@@ -8,10 +10,9 @@ export const PROFICIENCY_LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPE
 const nullableText = (maximum: number) =>
   z.union([z.string().trim().max(maximum), z.null()]);
 
-const nullableCurrency = z.union([
-  z.string().trim().length(3).regex(/^[A-Za-z]{3}$/, 'Use a three-letter currency code.').transform((value) => value.toUpperCase()),
-  z.null(),
-]);
+// A profile's rate is what clients will pay, so it uses the same currencies
+// the payment provider can fund (see shared/payments/currency.ts).
+const nullableCurrency = z.union([paymentCurrencySchema, z.null()]);
 
 const selectedSkillSchema = z.object({
   skillId: z.string().min(1),

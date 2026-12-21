@@ -52,6 +52,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href={routes.signupAsFreelancer()} className="text-muted-foreground no-underline transition-colors hover:text-foreground">
+                Join as a freelancer
+              </Link>
+            </li>
+            <li>
               <Link href={routes.login()} className="text-muted-foreground no-underline transition-colors hover:text-foreground">
                 Sign in
               </Link>

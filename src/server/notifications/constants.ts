@@ -16,4 +16,7 @@ export const NOTIFICATION_TYPES = {
   STATUS_CHANGED: 'status_changed',
 } as const;
 
+// Talent Network notices (`talent_*`) are defined with their wording, links
+// and email rules in server/talent/talent-notifications.ts.
+
 export type NotificationType = (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES];

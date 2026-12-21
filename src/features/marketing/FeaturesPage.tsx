@@ -11,6 +11,7 @@ import { FeatureVisual } from './components/FeatureVisuals';
 import { ViewsTabs } from './components/ViewsTabs';
 import { StorageDiagram } from './components/StorageDiagram';
 import { CtaBanner } from './components/CtaBanner';
+import { FreelancerBand } from './components/FreelancerBand';
 
 /**
  * The features page: a guided product tour for visitors who want more depth
@@ -26,6 +27,7 @@ export function FeaturesPage() {
       <AiSpotlight />
       <OwnershipExplainer />
       <TrustStrip />
+      <FreelancerBand />
       <CtaBanner title="See it on your own projects" description="The fastest way to evaluate a workspace is to put your real work in it. Set up is minutes, it is free, and your files never leave your cloud." />
     </div>
   );

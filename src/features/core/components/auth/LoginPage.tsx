@@ -8,16 +8,20 @@ import { AuthPageSkeleton } from '@/components/ui/skeleton';
 import { IS_DEMO_ENV } from '@/lib/auth.constants';
 import { passwordSchema, PASSWORD_POLICY_HINT } from '@/lib/password-policy';
 import { cn } from '@/lib/utils';
+import { DEFAULT_ACCOUNT_FOCUS, type AccountFocus } from '@/shared/account/account-focus';
 
 export type AuthMode = 'signin' | 'signup';
 
 interface LoginPageProps {
-  onLogin: (email: string, password: string, name?: string) => Promise<{ ok: boolean; error?: string }>;
+  /** `name` (and `focus`) are only sent on sign-up. */
+  onLogin: (email: string, password: string, name?: string, focus?: AccountFocus) => Promise<{ ok: boolean; error?: string }>;
   onDemoLogin: () => Promise<{ ok: boolean; error?: string }>;
   onLogout?: () => void;
   hasExistingSession?: boolean;
   /** Which form to show first, so marketing links can deep-link to sign-up (`/login?mode=signup`). */
   initialMode?: AuthMode;
+  /** Which sign-up choice starts selected (`?as=freelancer` picks freelance work). */
+  initialFocus?: AccountFocus;
 }
 
 const FEATURES = [
@@ -41,6 +45,18 @@ const FORGOT_BUTTON = 'cursor-pointer border-0 bg-transparent p-0 text-xs text-p
 const EYE_TOGGLE = 'absolute right-3 top-1/2 flex -translate-y-1/2 cursor-pointer border-0 bg-transparent p-0 text-ink-faint';
 const LABEL_BLOCK = 'block text-[13px] font-semibold text-foreground';
 const FIELD_HINT = 'mt-1.5 text-xs leading-snug text-ink-faint';
+
+/**
+ * The two sign-up paths. Freelancers get a guided profile setup instead of a
+ * workspace; teams keep the workspace setup. Labels say what each one gets.
+ */
+const FOCUS_OPTIONS: ReadonlyArray<{ value: AccountFocus; title: string; detail: string }> = [
+  { value: 'TEAM', title: 'Run projects with my team', detail: 'Create a workspace, plan projects and hire freelancers when you need them.' },
+  { value: 'FREELANCE', title: 'Find freelance work', detail: 'Set up a professional profile, get hired and get paid. No workspace needed.' },
+];
+const FOCUS_OPTION_BASE = 'flex min-h-11 cursor-pointer flex-col gap-0.5 rounded-btn border px-3.5 py-3 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40';
+const FOCUS_OPTION_ON = 'border-2 border-primary bg-accent';
+const FOCUS_OPTION_OFF = 'border-border bg-card hover:bg-secondary';
 
 /**
  * Per-breakpoint spacing for the shared form panel. The three layouts only
@@ -120,13 +136,14 @@ interface AuthFormPanelProps {
   onLogin: LoginPageProps['onLogin'];
   onDemoLogin: LoginPageProps['onDemoLogin'];
   initialMode: AuthMode;
+  initialFocus: AccountFocus;
 }
 
 /**
  * The sign-in / sign-up form. One implementation shared by every breakpoint,
  * so labels, validation and error handling cannot drift between layouts.
  */
-function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode }: AuthFormPanelProps) {
+function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, initialFocus }: AuthFormPanelProps) {
   const router = useRouter();
   const d = DENSITY[density];
   const fieldId = useId();
@@ -139,6 +156,7 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode }
   };
 
   const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [focus, setFocus] = useState<AccountFocus>(initialFocus);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -191,7 +209,9 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode }
     if (validationError) { setError(validationError); return; }
     setLoading(true);
     try {
-      const result = await onLogin(email.trim(), password, mode === 'signup' ? name.trim() : undefined);
+      const result = mode === 'signup'
+        ? await onLogin(email.trim(), password, name.trim(), focus)
+        : await onLogin(email.trim(), password);
       if (!result?.ok) {
         if (result?.error === 'EMAIL_NOT_VERIFIED') {
           setUnverifiedEmail(email.trim());
@@ -205,7 +225,7 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode }
     } finally {
       setLoading(false);
     }
-  }, [validate, email, password, name, mode, onLogin]);
+  }, [validate, email, password, name, mode, focus, onLogin]);
 
   const handleDemo = useCallback(async () => {
     setLoading(true);
@@ -258,6 +278,25 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode }
       )}
 
       <form onSubmit={handleSubmit} noValidate className={cn('flex flex-col', d.form)}>
+        {mode === 'signup' && (
+          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend className={cn(LABEL_BLOCK, d.labelGap, 'p-0')}>What brings you to Swifter Manager?</legend>
+            {FOCUS_OPTIONS.map(option => (
+              <label key={option.value} className={cn(FOCUS_OPTION_BASE, focus === option.value ? FOCUS_OPTION_ON : FOCUS_OPTION_OFF)}>
+                <input
+                  type="radio"
+                  name={`${fieldId}-focus`}
+                  value={option.value}
+                  checked={focus === option.value}
+                  onChange={() => setFocus(option.value)}
+                  className="sr-only"
+                />
+                <span className="text-sm font-bold text-foreground">{option.title}</span>
+                <span className="text-xs leading-snug text-muted-foreground">{option.detail}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         {mode === 'signup' && (
           <div>
             <label htmlFor={ids.name} className={cn(LABEL_BLOCK, d.labelGap)}>Full name</label>
@@ -367,12 +406,12 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode }
   );
 }
 
-export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession, initialMode = 'signin' }: LoginPageProps) {
+export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession, initialMode = 'signin', initialFocus = DEFAULT_ACCOUNT_FOCUS }: LoginPageProps) {
   const viewportWidth = useWindowSize();
   const isMobile = viewportWidth < 768;
   const isTablet = viewportWidth >= 768 && viewportWidth < 1024;
   const showSignOut = Boolean(hasExistingSession && onLogout);
-  const panelProps = { onLogin, onDemoLogin, initialMode };
+  const panelProps = { onLogin, onDemoLogin, initialMode, initialFocus };
 
   // `useWindowSize` starts at 0, so the server render and hydration would pick
   // the MOBILE layout and then flip. Hold the skeleton until width is known.
