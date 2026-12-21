@@ -36,25 +36,24 @@ const TRANSFER_EVENTS: Record<string, 'transfer_succeeded' | 'transfer_failed'> 
  * Paystack (test keys start sk_test_, live keys sk_live_; the code is the
  * same for both). Webhooks are signed with the secret key.
  */
+export interface PaystackCredentials {
+  secretKey: string | null;
+  /** Paystack signs webhooks with the secret key; a separate value is only for older setups. */
+  webhookSecret: string | null;
+}
+
 export class PaystackPaymentProvider implements MarketplacePaymentProvider {
   readonly id = 'PAYSTACK' as const;
 
-  private get secretKey() {
-    return process.env.PAYSTACK_SECRET_KEY;
-  }
-
-  /** Paystack signs webhooks with the secret key; a separate value is only for older setups. */
-  private get webhookSecret() {
-    return process.env.PAYSTACK_WEBHOOK_SECRET || this.secretKey;
-  }
+  constructor(private credentials: PaystackCredentials) {}
 
   isConfigured() {
-    return isUsableSecret(this.secretKey);
+    return isUsableSecret(this.credentials.secretKey ?? undefined);
   }
 
   private requireKey(): string {
-    const key = this.secretKey;
-    if (!isUsableSecret(key)) throw new PaymentProviderError(this.id, 'PAYSTACK_SECRET_KEY is not set.');
+    const key = this.credentials.secretKey ?? undefined;
+    if (!isUsableSecret(key)) throw new PaymentProviderError(this.id, 'No Paystack secret key is set.');
     return key;
   }
 
@@ -125,7 +124,7 @@ export class PaystackPaymentProvider implements MarketplacePaymentProvider {
   }
 
   async parseWebhook(rawBody: string, headers: Headers): Promise<ProviderWebhookEvent | null> {
-    const secret = this.webhookSecret;
+    const secret = (this.credentials.webhookSecret || this.credentials.secretKey) ?? undefined;
     const signature = headers.get(SIGNATURE_HEADER);
     if (!isUsableSecret(secret) || !signature) return null;
 

@@ -281,8 +281,9 @@ test('Phase 7 Payment lifecycle: initialize, simulate webhook funding, payout ac
     });
     assert.equal(fundedPayment.state, 'FUNDED');
     assert.equal(fundedPayment.amount.toString(), '50000');
-    assert.equal(fundedPayment.platformFee.toString(), '5000'); // 10%
-    assert.equal(fundedPayment.netAmount.toString(), '45000'); // 90%
+    // Default platform fee (2%) when nothing is set on the admin page or server.
+    assert.equal(fundedPayment.platformFee.toString(), '1000');
+    assert.equal(fundedPayment.netAmount.toString(), '49000');
 
     // 5. Client releases milestone payment to professional
     await db.engagementMilestone.update({ where: { id: milestone.id }, data: { status: 'APPROVED' } });
@@ -307,7 +308,7 @@ test('Phase 7 Payment lifecycle: initialize, simulate webhook funding, payout ac
     const payoutRecord = await db.professionalPayout.findFirstOrThrow({
       where: { engagementPaymentId: initResult.payment.id },
     });
-    assert.equal(payoutRecord.amount.toString(), '45000');
+    assert.equal(payoutRecord.amount.toString(), '49000');
     assert.equal(payoutRecord.status, 'SUCCESS');
   } finally {
     await db.professionalPayout.deleteMany({

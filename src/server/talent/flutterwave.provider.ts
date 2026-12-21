@@ -43,24 +43,24 @@ const TRANSFER_STATUS: Record<string, ProviderTransferStatus> = {
  *   every money event is confirmed again with Flutterwave's API before it is
  *   trusted.
  */
+export interface FlutterwaveCredentials {
+  secretKey: string | null;
+  /** The "secret hash" set in the Flutterwave dashboard's webhook settings. */
+  webhookHash: string | null;
+}
+
 export class FlutterwavePaymentProvider implements MarketplacePaymentProvider {
   readonly id = 'FLUTTERWAVE' as const;
 
-  private get secretKey() {
-    return process.env.FLUTTERWAVE_SECRET_KEY;
-  }
-
-  private get webhookHash() {
-    return process.env.FLUTTERWAVE_WEBHOOK_HASH;
-  }
+  constructor(private credentials: FlutterwaveCredentials) {}
 
   isConfigured() {
-    return isUsableSecret(this.secretKey);
+    return isUsableSecret(this.credentials.secretKey ?? undefined);
   }
 
   private requireKey(): string {
-    const key = this.secretKey;
-    if (!isUsableSecret(key)) throw new PaymentProviderError(this.id, 'FLUTTERWAVE_SECRET_KEY is not set.');
+    const key = this.credentials.secretKey ?? undefined;
+    if (!isUsableSecret(key)) throw new PaymentProviderError(this.id, 'No Flutterwave secret key is set.');
     return key;
   }
 
@@ -117,7 +117,7 @@ export class FlutterwavePaymentProvider implements MarketplacePaymentProvider {
   }
 
   async parseWebhook(rawBody: string, headers: Headers): Promise<ProviderWebhookEvent | null> {
-    const expected = this.webhookHash;
+    const expected = this.credentials.webhookHash ?? undefined;
     const received = headers.get(WEBHOOK_HASH_HEADER);
     if (!isUsableSecret(expected) || !received || !timingSafeEqualText(expected, received)) return null;
 
