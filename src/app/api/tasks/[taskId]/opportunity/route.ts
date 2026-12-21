@@ -21,7 +21,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tas
   try {
     const user = await requireAuthenticatedUser();
     const { taskId } = await params;
-    await requireTaskProjectCapability(user.id, taskId, 'EDIT_TASK');
+    await requireTaskProjectCapability(user.id, taskId, 'MANAGE_TALENT');
     const parsed = upsertTalentOpportunitySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return validationError(parsed.error);
     const opportunity = await upsertTaskOpportunity(taskId, user.id, parsed.data);

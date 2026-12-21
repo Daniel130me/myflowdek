@@ -9,6 +9,7 @@ import {
 } from './opportunity.schemas';
 import {
   acceptTalentProposal,
+  canManageOpportunityProposals,
   cancelTaskOpportunity,
   closeTaskOpportunity,
   getOpportunityById,
@@ -114,11 +115,11 @@ test('task opportunity routes enforce authentication and task capabilities', () 
   const cancelRoute = readFileSync('src/app/api/tasks/[taskId]/opportunity/cancel/route.ts', 'utf8');
 
   assert.match(oppRoute, /requireTaskProjectCapability\(user\.id, taskId, 'VIEW_PROJECT'\)/);
-  assert.match(oppRoute, /requireTaskProjectCapability\(user\.id, taskId, 'EDIT_TASK'\)/);
-  assert.match(publishRoute, /requireTaskProjectCapability\(user\.id, taskId, 'EDIT_TASK'\)/);
-  assert.match(unpublishRoute, /requireTaskProjectCapability\(user\.id, taskId, 'EDIT_TASK'\)/);
-  assert.match(closeRoute, /requireTaskProjectCapability\(user\.id, taskId, 'EDIT_TASK'\)/);
-  assert.match(cancelRoute, /requireTaskProjectCapability\(user\.id, taskId, 'EDIT_TASK'\)/);
+  assert.match(oppRoute, /requireTaskProjectCapability\(user\.id, taskId, 'MANAGE_TALENT'\)/);
+  assert.match(publishRoute, /requireTaskProjectCapability\(user\.id, taskId, 'MANAGE_TALENT'\)/);
+  assert.match(unpublishRoute, /requireTaskProjectCapability\(user\.id, taskId, 'MANAGE_TALENT'\)/);
+  assert.match(closeRoute, /requireTaskProjectCapability\(user\.id, taskId, 'MANAGE_TALENT'\)/);
+  assert.match(cancelRoute, /requireTaskProjectCapability\(user\.id, taskId, 'MANAGE_TALENT'\)/);
 });
 
 test('Phase 4 full opportunity lifecycle, proposal submission, review, and award flow', async () => {
@@ -257,6 +258,9 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
     // 6. Check proposals list for manager
     const managerProposals = await listProposalsForOpportunity(published.id);
     assert.equal(managerProposals.length, 2);
+    // Only the project's talent managers may read the proposals.
+    assert.equal(await canManageOpportunityProposals(published.id, manager.id), true);
+    assert.equal(await canManageOpportunityProposals(published.id, talentUser1.id), false);
 
     // 7. Check talent's own proposals
     const ownProposals1 = await listOwnProposals(talentUser1.id);

@@ -55,6 +55,12 @@ export const PROJECT_PERMISSIONS = {
   MANAGE_DEPENDENCIES: ['OWNER', 'ADMIN', 'MEMBER'] as ProjectRole[],
   /** Approve submitted timesheet entries. */
   APPROVE_TIMESHEETS: ['OWNER', 'ADMIN'] as ProjectRole[],
+  /**
+   * Hire through the Talent Network: publish a task as an opportunity, invite
+   * professionals, manage proposals and create engagements. Kept to managers
+   * because each of these shares task details with people outside the project.
+   */
+  MANAGE_TALENT: ['OWNER', 'ADMIN'] as ProjectRole[],
 } as const;
 
 export type ProjectCapability = keyof typeof PROJECT_PERMISSIONS;

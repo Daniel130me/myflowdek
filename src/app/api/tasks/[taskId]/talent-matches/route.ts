@@ -11,7 +11,7 @@ export async function GET(
   try {
     const user = await requireAuthenticatedUser();
     const { taskId } = await params;
-    await requireTaskProjectCapability(user.id, taskId, 'EDIT_TASK');
+    await requireTaskProjectCapability(user.id, taskId, 'MANAGE_TALENT');
     const matches = await matchingService.getTaskTalentMatches(taskId);
     return NextResponse.json({ matches });
   } catch (error) {

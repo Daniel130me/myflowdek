@@ -8,7 +8,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ ta
   try {
     const user = await requireAuthenticatedUser();
     const { taskId } = await params;
-    await requireTaskProjectCapability(user.id, taskId, 'EDIT_TASK');
+    await requireTaskProjectCapability(user.id, taskId, 'MANAGE_TALENT');
     const opportunity = await unpublishTaskOpportunity(taskId, user.id);
     return NextResponse.json({ opportunity });
   } catch (error) {

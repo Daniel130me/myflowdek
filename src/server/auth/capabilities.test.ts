@@ -85,6 +85,12 @@ describe('MEMBER project role', () => {
     assert.equal(hasProjectCapability('MEMBER', 'DELETE_TASK'), false);
   });
 
+  test('cannot hire through the Talent Network', () => {
+    assert.equal(hasProjectCapability('MEMBER', 'MANAGE_TALENT'), false);
+    assert.equal(hasProjectCapability('VIEWER', 'MANAGE_TALENT'), false);
+    assert.equal(hasProjectCapability('ADMIN', 'MANAGE_TALENT'), true);
+  });
+
   test('can manage sections, tags, comment, upload files', () => {
     assert.equal(hasProjectCapability('MEMBER', 'MANAGE_SECTIONS'), true);
     assert.equal(hasProjectCapability('MEMBER', 'MANAGE_TAGS'), true);
