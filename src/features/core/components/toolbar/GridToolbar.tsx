@@ -13,6 +13,7 @@ import { useViewport } from '../../hooks/useViewport';
 import { Avatar } from '../ui/Avatar';
 import { popoverRowClasses } from '../ui/styles';
 import { cn } from '@/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ColumnManager } from './ColumnManager';
 import type { GridActions } from './types';
 import { MobileToolbarSheet } from './MobileToolbarSheet';
@@ -49,43 +50,50 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
   }
 
   /* ---- Desktop toolbar ---- */
-  const iconBtn = (Icon: React.ElementType, key: string, title: string, opts: { disabled?: boolean; onClick?: () => void; popover?: React.ReactNode } = {}) => (
-    <div key={key} className="relative shrink-0">
-      <button
-        onClick={e => { e.stopPropagation(); if (opts.onClick) opts.onClick(); else toggle(key); }}
-        disabled={opts.disabled}
-        title={title}
-        aria-label={title}
-        className={cn(
-          'flex h-[30px] w-[30px] items-center justify-center rounded-btn border',
-          open === key
-            ? 'cursor-pointer border-foreground bg-foreground text-background'
-            : opts.disabled
-              ? 'cursor-not-allowed border-border bg-line-soft text-muted-foreground'
-              : 'cursor-pointer border-border bg-line-soft text-foreground',
-        )}
-      >
-        <Icon size={15} />
-      </button>
-      {open === key && opts.popover && (
-        <div className="absolute left-0 top-[36px] z-30 min-w-[190px] rounded-btn border border-border bg-card p-2.5 shadow-card-lg" onClick={e => e.stopPropagation()}>
-          {opts.popover}
-        </div>
-      )}
-    </div>
+  const buttonClasses = (key: string, disabled?: boolean) => cn(
+    'flex h-[30px] w-[30px] items-center justify-center rounded-btn border',
+    open === key
+      ? 'cursor-pointer border-foreground bg-foreground text-background'
+      : disabled
+        ? 'cursor-not-allowed border-border bg-line-soft text-muted-foreground'
+        : 'cursor-pointer border-border bg-line-soft text-foreground',
   );
 
-  const Sep = () => <div key={Math.random()} className="mx-[3px] h-[22px] w-px shrink-0 bg-border" />;
+  /**
+   * One toolbar button. With `popover` it opens a Radix popover that keeps
+   * itself inside the viewport (the old absolutely positioned panel ran off
+   * the right edge and made the page scroll sideways). Otherwise it runs
+   * `onClick`.
+   */
+  const iconBtn = (Icon: React.ElementType, key: string, title: string, opts: { disabled?: boolean; onClick?: () => void; popover?: React.ReactNode } = {}) => {
+    if (opts.popover) {
+      return (
+        <Popover key={key} open={open === key} onOpenChange={next => setOpen(next ? key : null)}>
+          <PopoverTrigger asChild>
+            <button type="button" disabled={opts.disabled} title={title} aria-label={title} className={cn('shrink-0', buttonClasses(key, opts.disabled))}>
+              <Icon size={15} />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="min-w-[190px]">{opts.popover}</PopoverContent>
+        </Popover>
+      );
+    }
+    return (
+      <button key={key} type="button" onClick={opts.onClick} disabled={opts.disabled} title={title} aria-label={title} className={cn('shrink-0', buttonClasses(key, opts.disabled))}>
+        <Icon size={15} />
+      </button>
+    );
+  };
+
+  const Sep = () => <div aria-hidden className="mx-[3px] h-[22px] w-px shrink-0 bg-border" />;
 
   return (
-    <div
-      className="mb-2.5 flex flex-wrap items-center gap-1.5 rounded-btn border border-border bg-card p-2"
-      onClick={() => setOpen(null)}
-    >
+    <div className="mb-2.5 flex flex-wrap items-center gap-1.5 rounded-btn border border-border bg-card p-2">
       {extraLeft}
 
       <button
-        onClick={e => { e.stopPropagation(); grid.onAddTask(projectId); }}
+        type="button"
+        onClick={() => grid.onAddTask(projectId)}
         className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_1px_3px_rgba(254,128,41,0.2)]"
       >
         <Plus size={14} /> Add task
@@ -110,8 +118,6 @@ export function GridToolbar({ projectId, tasks, grid, filterSlot, extraLeft, mem
           ))}</div>
         )
       })}
-
-      <Sep />
 
       <Sep />
       {iconBtn(Outdent, 'outdent', 'Outdent', { onClick: () => grid.onOutdent(projectId), disabled: !hasSelection })}

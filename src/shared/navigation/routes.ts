@@ -3,6 +3,9 @@
  */
 
 export const routes = {
+  /** Public landing page; signed-in people are redirected into the app. */
+  home: () => '/',
+
   // Auth routes
   login: () => '/login',
   /** Opens the login page on its sign-up form (read by the login page's `mode` param). */
@@ -10,6 +13,12 @@ export const routes = {
   forgotPassword: () => '/forgot-password',
   resetPassword: () => '/reset-password',
   onboarding: () => '/onboarding',
+  verifyEmail: () => '/verify-email',
+  /** Prefix of invitation links (/invitations/:token). */
+  invitations: () => '/invitations',
+
+  /** Prefix of the public legal pages. */
+  legal: () => '/legal',
 
   // Public legal pages (linked from the auth layouts; no session required)
   terms: () => '/legal/terms',

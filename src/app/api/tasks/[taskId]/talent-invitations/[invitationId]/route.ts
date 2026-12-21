@@ -11,7 +11,7 @@ export async function DELETE(
   try {
     const user = await requireAuthenticatedUser();
     const { taskId, invitationId } = await params;
-    await requireTaskProjectCapability(user.id, taskId, 'EDIT_TASK');
+    await requireTaskProjectCapability(user.id, taskId, 'MANAGE_TALENT');
     return NextResponse.json(await withdrawTaskTalentInvitation(taskId, invitationId, user.id));
   } catch (error) {
     return apiError(error, 'DELETE /api/tasks/:taskId/talent-invitations/:invitationId');

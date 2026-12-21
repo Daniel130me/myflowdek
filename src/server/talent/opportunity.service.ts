@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 
 import { audit } from '@/server/audit/log';
+import { PROJECT_PERMISSIONS } from '@/server/auth/capabilities';
 import { db } from '@/server/db/client';
 import { ServiceError } from '@/server/http/errors';
 import type {
@@ -404,9 +405,14 @@ export async function getOpportunityById(opportunityId: string, currentUserId?: 
 
   if (!opportunity) throw new ServiceError('Opportunity was not found.', 404);
 
-  // If not published, only creator can view
-  if (opportunity.status !== 'PUBLISHED' && opportunity.createdBy.id !== currentUserId) {
-    throw new ServiceError('Opportunity was not found or is not published.', 404);
+  // A draft, closed or awarded opportunity stays visible to its creator and
+  // to the project's talent managers, so they can still read its proposals.
+  if (opportunity.status !== 'PUBLISHED') {
+    const canSee =
+      currentUserId !== undefined &&
+      (opportunity.createdBy.id === currentUserId ||
+        (await canManageOpportunityProposals(opportunity.id, currentUserId)));
+    if (!canSee) throw new ServiceError('Opportunity was not found or is not published.', 404);
   }
 
   return toPublicOpportunityDto(opportunity);
@@ -608,17 +614,32 @@ export async function withdrawTalentProposal(proposalId: string, userId: string)
   return toProposalDto(updated);
 }
 
-/** Verify a proposal manager against the task's actual project. */
-async function requireProposalManager(tx: Prisma.TransactionClient, opportunityId: string, userId: string) {
-  const membership = await tx.projectMember.findFirst({
+/**
+ * True when the user may manage this opportunity's proposals: they hold
+ * MANAGE_TALENT on the project that owns the opportunity's task. Checked
+ * against the task's current project, so leaving the project removes access.
+ */
+export async function canManageOpportunityProposals(
+  opportunityId: string,
+  userId: string,
+  client: Prisma.TransactionClient = db,
+) {
+  const membership = await client.projectMember.findFirst({
     where: {
       userId,
-      role: { in: ['OWNER', 'ADMIN'] },
+      role: { in: PROJECT_PERMISSIONS.MANAGE_TALENT },
       project: { tasks: { some: { talentOpportunities: { some: { id: opportunityId } } } } },
     },
     select: { userId: true },
   });
-  if (!membership) throw new ServiceError('Only a project owner or admin can manage proposals.', 403);
+  return membership !== null;
+}
+
+/** Verify a proposal manager against the task's actual project. */
+async function requireProposalManager(tx: Prisma.TransactionClient, opportunityId: string, userId: string) {
+  if (!(await canManageOpportunityProposals(opportunityId, userId, tx))) {
+    throw new ServiceError('Only a project owner or admin can manage proposals.', 403);
+  }
 }
 
 /**

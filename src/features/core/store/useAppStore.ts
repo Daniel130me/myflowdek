@@ -41,6 +41,9 @@ import {
   taskToApiPayload,
 } from '@/lib/api-client';
 import { formatDate } from '@/shared/utils/format';
+import { fetchUploadProvider, uploadTaskFiles } from '@/features/files/upload/uploadTaskFiles';
+import { reportUploadOutcome } from '@/features/files/upload/reportUploadOutcome';
+import { buildTaskCsv, importColumnKey, metaKeyFromLabel, restoreFormulaPrefix, taskCsvFilename } from '@/features/core/export/task-csv';
 
 /* ---- LocalStorage persistence ---- */
 const SAVE_DEBOUNCE = 500;
@@ -117,6 +120,8 @@ export interface AppStoreState {
   selectedIds: Set<string>;
   searchQuery: string;
   showNewTask: boolean;
+  /** Project whose Share dialog a toolbar asked to open; the product layout routes to it. */
+  shareRequestProjectId: string | null;
   projectMenuOpen: boolean;
   sidebarOpen: boolean;
   moreMenuOpen: boolean;
@@ -127,7 +132,7 @@ export interface AppStoreState {
   setShowNewTask: React.Dispatch<React.SetStateAction<boolean>>;
   setShowNewProject: React.Dispatch<React.SetStateAction<boolean>>;
   setProjectMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setShareOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setShareRequestProjectId: React.Dispatch<React.SetStateAction<string | null>>;
   setSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setMoreMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>;
@@ -449,7 +454,7 @@ export function useAppStoreState(): AppStoreState {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [durationUnit, setDurationUnit] = useState('days');
   const [clipboard, setClipboard] = useState<{ items: Task[]; mode: string | null }>({ items: [], mode: null });
-  const [shareOpen, setShareOpen] = useState(false);
+  const [shareRequestProjectId, setShareRequestProjectId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [viewingFileId, setViewingFileId] = useState<string | null>(null);
@@ -1413,7 +1418,10 @@ export function useAppStoreState(): AppStoreState {
   const importCSV = useCallback((projectId: string, file: File) => {
     if (!projectId) return;
     Papa.parse(file, {
-      header: true, skipEmptyLines: true,
+      // Accept both the readable headers from Export CSV and the older
+      // lower-case keys, so an exported file can be imported again.
+      header: true, skipEmptyLines: true, transformHeader: importColumnKey,
+      transform: (value: string) => restoreFormulaPrefix(value),
       complete: (res) => {
         const rows = (res.data as Record<string, string>[]).map(r => {
           // Resolve the CSV `assignee` column to a real project member id.
@@ -1433,8 +1441,9 @@ export function useAppStoreState(): AppStoreState {
             start: r.start || localDateString(TODAY),
             duration: Number(r.duration) || 3,
             progress: Number(r.progress) || 0,
-            priority: (PRIORITY_META[r.priority] ? r.priority : 'medium') as TaskPriority,
-            status: (STATUS_META[r.status] ? r.status : 'backlog') as TaskStatus,
+            dueDate: r.due_date || undefined,
+            priority: (metaKeyFromLabel(PRIORITY_META, r.priority) ?? 'medium') as TaskPriority,
+            status: (metaKeyFromLabel(STATUS_META, r.status) ?? 'backlog') as TaskStatus,
             deps: [],
           } as Task;
         });
@@ -1488,79 +1497,48 @@ export function useAppStoreState(): AppStoreState {
   const exportCSV = useCallback((projectId: string) => {
     const project = projects[projectId];
     if (!project) return;
-    const projectTasks = tasksByProject[projectId] || [];
-    const csv = Papa.unparse(projectTasks.map(t => ({
-      name: t.name,
-      description: t.description || '',
-      assignee: resolveMemberName(t.assignee),
-      start: t.start,
-      due_date: t.dueDate || '',
-      duration: t.duration,
-      progress: t.progress,
-      priority: t.priority,
-      status: t.status,
-      tags: (t.tags || []).join(', '),
-    })));
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const csv = buildTaskCsv(tasksByProject[projectId] || [], {
+      memberName: resolveMemberName,
+      tags: tagsByProject[projectId] || [],
+      sections: sectionsByProject[projectId] || [],
+      customColumns: customColsByProject[projectId] || [],
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `${project.name.replace(/\s+/g, '-')}.csv`;
+    a.href = url; a.download = taskCsvFilename(project.name, localDateString());
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }, [tasksByProject, projects, resolveMemberName]);
+  }, [tasksByProject, projects, resolveMemberName, tagsByProject, sectionsByProject, customColsByProject]);
 
   const attachFilesToSelected = useCallback(async (projectId: string, fileList: FileList) => {
     if (!selectedIds.size || !projectId) return;
+    // Attaches to the first selected row; the toolbar's attach acts on one task.
     const targetId = [...selectedIds][0];
-    try {
-      const connectionResponse = await fetch('/api/storage/connections');
-      const connectionData = await connectionResponse.json() as {
-        connections?: { provider: 'GOOGLE_DRIVE' }[];
-      };
-      const provider = connectionData.connections?.[0]?.provider;
-      if (!connectionResponse.ok || !provider) {
-        toast.error('Connect a storage provider in Settings before attaching files');
-        return;
-      }
-      const providerSlug = 'google-drive';
-      const uploadedFiles: FileItem[] = [];
-      for (const file of Array.from(fileList)) {
-        const form = new FormData();
-        form.set('provider', providerSlug);
-        form.set('taskId', targetId);
-        form.set('file', file);
-        const response = await fetch('/api/projects/' + projectId + '/files/upload', {
-          method: 'POST',
-          body: form,
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error ?? 'Upload failed');
-        if (data.file) {
-          uploadedFiles.push({
-            id: data.file.id,
-            projectId: data.file.projectId,
-            name: data.file.name,
-            size: data.file.size,
-            uploadedBy: data.file.uploadedById ?? '',
-            uploadedAt: data.file.uploadedAt,
-            linkedTaskId: data.file.taskId,
-            linkedTaskIds: data.file.taskLinks?.map((link: { taskId: string }) => link.taskId)
-              ?? (data.file.taskId ? [data.file.taskId] : []),
-            url: '/api/files/' + data.file.id + '/download',
-            thumbnailUrl: data.file.thumbnailUrl ?? undefined,
-          });
-        }
-      }
-      setFilesByProject((previous) => ({
-        ...previous,
-        [projectId]: [...uploadedFiles, ...(previous[projectId] ?? [])],
-      }));
-      toast.success('Files attached in connected storage');
-    } catch (error) {
-      toast.error('Failed to attach files', {
-        description: error instanceof Error ? error.message : 'Unknown error',
-      });
+    const provider = await fetchUploadProvider();
+    if (!provider) {
+      toast.error('Connect Google Drive in Settings before attaching files');
+      return;
     }
+    const outcome = await uploadTaskFiles(projectId, targetId, Array.from(fileList), provider);
+    reportUploadOutcome(outcome);
+    if (outcome.uploaded.length === 0) return;
+    const uploadedFiles: FileItem[] = outcome.uploaded.map((file) => ({
+      id: file.id,
+      projectId: file.projectId,
+      name: file.name,
+      size: file.size,
+      uploadedBy: file.uploadedById ?? '',
+      uploadedAt: file.uploadedAt,
+      linkedTaskId: file.taskId ?? null,
+      linkedTaskIds: file.taskLinks?.map((link) => link.taskId) ?? (file.taskId ? [file.taskId] : []),
+      url: '/api/files/' + file.id + '/download',
+      thumbnailUrl: file.thumbnailUrl ?? undefined,
+    }));
+    setFilesByProject((previous) => ({
+      ...previous,
+      [projectId]: [...uploadedFiles, ...(previous[projectId] ?? [])],
+    }));
   }, [selectedIds]);
 
   const addColumn = useCallback((projectId: string, def: CustomColumn) => {
@@ -2726,7 +2704,7 @@ export function useAppStoreState(): AppStoreState {
     onCut: cutSelected, onCopy: copySelected, onPaste: paste, canPaste: clipboard.items.length > 0,
     onAttachFiles: attachFilesToSelected,
     customCols, onAddColumn: addColumn, onRemoveColumn: removeColumn, onRenameColumn: renameColumn,
-    onOpenShare: (pid) => { if (pid) setShareOpen(true); },
+    onOpenShare: (pid) => { if (pid) setShareRequestProjectId(pid); },
   }), [selectedIds, bulkAssign, setRecurrenceSelected,
     indentSelected, outdentSelected, linkSelected, unlinkSelected, removeTasksBulk,
     toggleBoldSelected, setColorSelected, durationUnit, toggleMilestoneSelected,
@@ -3143,7 +3121,7 @@ export function useAppStoreState(): AppStoreState {
     membersById,
     registerMembers,
     currentProjectId, selectedIds, searchQuery,
-    showNewTask, projectMenuOpen, sidebarOpen, moreMenuOpen,
+    showNewTask, shareRequestProjectId, projectMenuOpen, sidebarOpen, moreMenuOpen,
     durationUnit, clipboard,
      setViewingFileId,
     project, tasks, files, raidItems, customCols, filteredTasks,
@@ -3192,7 +3170,7 @@ export function useAppStoreState(): AppStoreState {
     },
     /* Expose setters for layout components */
     setSelectedTaskId, setSearchQuery,
-    setShowNewTask, setShowNewProject, setProjectMenuOpen, setShareOpen,
+    setShowNewTask, setShowNewProject, setProjectMenuOpen, setShareRequestProjectId,
     setSidebarOpen, setMoreMenuOpen, setSelectedIds, setCurrentProjectId,
   } as AppStoreState;
 }

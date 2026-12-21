@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authErrorResponse, requireAuthenticatedUser, requireProjectCapability } from '@/server/auth/authorization';
-import { db } from '@/server/db/client';
 import { shareFileWithTeammate } from '@/server/files/file.service';
+import { requireFileAccess } from '@/server/files/file-access';
 
 const shareSchema = z.object({
   email: z.string().email('Valid email address is required'),
@@ -30,16 +30,17 @@ export async function POST(
     const user = await requireAuthenticatedUser();
     const { fileId } = await params;
 
-    const file = await db.file.findUnique({ where: { id: fileId }, select: { projectId: true, uploadedById: true } });
-    if (!file) {
-      return NextResponse.json({ error: 'File not found' }, { status: 404 });
-    }
+    // Nobody can share a file they aren't allowed to see.
+    const { file } = await requireFileAccess(user.id, fileId);
 
-    // Require MANAGE_MEMBERS for non-owners. The file owner can share
-    // their own files without a capability check (they own the file).
-    if (file.uploadedById !== user.id) {
-      await requireProjectCapability(user.id, file.projectId, 'MANAGE_MEMBERS');
-    }
+    // The uploader can share their own file while they still belong to the
+    // project (someone removed from it keeps nothing). Anyone else needs
+    // MANAGE_MEMBERS.
+    await requireProjectCapability(
+      user.id,
+      file.projectId,
+      file.uploadedById === user.id ? 'VIEW_PROJECT' : 'MANAGE_MEMBERS',
+    );
 
     const body = await request.json().catch(() => ({}));
     const parsed = shareSchema.safeParse(body);

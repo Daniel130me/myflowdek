@@ -31,12 +31,12 @@ test('talent invitation validates money, currency, and ISO deadlines', () => {
   assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', proposedDeadline: '09/01/2026' }).success, false);
 });
 
-test('task invitation routes enforce the existing EDIT_TASK capability', () => {
+test('task invitation routes need talent management; skill requirements need task edit', () => {
   const createRoute = readFileSync('src/app/api/tasks/[taskId]/talent-invitations/route.ts', 'utf8');
   const withdrawRoute = readFileSync('src/app/api/tasks/[taskId]/talent-invitations/[invitationId]/route.ts', 'utf8');
   const competencyRoute = readFileSync('src/app/api/tasks/[taskId]/competencies/route.ts', 'utf8');
-  assert.match(createRoute, /requireTaskProjectCapability\(user\.id, taskId, 'EDIT_TASK'\)/);
-  assert.match(withdrawRoute, /requireTaskProjectCapability\(user\.id, taskId, 'EDIT_TASK'\)/);
+  assert.match(createRoute, /requireTaskProjectCapability\(user\.id, taskId, 'MANAGE_TALENT'\)/);
+  assert.match(withdrawRoute, /requireTaskProjectCapability\(user\.id, taskId, 'MANAGE_TALENT'\)/);
   assert.match(competencyRoute, /requireTaskProjectCapability\(user\.id, taskId, 'EDIT_TASK'\)/);
 });
 

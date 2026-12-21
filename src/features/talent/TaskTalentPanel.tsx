@@ -342,7 +342,7 @@ export function TaskTalentPanel({
           </div>
 
           {!canManage ? (
-            <p className={styles.empty}>Only members who can edit tasks may invite professionals.</p>
+            <p className={styles.empty}>Only project owners and admins can hire through the Talent Network.</p>
           ) : (
             <>
               <div className={styles.searchRow}>

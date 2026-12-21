@@ -3,7 +3,7 @@
 import React, { forwardRef, useImperativeHandle, useRef, useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Menu, Search, Plus, ChevronDown, SlidersHorizontal, LogOut, Settings } from 'lucide-react';
+import { Menu, Search, Plus, ChevronDown, SlidersHorizontal, LogOut, Settings, UserPlus } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 import { GlobalSearch } from '../ui/GlobalSearch';
 import { type SearchFilters } from '@/features/core/model';
@@ -15,6 +15,9 @@ import type { Project, Tag } from '@/features/core/model';
 import { cn } from '@/lib/utils';
 
 export interface TopBarHandle { focusSearch: () => void; }
+
+/** Teammates shown in the project member stack before it collapses into "+N". */
+const MEMBER_STACK_LIMIT = 4;
 
 /**
  * Product shell top bar.
@@ -52,11 +55,16 @@ export const TopBar = forwardRef<TopBarHandle, {
   const myRole = me?.role ?? '';
   const initials = myName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
 
-  // Real project members for the avatar stack (TopBar shows up to 5 of the
-  // current project's members). Falls back to an empty list when no
-  // project is open — the stack is hidden in that case anyway.
+  // The member stack shows the people you share this project with. You are
+  // left out because your own avatar already opens the account menu at the
+  // far right; showing it twice read as two identical profile buttons.
   const { members: projectMembers } = useProjectMembers(project?.id ?? null);
-  const avatarStack = useMemo(() => projectMembers.slice(0, 5), [projectMembers]);
+  const teammates = useMemo(() => projectMembers.filter(m => m.id !== me?.id), [projectMembers, me?.id]);
+  const avatarStack = teammates.slice(0, MEMBER_STACK_LIMIT);
+  const hiddenTeammates = teammates.length - avatarStack.length;
+  const memberStackLabel = teammates.length === 1
+    ? 'You and 1 other person are on this project. Manage who has access.'
+    : `You and ${teammates.length} other people are on this project. Manage who has access.`;
 
   // Keyboard shortcut: Ctrl+K / Cmd+K opens global search.
   useEffect(() => {
@@ -157,12 +165,35 @@ export const TopBar = forwardRef<TopBarHandle, {
       )}
 
       <div className={cn('ml-auto flex items-center', isMobile ? 'gap-1' : 'gap-3')}>
-        {!isMobile && project && avatarStack.length > 0 && (
-          <div className="flex">{avatarStack.map((t, i) => (
-            <div key={t.id} className={cn('rounded-full border-2 border-card shadow-sm', i > 0 && '-ml-2')}>
-              <Avatar id={t.id} size={30} />
-            </div>
-          ))}</div>
+        {/* Project sharing: teammates' avatars, or an Invite button when you're alone. Opens the Share dialog. */}
+        {!isMobile && project && (
+          teammates.length > 0 ? (
+            <Link
+              href={routes.projectShare(project.id)}
+              title={memberStackLabel}
+              aria-label={memberStackLabel}
+              className="flex items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              {avatarStack.map((t, i) => (
+                <span key={t.id} className={cn('rounded-full border-2 border-card shadow-sm', i > 0 && '-ml-2')}>
+                  <Avatar id={t.id} size={30} />
+                </span>
+              ))}
+              {hiddenTeammates > 0 && (
+                <span className="-ml-2 flex h-[34px] min-w-[34px] items-center justify-center rounded-full border-2 border-card bg-muted px-1 text-[11px] font-bold text-foreground">
+                  +{hiddenTeammates}
+                </span>
+              )}
+            </Link>
+          ) : (
+            <Link
+              href={routes.projectShare(project.id)}
+              title="Invite people to this project"
+              className="flex shrink-0 items-center gap-1.5 rounded-btn border border-border bg-card px-3 py-2 text-[13px] font-semibold text-foreground hover:bg-muted"
+            >
+              <UserPlus size={15} strokeWidth={2} /> Invite
+            </Link>
+          )
         )}
         <button onClick={() => project ? onShowNewTask() : onShowNewProject()} aria-label={project ? 'New task' : 'New project'} className={cn(
           'flex shrink-0 cursor-pointer items-center gap-1.5 rounded-btn border-0 bg-primary text-[13px] font-semibold text-primary-foreground shadow-[0_1px_3px_rgba(254,128,41,0.3)] transition-colors hover:bg-accent-dark',
@@ -178,7 +209,10 @@ export const TopBar = forwardRef<TopBarHandle, {
         <div ref={userMenuRef} className="relative">
           <button
             onClick={() => setUserMenuOpen(o => !o)}
-            title={myName}
+            title={`${myName}: account menu`}
+            aria-label={`${myName}: account menu`}
+            aria-haspopup="menu"
+            aria-expanded={userMenuOpen}
             className={cn(
               'flex shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-card bg-(--data-color) font-extrabold text-white shadow-[0_1px_3px_rgba(0,0,0,0.12)] outline-none p-0',
               isMobile ? 'h-[34px] w-[34px] text-xs' : 'h-9 w-9 text-[13px]',

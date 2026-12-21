@@ -151,9 +151,11 @@ describe('Share authorization (file owner vs roles)', () => {
       source.includes('MANAGE_MEMBERS'),
       'share route must require MANAGE_MEMBERS for non-owners',
     );
+    // The uploader still has to belong to the project (VIEW_PROJECT); a
+    // removed uploader keeps no sharing power.
     assert.ok(
-      source.includes('file.uploadedById !== user.id'),
-      'share route must check if caller is the file owner before requiring MANAGE_MEMBERS',
+      source.includes("file.uploadedById === user.id ? 'VIEW_PROJECT' : 'MANAGE_MEMBERS'"),
+      'share route must require VIEW_PROJECT for the uploader and MANAGE_MEMBERS for anyone else',
     );
   });
 

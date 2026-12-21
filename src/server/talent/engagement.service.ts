@@ -2,6 +2,7 @@ import { db } from '@/server/db/client';
 import { SUPPORTED_PAYMENT_CURRENCIES } from '@/server/config/currency';
 import { Prisma } from '@prisma/client';
 import { AuthError } from '@/server/auth/authorization';
+import { PROJECT_PERMISSIONS } from '@/server/auth/capabilities';
 import {
   CreateEngagementInput,
   UpdateEngagementInput,
@@ -41,7 +42,7 @@ function assertFundableCurrency(currency: string) {
 export async function createDraftEngagement(userId: string, input: CreateEngagementInput) {
   assertFundableCurrency(input.currency);
 
-  // 1. Verify task access (must be project member with EDIT_TASK capability)
+  // 1. Verify the caller may hire for this task's project (MANAGE_TALENT).
   const task = await db.task.findUnique({
     where: { id: input.taskId },
     select: {
@@ -60,17 +61,18 @@ export async function createDraftEngagement(userId: string, input: CreateEngagem
   }
 
   const membership = task.project.members[0];
-  if (!membership || !['OWNER', 'ADMIN', 'PROJECT_MANAGER'].includes(membership.role)) {
-    throw new ServiceError('You must be a project manager, admin, or owner to create an engagement.', 403);
+  if (!membership || !PROJECT_PERMISSIONS.MANAGE_TALENT.includes(membership.role)) {
+    throw new ServiceError('Only a project owner or admin can hire for this task.', 403);
   }
 
   // 2. Verify professional profile exists and is active
   const professionalProfile = await db.professionalProfile.findUnique({
     where: { id: input.professionalProfileId },
-    select: { id: true, userId: true, status: true },
+    select: { id: true, userId: true, status: true, visibility: true },
   });
 
-  if (!professionalProfile) {
+  // A hidden profile is treated as missing so its existence isn't revealed.
+  if (!professionalProfile || professionalProfile.visibility !== 'FLOWDEK_USERS') {
     throw new ServiceError('Professional profile not found.', 404);
   }
   if (professionalProfile.status !== 'PUBLISHED') {
@@ -929,8 +931,9 @@ export async function getEngagementDetail(userId: string, engagementId: string) 
       where: {
         projectId: engagement.task.projectId,
         userId,
-        role: { in: ['OWNER', 'ADMIN'] },
+        role: { in: PROJECT_PERMISSIONS.MANAGE_TALENT },
       },
+      select: { userId: true },
     });
 
     if (!projectMember) {

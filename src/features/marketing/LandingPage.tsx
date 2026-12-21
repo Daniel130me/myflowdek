@@ -5,6 +5,7 @@ import { routes } from '@/shared/navigation/routes';
 import { BENTO_FEATURES, FILE_STORAGE_PROVIDERS, GETTING_STARTED_STEPS, LANDING_FAQS, PROJECT_VIEWS } from './landing-content';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, GHOST_LINK } from './buttons';
 import { Reveal, Stagger, StaggerItem } from './components/Reveal';
+import { HeroEnter } from './components/HeroEnter';
 import { SectionHeading } from './components/SectionHeading';
 import { HeroShowcase } from './components/HeroShowcase';
 import { FeatureVisual } from './components/FeatureVisuals';
@@ -18,9 +19,9 @@ import { CtaBanner } from './components/CtaBanner';
  *
  * The page is a Server Component for copy and SEO; the animated pieces
  * (hero showcase, view tabs, FAQ accordion, reveal-on-scroll wrappers) are
- * small client islands. Colours come from the theme tokens in globals.css,
- * so light and dark mode both work, and every claim maps to a feature that
- * exists in the product today.
+ * small client islands. Colours come from the theme tokens in globals.css;
+ * public pages always render light (see AppThemeProvider). Every claim
+ * maps to a feature that exists in the product today.
  */
 export function LandingPage() {
   return (
@@ -48,27 +49,27 @@ function Hero() {
       </div>
 
       <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 md:pt-20">
-        <Stagger className="mx-auto flex max-w-3xl flex-col items-center text-center" gap={0.12}>
-          <StaggerItem>
+        <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          <HeroEnter step={0}>
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-dark dark:text-[#FE8029]">
               <Sparkles size={14} aria-hidden="true" />
               Free for everyone — no credit card required
             </span>
-          </StaggerItem>
-          <StaggerItem>
+          </HeroEnter>
+          <HeroEnter step={1}>
             <h1 className="mt-5 text-balance text-4xl font-extrabold leading-[1.08] tracking-[-1.2px] sm:text-5xl lg:text-[3.6rem]">
               Plan, track and deliver projects <span className="bg-linear-to-r from-primary to-accent-bright bg-clip-text text-transparent">your whole team can follow</span>
             </h1>
-          </StaggerItem>
-          <StaggerItem>
+          </HeroEnter>
+          <HeroEnter step={2}>
             <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
               Boards, timelines, sheets and calendars. Budgets, approvals and automations. Plus an AI assistant that
               answers questions about the work. Everything in one workspace — and your files always stay in your own
               cloud.
             </p>
-          </StaggerItem>
-          <StaggerItem>
-            <div className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+          </HeroEnter>
+          <HeroEnter step={3}>
+            <div className="mt-8 mb-6 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <Link href={routes.signup()} className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
                 Get started free
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -77,8 +78,8 @@ function Hero() {
                 See what's inside
               </Link>
             </div>
-          </StaggerItem>
-          <StaggerItem>
+          </HeroEnter>
+          <HeroEnter step={4}>
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <CreditCard size={14} className="text-green" aria-hidden="true" />
@@ -93,8 +94,8 @@ function Hero() {
                 Nothing to cancel
               </span>
             </div>
-          </StaggerItem>
-          <StaggerItem>
+          </HeroEnter>
+          <HeroEnter step={5}>
             <ul className="mt-6 flex flex-wrap items-center justify-center gap-2" aria-label="Project views">
               {PROJECT_VIEWS.map(({ icon: Icon, label }) => (
                 <li key={label} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm">
@@ -103,8 +104,8 @@ function Hero() {
                 </li>
               ))}
             </ul>
-          </StaggerItem>
-        </Stagger>
+          </HeroEnter>
+        </div>
 
         <div className="mt-14">
           <HeroShowcase />
@@ -159,7 +160,7 @@ function FilesOwnership() {
             We store your work, not your files
           </h2>
           <p className="mt-4 text-pretty text-base leading-relaxed text-muted-foreground">
-            Connect your own Google Drive, OneDrive or Dropbox and files live exactly where they already do. Swifter
+            Connect your own Google Drive and files live exactly where they already do. Swifter
             Manager keeps lightweight metadata — names, links, task associations — so files appear right beside the
             work without ever being uploaded to us.
           </p>
@@ -181,6 +182,7 @@ function FilesOwnership() {
                 <span key={provider.name} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground">
                   <provider.icon size={13} className="text-teal" aria-hidden="true" />
                   {provider.name}
+                  {!provider.available && <span className="font-medium text-ink-faint">· coming soon</span>}
                 </span>
               ))}
             </div>

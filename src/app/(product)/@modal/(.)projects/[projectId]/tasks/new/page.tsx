@@ -7,6 +7,7 @@ import { useAppStore } from '@/features/core/store/useAppStore';
 import { useProjectMembers } from '@/features/core/components/ui';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
 import { routes } from '@/shared/navigation/routes';
+import { useConnectedFileMutations } from '@/features/core/hooks/useConnectedFileMutations';
 import { getSingleParam } from '@/shared/utils/routeParams';
 
 /**
@@ -27,6 +28,7 @@ function InterceptedNewTaskInner() {
   const tasks = state.tasksByProject[projectId] || [];
   const tags = state.tagsByProject[projectId] || [];
   const { members } = useProjectMembers(projectId);
+  const fileMutations = useConnectedFileMutations(projectId);
 
   // Only honour the param when the referenced task exists in this project;
   // a stale or hand-edited URL falls back to "None (top-level task)".
@@ -43,8 +45,11 @@ function InterceptedNewTaskInner() {
       members={members}
       defaultParentId={defaultParentId}
       onClose={close}
-      onCreate={async input => {
+      uploadProvider={fileMutations.uploadProvider}
+      onCreate={async (input, attachments) => {
         const id = await state.addTask(projectId, input);
+        // Upload before opening the task so its attachment list is complete.
+        if (id && attachments.length) await fileMutations.uploadFiles(attachments, id);
         if (id) router.replace(routes.task(projectId, id));
         return id;
       }}

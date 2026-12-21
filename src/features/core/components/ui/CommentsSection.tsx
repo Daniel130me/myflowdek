@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Send, Trash2, Pencil, Reply, ChevronDown, ChevronRight, MessageSquare, Paperclip, X, FileText } from 'lucide-react';
 import { type Comment, type ActivityEntry, type Reaction, type MemberInfo, type FileItem } from '@/features/core/model';
 import { Avatar } from './Avatar';
+import { DeviceFilePicker } from './DeviceFilePicker';
 import { Field } from './Field';
 import { useMemberDirectory } from './MemberDirectory';
 import { MarkdownPreview } from './MarkdownDescription';
@@ -34,16 +35,37 @@ interface CommentsSectionProps {
   currentUserId?: string;
   files?: FileItem[];
   onViewFile?: (fileId: string) => void;
+  /**
+   * Upload files from the device to this task. When it resolves with the
+   * new file ids they're attached to the comment being written.
+   */
+  onUploadFiles?: (files: File[]) => void | Promise<void | string[]>;
 }
 
 export function CommentsSection({
   taskId, comments, activity, onAddComment, onDeleteComment, onEditComment, onToggleReaction,
-  currentUserId = '', files = [], onViewFile,
+  currentUserId = '', files = [], onViewFile, onUploadFiles,
 }: CommentsSectionProps) {
   const [text, setText] = useState('');
   const [selectedFileIds, setSelectedFileIds] = useState<string[]>([]);
   const [selectedMentionIds, setSelectedMentionIds] = useState<string[]>([]);
   const [showFilePicker, setShowFilePicker] = useState(false);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+
+  /** Upload device files, then attach the ones that made it to this comment. */
+  async function uploadAndAttach(picked: File[]) {
+    if (!onUploadFiles) return;
+    setUploadingFiles(true);
+    try {
+      const uploadedIds = await onUploadFiles(picked);
+      if (Array.isArray(uploadedIds) && uploadedIds.length > 0) {
+        setSelectedFileIds(current => Array.from(new Set([...current, ...uploadedIds])));
+        setShowFilePicker(false);
+      }
+    } finally {
+      setUploadingFiles(false);
+    }
+  }
   const [activeTab, setActiveTab] = useState<'comments' | 'activity'>('comments');
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -532,9 +554,14 @@ export function CommentsSection({
             <Avatar id={currentUserId} size={28} />
             <div className="relative flex-1">
               {showFilePicker && (
-                <div className="absolute inset-x-0 bottom-full z-[12] mb-1.5 max-h-[220px] overflow-y-auto rounded-btn border border-border bg-card p-1.5 shadow-[0_10px_25px_rgba(15,23,42,0.12)]">
+                <div className="absolute inset-x-0 bottom-full z-[12] mb-1.5 max-h-[300px] overflow-y-auto rounded-btn border border-border bg-card p-1.5 shadow-[0_10px_25px_rgba(15,23,42,0.12)]">
+                  {onUploadFiles && (
+                    <div className="mb-1.5">
+                      <DeviceFilePicker onSelect={uploadAndAttach} busy={uploadingFiles} />
+                    </div>
+                  )}
                   {files.length === 0 ? (
-                    <div className="px-3 py-2.5 text-xs text-muted-foreground">No project files are available yet.</div>
+                    <div className="px-3 py-2.5 text-xs text-muted-foreground">{onUploadFiles ? 'No project files yet. Upload one above.' : 'No project files are available yet.'}</div>
                   ) : files.map(file => {
                     const selected = selectedFileIds.includes(file.id);
                     return (
@@ -607,7 +634,7 @@ export function CommentsSection({
               <button
                 type="button"
                 onClick={() => setShowFilePicker(open => !open)}
-                aria-label="Attach project files"
+                aria-label="Attach files"
                 aria-expanded={showFilePicker}
                 className={cn('absolute bottom-[7px] left-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg border-0', showFilePicker ? 'bg-[rgba(254,128,41,0.10)] text-primary' : 'bg-transparent text-muted-foreground')}
               ><Paperclip size={18} aria-hidden="true" /></button>

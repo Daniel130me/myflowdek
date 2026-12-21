@@ -43,6 +43,11 @@ export const PROJECT_PERMISSIONS = {
   CREATE_COMMENT: ['OWNER', 'ADMIN', 'MEMBER'] as ProjectRole[],
   /** Upload files. */
   UPLOAD_FILES: ['OWNER', 'ADMIN', 'MEMBER'] as ProjectRole[],
+  /**
+   * See every project file, including restricted ones, and change who can
+   * see any file. A file's uploader can always manage their own file.
+   */
+  MANAGE_FILE_ACCESS: ['OWNER', 'ADMIN'] as ProjectRole[],
   /** Delete files (managers can delete any; members only their own). */
   DELETE_FILES: ['OWNER', 'ADMIN'] as ProjectRole[],
   /** Bulk operations on tasks. */
@@ -55,6 +60,12 @@ export const PROJECT_PERMISSIONS = {
   MANAGE_DEPENDENCIES: ['OWNER', 'ADMIN', 'MEMBER'] as ProjectRole[],
   /** Approve submitted timesheet entries. */
   APPROVE_TIMESHEETS: ['OWNER', 'ADMIN'] as ProjectRole[],
+  /**
+   * Hire through the Talent Network: publish a task as an opportunity, invite
+   * professionals, manage proposals and create engagements. Kept to managers
+   * because each of these shares task details with people outside the project.
+   */
+  MANAGE_TALENT: ['OWNER', 'ADMIN'] as ProjectRole[],
 } as const;
 
 export type ProjectCapability = keyof typeof PROJECT_PERMISSIONS;

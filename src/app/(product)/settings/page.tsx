@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Building2, Users, Mail, Settings, Trash2, Crown, Shield, UserMinus, Send, HardDrive, AlertTriangle, X } from 'lucide-react';
+import { Building2, Users, Mail, Settings, Trash2, Crown, Shield, UserMinus, Send, HardDrive, AlertTriangle, X, RotateCw, Lightbulb } from 'lucide-react';
 import { useWorkspaces } from '@/features/core/hooks/useWorkspaces';
 import { useAuth } from '@/features/core/components/auth';
 import { useViewport } from '@/features/core/hooks/useViewport';
@@ -14,6 +14,9 @@ import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
 import { SettingsSection } from '@/features/core/components/settings/SettingsSection';
 import { AccountSettings } from '@/features/core/components/settings/AccountSettings';
+import { extractErrorMessage } from '@/lib/api-client';
+import { TableSkeleton } from '@/components/ui/skeleton';
+import { showAllPageGuides } from '@/features/core/components/ui/PageExample';
 
 interface WorkspaceMember {
   userId: string;
@@ -80,12 +83,17 @@ export default function WorkspaceSettingsPage() {
   const [members, setMembers] = useState<WorkspaceMember[]>([]);
   const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [storageConnections, setStorageConnections] = useState<StorageConnection[]>([]);
-  const [loading, setLoading] = useState(true);
+  // `loaded` is false only until the first fetch for this workspace returns:
+  // counts and empty states wait for it, while later refreshes (after an
+  // invite or role change) keep showing the current lists instead of a
+  // "Loading…" flash and a "(0)" count.
+  const [loaded, setLoaded] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('MEMBER');
   const [inviting, setInviting] = useState(false);
   const [revokingInvitationId, setRevokingInvitationId] = useState<string | null>(null);
   const [invitationToRevoke, setInvitationToRevoke] = useState<Invitation | null>(null);
+  const [resendingInvitationId, setResendingInvitationId] = useState<string | null>(null);
 
   const processedToastRef = useRef<string | null>(null);
 
@@ -108,9 +116,15 @@ export default function WorkspaceSettingsPage() {
     if (selectedWs) setName(selectedWs.name);
   }, [selectedWs]);
 
+  // A different workspace starts from an empty, not-yet-loaded state.
+  useEffect(() => {
+    setLoaded(false);
+    setMembers([]);
+    setInvitations([]);
+  }, [workspaceId]);
+
   const fetchAll = useCallback(async () => {
     if (!workspaceId) return;
-    setLoading(true);
     try {
       const [memRes, invRes, storageRes] = await Promise.all([
         fetch(`/api/workspaces/${workspaceId}/members`),
@@ -121,7 +135,7 @@ export default function WorkspaceSettingsPage() {
       if (invRes.ok) setInvitations((await invRes.json()).invitations ?? []);
       if (storageRes.ok) setStorageConnections((await storageRes.json()).connections ?? []);
     } catch { /* network error */ }
-    finally { setLoading(false); }
+    finally { setLoaded(true); }
   }, [workspaceId]);
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
@@ -182,6 +196,25 @@ export default function WorkspaceSettingsPage() {
       return false;
     } finally {
       setRevokingInvitationId(null);
+    }
+  };
+
+  const handleResendInvitation = async (invitation: Invitation) => {
+    if (!workspaceId || resendingInvitationId) return;
+    setResendingInvitationId(invitation.id);
+    try {
+      const res = await fetch(`/api/workspaces/${workspaceId}/invitations/${invitation.id}/resend`, { method: 'POST' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(extractErrorMessage(data, res.status));
+      const renewed: Invitation = data.invitation;
+      setInvitations((current) => current.map((item) => (item.id === renewed.id ? { ...item, ...renewed } : item)));
+      toast.success(`Invitation sent again to ${invitation.email}`, {
+        description: 'The earlier link no longer works.',
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not resend the invitation');
+    } finally {
+      setResendingInvitationId(null);
     }
   };
 
@@ -258,12 +291,16 @@ export default function WorkspaceSettingsPage() {
     }
   };
 
+  // While the workspace list is still loading there is no selection yet;
+  // show the page skeleton instead of a false "No workspace selected".
   if (!workspaceId) {
+    if (ws.loading) return <TableSkeleton />;
     return <div className="p-10 text-muted-foreground">No workspace selected.</div>;
   }
 
   const isOwner = selectedWs?.role === 'OWNER';
   const canManageInvitations = isOwner || selectedWs?.role === 'ADMIN';
+  const pendingInvitations = invitations.filter((invitation) => invitation.status === 'PENDING');
 
   return (
     <div className={cn('min-h-full bg-background text-foreground', isMobile ? 'pt-[18px]' : 'pt-1')}>
@@ -274,6 +311,20 @@ export default function WorkspaceSettingsPage() {
 
         {/* Personal account: profile + password (workspace settings follow). */}
         <AccountSettings />
+
+        {/* Page guides hidden with their × can be brought back here. */}
+        <SettingsSection title="Page guides" icon={Lightbulb}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[13px] text-muted-foreground">Short guides at the top of each page explain what it is for. You can hide them one by one.</p>
+            <button
+              type="button"
+              onClick={() => { showAllPageGuides(); toast.success('Page guides are back on every page'); }}
+              className="cursor-pointer rounded-lg border border-border bg-card px-3 py-2 text-[13px] font-semibold text-foreground hover:bg-muted"
+            >
+              Show all guides
+            </button>
+          </div>
+        </SettingsSection>
 
         {/* General */}
         <SettingsSection title="General" icon={Building2}>
@@ -338,8 +389,8 @@ export default function WorkspaceSettingsPage() {
         </SettingsSection>
 
         {/* Members */}
-        <SettingsSection title={`Members (${members.length})`} icon={Users}>
-          {loading ? (
+        <SettingsSection title={loaded ? `Members (${members.length})` : 'Members'} icon={Users}>
+          {!loaded ? (
             <div className="text-[13px] text-muted-foreground">Loading members…</div>
           ) : (
             members.map(m => (
@@ -383,7 +434,7 @@ export default function WorkspaceSettingsPage() {
         </SettingsSection>
 
         {/* Invitations */}
-        <SettingsSection title={`Pending Invitations (${invitations.filter(i => i.status === 'PENDING').length})`} icon={Mail}>
+        <SettingsSection title={loaded ? `Pending Invitations (${pendingInvitations.length})` : 'Pending Invitations'} icon={Mail}>
           {/* Invite form */}
           {canManageInvitations && (
             <div className="mb-4 flex flex-wrap gap-2">
@@ -404,13 +455,32 @@ export default function WorkspaceSettingsPage() {
               </button>
             </div>
           )}
-          {invitations.filter(i => i.status === 'PENDING').map(inv => (
+          {pendingInvitations.map(inv => {
+            const expired = new Date(inv.expiresAt).getTime() < Date.now();
+            const resending = resendingInvitationId === inv.id;
+            return (
             <div key={inv.id} className={cn(ROW_BASE, isMobile ? 'items-start' : 'items-center')}>
               <div className={cn(AVATAR_CLASSES, 'bg-border')}><Mail size={14} className="text-muted-foreground" /></div>
               <div className="flex-1">
                 <div className="text-[13px] font-semibold">{inv.email}</div>
-                <div className="text-[11px] text-muted-foreground">Role: {inv.role} · Expires: {formatDate(new Date(inv.expiresAt))}</div>
+                <div className="text-[11px] text-muted-foreground">
+                  Role: {inv.role} · {expired
+                    ? <span className="font-semibold text-red">Expired {formatDate(new Date(inv.expiresAt))}</span>
+                    : <>Expires: {formatDate(new Date(inv.expiresAt))}</>}
+                </div>
               </div>
+              {canManageInvitations && (
+                <button
+                  onClick={() => handleResendInvitation(inv)}
+                  disabled={Boolean(resendingInvitationId)}
+                  className={cn('flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[12px] font-semibold text-foreground', resendingInvitationId ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-muted')}
+                  title="Email a new invitation link"
+                  aria-label={'Resend invitation to ' + inv.email}
+                >
+                  <RotateCw size={12} className={resending ? 'animate-spin' : undefined} aria-hidden="true" />
+                  {resending ? 'Sending…' : 'Resend'}
+                </button>
+              )}
               {canManageInvitations && (
                 <button
                   onClick={() => setInvitationToRevoke(inv)}
@@ -423,8 +493,9 @@ export default function WorkspaceSettingsPage() {
                 </button>
               )}
             </div>
-          ))}
-          {!loading && invitations.filter(i => i.status === 'PENDING').length === 0 && (
+            );
+          })}
+          {loaded && pendingInvitations.length === 0 && (
             <div className="text-[13px] text-muted-foreground">No pending invitations.</div>
           )}
         </SettingsSection>

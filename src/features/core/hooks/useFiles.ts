@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import type { FileItem } from '@/features/core/model';
+import type { FileItem, FileVisibility } from '@/features/core/model';
 
 /** Shape returned by GET /api/projects/:id/files. */
 interface ApiFile {
@@ -18,6 +18,7 @@ interface ApiFile {
   storageProvider: 'GOOGLE_DRIVE' | 'ONEDRIVE' | 'DROPBOX' | null;
   providerWebUrl: string | null;
   mimeType: string | null;
+  visibility?: FileVisibility;
 }
 
 /**
@@ -48,6 +49,7 @@ function mapFile(api: ApiFile): FileItem {
     storageProvider: api.storageProvider ?? null,
     providerWebUrl: api.providerWebUrl ?? null,
     mimeType: api.mimeType ?? null,
+    visibility: api.visibility ?? 'PROJECT',
   };
 }
 

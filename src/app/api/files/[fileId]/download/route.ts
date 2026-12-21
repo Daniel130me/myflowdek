@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import {
   requireAuthenticatedUser,
-  requireProjectCapability,
   authErrorResponse,
 } from '@/server/auth/authorization';
 import { db } from '@/server/db/client';
 import { generatePresignedDownloadUrl } from '@/server/files/r2.service';
+import { requireFileAccess } from '@/server/files/file-access';
 
 /**
  * GET /api/files/:fileId/download
@@ -33,6 +33,9 @@ export async function GET(
     const user = await requireAuthenticatedUser();
     const { fileId } = await params;
 
+    // Project member who may see this file (restricted files included).
+    await requireFileAccess(user.id, fileId);
+
     const file = await db.file.findUnique({
       where: { id: fileId },
       select: {
@@ -50,9 +53,6 @@ export async function GET(
     if (!file) {
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
-
-    // Verify the caller is a member of the file's project.
-    await requireProjectCapability(user.id, file.projectId, 'VIEW_PROJECT');
 
     // Connected-provider files: return the provider's direct web URL.
     // Do NOT proxy the file bytes through Swifter Manager.

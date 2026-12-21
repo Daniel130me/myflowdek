@@ -1,71 +1,65 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useProjectFiles } from './useProjectFiles';
+import { fetchUploadProvider, uploadTaskFiles } from '@/features/files/upload/uploadTaskFiles';
+import { reportUploadOutcome } from '@/features/files/upload/reportUploadOutcome';
 
-interface StorageConnection {
-  provider: 'GOOGLE_DRIVE';
-}
-
-const providerSlug = {
-  GOOGLE_DRIVE: 'google-drive',
-} as const;
-
-/** Provider-backed attachment mutations shared by full and intercepted task views. */
+/**
+ * Provider-backed attachment mutations shared by the task views and the
+ * new-task form.
+ *
+ * The connected provider is looked up once; an upload started before that
+ * lookup finishes waits for it instead of wrongly saying "connect storage".
+ */
 export function useConnectedFileMutations(projectId: string) {
   const { refetch } = useProjectFiles(projectId);
-  const [provider, setProvider] = useState<string>('');
+  const providerRef = useRef<Promise<string | null> | null>(null);
+  // undefined while the lookup runs; null when no storage is connected.
+  const [uploadProvider, setUploadProvider] = useState<string | null | undefined>(undefined);
 
-  useEffect(() => {
-    fetch('/api/storage/connections')
-      .then(async (response) => {
-        if (!response.ok) return;
-        const data = await response.json() as { connections?: StorageConnection[] };
-        const first = data.connections?.[0];
-        if (first) setProvider(providerSlug[first.provider]);
-      })
-      .catch(() => undefined);
+  const resolveProvider = useCallback(() => {
+    providerRef.current ??= fetchUploadProvider();
+    return providerRef.current;
   }, []);
 
-  const uploadFiles = useCallback(async (files: File[], taskId: string) => {
-    if (!provider) {
-      toast.error('Connect a storage provider in Settings before uploading');
-      return;
-    }
-    for (const file of files) {
-      try {
-        const form = new FormData();
-        form.set('provider', provider);
-        form.set('taskId', taskId);
-        form.set('file', file);
-        const response = await fetch('/api/projects/' + projectId + '/files/upload', {
-          method: 'POST',
-          body: form,
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error ?? 'Upload failed');
-        toast.success('Uploaded ' + file.name);
-      } catch (error) {
-        toast.error('Failed to upload ' + file.name, {
-          description: error instanceof Error ? error.message : 'Unknown error',
-        });
-      }
-    }
-    await refetch();
-  }, [projectId, provider, refetch]);
+  useEffect(() => {
+    let active = true;
+    void resolveProvider().then((provider) => { if (active) setUploadProvider(provider); });
+    return () => { active = false; };
+  }, [resolveProvider]);
 
+  /**
+   * Upload device files to the task. Resolves with the ids of the files that
+   * uploaded (after the project's file list is refreshed), so a caller such
+   * as the comment box can attach them straight away.
+   */
+  const uploadFiles = useCallback(async (files: File[], taskId: string): Promise<string[]> => {
+    if (files.length === 0) return [];
+    const provider = await resolveProvider();
+    if (!provider) {
+      toast.error('Connect Google Drive in Settings before uploading');
+      return [];
+    }
+    const outcome = await uploadTaskFiles(projectId, taskId, files, provider);
+    reportUploadOutcome(outcome);
+    await refetch();
+    return outcome.uploaded.map(file => file.id);
+  }, [projectId, refetch, resolveProvider]);
+
+  /** Remove the file's reference from the project. The file stays in the drive. */
   const removeFile = useCallback(async (fileId: string) => {
     try {
       const response = await fetch('/api/files/' + fileId, { method: 'DELETE' });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error ?? 'Delete failed');
       await refetch();
-      toast.success('File removed from connected storage');
+      toast.success('Removed from this project', { description: 'The file is still in your Google Drive.' });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to remove file');
     }
   }, [refetch]);
 
-  return { uploadFiles, removeFile, refetch };
+  return { uploadFiles, removeFile, refetch, uploadProvider };
 }

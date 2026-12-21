@@ -1,5 +1,7 @@
 import { EMAIL_FROM, EMAIL_BRAND_COLOR } from './constants';
 import { sendWithResend } from './resend';
+import { escapeHtml } from './escape-html';
+import { INVITATION_TTL_HOURS } from '@/server/invitations/constants';
 
 /**
  * Transactional email service backed by the Resend HTTP API.
@@ -133,15 +135,15 @@ export async function sendInvitationEmail(
   return sendEmail({
     to: email,
     subject: `You're invited to join "${workspaceName}" on Swifter Manager`,
-    text: `You've been invited to join "${workspaceName}" on Swifter Manager.\n\nClick the link below to accept the invitation:\n\n${link}\n\nThis invitation expires in 24 hours.\n\nIf you weren't expecting this invitation, you can safely ignore this email.`,
+    text: `You've been invited to join "${workspaceName}" on Swifter Manager.\n\nClick the link below to accept the invitation:\n\n${link}\n\nThis invitation expires in ${INVITATION_TTL_HOURS} hours.\n\nIf you weren't expecting this invitation, you can safely ignore this email.`,
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
         <h2 style="color: ${EMAIL_BRAND_COLOR};">You're invited to Swifter Manager!</h2>
-        <p>You've been invited to join <strong>${workspaceName}</strong> on Swifter Manager.</p>
+        <p>You've been invited to join <strong>${escapeHtml(workspaceName)}</strong> on Swifter Manager.</p>
         <p style="margin: 24px 0;">
           <a href="${link}" style="background: ${EMAIL_BRAND_COLOR}; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block;">Accept Invitation</a>
         </p>
-        <p style="color: #6B7280; font-size: 13px;">This invitation expires in 24 hours.</p>
+        <p style="color: #6B7280; font-size: 13px;">This invitation expires in ${INVITATION_TTL_HOURS} hours.</p>
         <p style="color: #6B7280; font-size: 13px;">If you weren't expecting this invitation, you can safely ignore this email.</p>
       </div>
     `,

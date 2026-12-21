@@ -71,7 +71,12 @@ test('accepted engagement grants only scoped task access and preserves the inter
       await db.professionalProfile.update({ where: { id: profile.id }, data: { status } });
       await assert.rejects(createDraftEngagement(client.id, draftInput), /Professional profile is not published/);
     }
-    await db.professionalProfile.update({ where: { id: profile.id }, data: { status: 'PUBLISHED' } });
+    await db.professionalProfile.update({ where: { id: profile.id }, data: { status: 'PUBLISHED', visibility: 'PRIVATE' } });
+    // A hidden profile can't be hired, and the error doesn't reveal it exists.
+    await assert.rejects(createDraftEngagement(client.id, draftInput), /Professional profile not found/);
+    await db.professionalProfile.update({ where: { id: profile.id }, data: { visibility: 'FLOWDEK_USERS' } });
+    // An ordinary project member can't hire on the project's behalf.
+    await assert.rejects(createDraftEngagement(internalAssignee.id, draftInput), /owner or admin can hire/);
     assert.equal(await canAccessTaskAsExternalProfessional(professional.id, task.id), false);
 
     const draft = await createDraftEngagement(client.id, draftInput);

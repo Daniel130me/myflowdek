@@ -105,6 +105,15 @@ function ProductShellInner({ children, modal, onLogout }: { children: React.Reac
     if (createProjectId) router.push(routes.newTask(createProjectId));
   }, [state.showNewTask, state.setShowNewTask, createProjectId, router]);
 
+  // Toolbar Share buttons (Sheet, Timeline, mobile sheet) set a request in the
+  // store; open the project's Share dialog route for it, as above.
+  useEffect(() => {
+    const projectId = state.shareRequestProjectId;
+    if (!projectId) return;
+    state.setShareRequestProjectId(null);
+    router.push(routes.projectShare(projectId));
+  }, [state.shareRequestProjectId, state.setShareRequestProjectId, router]);
+
   // Fetch real project members for the current route so the BulkActionBar
   // assign popover + the TopBar avatar stack + assignee selectors all see
   // real member data. The result is also registered into the global

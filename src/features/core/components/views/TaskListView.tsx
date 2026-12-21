@@ -239,6 +239,9 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
 
   /* Section grouping: when sections exist, group tasks by sectionId */
   const hasSections = sections.length > 0;
+  // "1 task", "3 of 5 tasks"; and an empty list explains why it is empty.
+  const listSubtitle = `${filteredByTag.length}${filteredByTag.length !== tasks.length ? ` of ${tasks.length}` : ''} ${tasks.length === 1 ? 'task' : 'tasks'}`;
+  const emptyMessage = tasks.length === 0 ? 'No tasks yet. Add the first one below.' : 'No tasks match the selected tags.';
   const sortedSections = useMemo(() => [...sections].sort((a, b) => a.position - b.position), [sections]);
   const tasksBySection = useMemo(() => {
     if (!hasSections) return null;
@@ -522,10 +525,10 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
   if (isMobile) {
     return (
       <div>
-        <SectionHeader title="Tasks" subtitle={`${filteredByTag.length}${filteredByTag.length !== tasks.length ? ` of ${tasks.length}` : ''} tasks`} right={headerRight} />
+        <SectionHeader title="Tasks" subtitle={listSubtitle} right={headerRight} />
         <div className="flex flex-col gap-2">
           {mobileSectionsContent || sorted.map(t => renderMobileCard(t))}
-          {sorted.length === 0 && <div className="p-6 text-center text-[13px] text-muted-foreground">No tasks match your search.</div>}
+          {sorted.length === 0 && <div className="p-6 text-center text-[13px] text-muted-foreground">{emptyMessage}</div>}
           <QuickAddRow onQuickAdd={onQuickAdd} placeholder="Type a task name and press Enter..." />
         </div>
       </div>
@@ -537,14 +540,14 @@ export function TaskListView({ tasks, tags = [], projects, currentProjectId, all
   /* ================================================================== */
   return (
     <div>
-      <SectionHeader title="Tasks" subtitle={`${filteredByTag.length}${filteredByTag.length !== tasks.length ? ` of ${tasks.length}` : ''} tasks`} right={headerRight} />
+      <SectionHeader title="Tasks" subtitle={listSubtitle} right={headerRight} />
       {/* Bounded panel: long task lists scroll inside while the column labels
           stay pinned (documents.module.css pattern, audit Table 6.1). */}
       <div className="max-h-[min(600px,70dvh)] overflow-auto rounded-xl border border-border bg-card">
         <div className="min-w-[720px]">
           <div className={cn(GRID_COLS, 'sticky top-0 z-[2] border-b border-border bg-card px-4 py-2.5 text-[11.5px] font-bold tracking-[0.8px] text-muted-foreground')}><div /><div /><div className="sticky left-16 z-[1] bg-card shadow-[inset_-1px_0_0_var(--border)]">TASK</div><div>ASSIGNEE</div><div>DUE DATE</div><div>PRIORITY</div><div>STATUS</div><div /></div>
           {desktopSectionsContent || sorted.map((t, idx) => renderDesktopRow(t, idx))}
-          {sorted.length === 0 && <div className="p-6 text-center text-[13px] text-muted-foreground">No tasks match your search.</div>}
+          {sorted.length === 0 && <div className="p-6 text-center text-[13px] text-muted-foreground">{emptyMessage}</div>}
           <QuickAddRow onQuickAdd={onQuickAdd} placeholder="Type a task name and press Enter..." isDesktop />
           <style>{`
             .fd-task-row:hover .fd-grip-handle { opacity: 1 !important; }

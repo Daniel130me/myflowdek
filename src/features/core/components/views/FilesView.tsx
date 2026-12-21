@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useCallback } from 'react';
-import { Cloud, Trash2, Paperclip, ExternalLink, Share2, Eye } from 'lucide-react';
+import { Cloud, Trash2, Paperclip, ExternalLink, Share2, Eye, Lock, Users } from 'lucide-react';
 import { fmtSize, fmtDate, extOf, type Task, type FileItem } from '@/features/core/model';
 import { Avatar, SectionHeader, FileThumbnail, useMemberDirectory } from '../ui';
 import { useViewport, useHasHover } from '../../hooks/useViewport';
@@ -23,6 +23,7 @@ export function FilesView({
   onLink,
   onViewFile,
   onShareFile,
+  onManageAccess,
 }: {
   files: FileItem[];
   tasks: Task[];
@@ -31,6 +32,8 @@ export function FilesView({
   onLink: (id: string, taskId: string) => void;
   onViewFile: (id: string) => void;
   onShareFile?: (file: FileItem) => void;
+  /** Open "Who can see this file". */
+  onManageAccess?: (file: FileItem) => void;
 }) {
   const { isMobile } = useViewport();
   const { lookup: lookupMember } = useMemberDirectory();
@@ -93,7 +96,10 @@ export function FilesView({
                 <div className="flex gap-3 p-3">
                   <FileThumbnail name={f.name} thumbnailUrl={f.thumbnailUrl} size="md" />
                   <div className="flex min-w-0 flex-1 flex-col justify-center">
-                    <div className="mb-[3px] truncate text-sm font-semibold">{f.name}</div>
+                    <div className="mb-[3px] flex min-w-0 items-center gap-1 text-sm font-semibold">
+                      {f.visibility === 'RESTRICTED' && <Lock size={12} className="shrink-0 text-muted-foreground" aria-label="Only chosen members can see this file" />}
+                      <span className="truncate">{f.name}</span>
+                    </div>
                     <div className="text-xs text-muted-foreground">{fmtSize(f.size)} · {fmtDate(f.uploadedAt)}</div>
                     {linkedTasks.length > 0 && (
                       <div className="mt-[3px] truncate text-[11px] text-primary">
@@ -105,6 +111,9 @@ export function FilesView({
                   <div className="flex gap-0.5 self-start">
                     <button onClick={(e) => { e.stopPropagation(); onViewFile(f.id); }} className={MOBILE_FILE_ACTION} title="Preview file"><Eye size={16} /></button>
                     <button onClick={(e) => handleOpenFile(f, e)} className={MOBILE_FILE_ACTION} title="Open in Cloud Drive"><ExternalLink size={16} /></button>
+                    {onManageAccess && (
+                      <button onClick={(e) => { e.stopPropagation(); onManageAccess(f); }} className={MOBILE_FILE_ACTION} title="Who can see this file" aria-label="Who can see this file"><Users size={16} /></button>
+                    )}
                     {onShareFile && (
                       <button onClick={(e) => { e.stopPropagation(); onShareFile(f); }} className={MOBILE_FILE_ACTION} title="Share in Provider"><Share2 size={16} /></button>
                     )}
@@ -181,7 +190,10 @@ export function FilesView({
               </div>
               {/* Info area */}
               <div className="px-3.5 pt-3 pb-2.5">
-                <div className="mb-1 truncate text-[13.5px] font-semibold">{f.name}</div>
+                <div className="mb-1 flex min-w-0 items-center gap-1 text-[13.5px] font-semibold">
+                  {f.visibility === 'RESTRICTED' && <Lock size={12} className="shrink-0 text-muted-foreground" aria-label="Only chosen members can see this file" />}
+                  <span className="truncate">{f.name}</span>
+                </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Avatar id={f.uploadedBy} size={18} />
@@ -191,6 +203,15 @@ export function FilesView({
                   </div>
                   <span className="text-[11.5px] text-muted-foreground">{fmtDate(f.uploadedAt)}</span>
                 </div>
+                {onManageAccess && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onManageAccess(f); }}
+                    className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1 rounded-md border border-border bg-gray-wash px-2 py-[5px] text-[11.5px] text-muted-foreground"
+                  >
+                    {f.visibility === 'RESTRICTED' ? <Lock size={12} /> : <Users size={12} />}
+                    {f.visibility === 'RESTRICTED' ? 'Only chosen members' : 'Everyone on this project'}
+                  </button>
+                )}
                 {onShareFile && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onShareFile(f); }}

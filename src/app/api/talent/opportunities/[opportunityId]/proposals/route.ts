@@ -4,6 +4,7 @@ import { requireAuthenticatedUser } from '@/server/auth/authorization';
 import { apiError, validationError } from '@/server/http/responses';
 import { createTalentProposalSchema } from '@/server/talent/opportunity.schemas';
 import {
+  canManageOpportunityProposals,
   getOpportunityById,
   listProposalsForOpportunity,
   submitTalentProposal,
@@ -15,13 +16,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ opp
     const { opportunityId } = await params;
     const opportunity = await getOpportunityById(opportunityId, user.id);
 
-    // If current user is the creator/manager of the opportunity, return all proposals
-    if (opportunity.createdBy.id === user.id) {
+    // Proposals are shown to whoever may act on them: the project's talent
+    // managers. Everyone else (including the professionals who applied) gets
+    // an empty list; a professional reads their own via /api/talent/proposals/me.
+    if (await canManageOpportunityProposals(opportunity.id, user.id)) {
       const proposals = await listProposalsForOpportunity(opportunityId);
       return NextResponse.json({ proposals });
     }
 
-    // Otherwise return empty array (or user's own proposals can be fetched via /api/talent/proposals/me)
     return NextResponse.json({ proposals: [] });
   } catch (error) {
     return apiError(error, 'GET /api/talent/opportunities/:opportunityId/proposals');

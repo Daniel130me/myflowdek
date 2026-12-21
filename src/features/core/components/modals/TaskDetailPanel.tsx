@@ -10,7 +10,7 @@ import { FileThumbnail } from '../ui/FileThumbnail';
 import { Field } from '../ui/Field';
 import { TaskWorkspace, TaskWorkspaceSection } from './TaskWorkspace';
 import { SubtasksSection } from '../ui/SubtasksSection';
-import { TagPill, CommentsSection, FollowersSection, TimeTrackingSection, DuplicateTaskDialog, MarkdownDescription } from '../ui';
+import { TagPill, CommentsSection, FollowersSection, TimeTrackingSection, DuplicateTaskDialog, MarkdownDescription, DeviceFilePicker } from '../ui';
 import { selectClasses } from '../ui/styles';
 import { toDateInputValue, differenceInDateOnlyDays } from '@/shared/utils/date-only';
 import { CloudFilePickerModal } from './CloudFilePickerModal';
@@ -47,7 +47,9 @@ interface TaskDetailPanelProps {
   onViewFile?: (fileId: string) => void;
   onRemoveFile?: (fileId: string) => void;
   onLinkFile?: (fileId: string, taskId: string, linked?: boolean) => void;
-  onAddFiles?: (files: File[]) => void;
+  /** Upload files from the device to this task (resolves when done). */
+  /** Upload device files to this task; may resolve with the uploaded file ids. */
+  onAddFiles?: (files: File[]) => void | Promise<void | string[]>;
   onFileAttached?: () => void;
   /* #30: Duplicate with options */
   onDuplicateTaskWithOptions?: (id: string, opts: { includeSubtasks: boolean; includeComments: boolean; includeAttachments: boolean }) => void;
@@ -176,6 +178,7 @@ export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags 
   const [showSectionPicker, setShowSectionPicker] = useState(false);
   const [showProjectFilePicker, setShowProjectFilePicker] = useState(false);
   const [cloudPickerOpen, setCloudPickerOpen] = useState(false);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
   const hasSubtasks = allTasks.some(t => t.parentId === task.id);
   const topLevelTasks = allTasks.filter(t => !t.parentId && t.id !== task.id);
   const otherProjects = projects ? Object.values(projects).filter(p => p.id !== currentProjectId) : [];
@@ -207,15 +210,18 @@ export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags 
               title={f.name}
             >{f.name}</span>
             <div className="flex shrink-0 gap-0.5">
-              <button onClick={(e) => handleOpenProviderFile(f, e)} title="Open in Cloud Drive" className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-muted-foreground"><ExternalLink size={14} /></button>
+              <button onClick={(e) => handleOpenProviderFile(f, e)} title="Open in Cloud Drive" aria-label={`Open ${f.name} in your drive`} className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-muted-foreground"><ExternalLink size={14} /></button>
               {onViewFile && (
-                <button onClick={() => onViewFile(f.id)} title="Preview" className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-muted-foreground"><Eye size={14} /></button>
+                <button onClick={() => onViewFile(f.id)} title="Preview" aria-label={`Preview ${f.name}`} className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-muted-foreground"><Eye size={14} /></button>
               )}
-              {onRemoveFile && (
-                <button onClick={() => onRemoveFile(f.id)} title="Remove" className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-red"><Trash2 size={14} /></button>
-              )}
-              {onLinkFile && (
-                <button onClick={() => onLinkFile(f.id, task.id, false)} title="Unlink from this task" className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-muted-foreground"><Link2 size={14} /></button>
+              {/* On a task, "remove" means take it off this task: the file
+                  stays in the project's Files and in the person's drive.
+                  Removing a file from the whole project lives on the Files
+                  page. Only fall back to it when unlinking is unavailable. */}
+              {onLinkFile ? (
+                <button onClick={() => onLinkFile(f.id, task.id, false)} title="Remove from this task" aria-label={`Remove ${f.name} from this task`} className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-red"><Trash2 size={14} /></button>
+              ) : onRemoveFile && (
+                <button onClick={() => onRemoveFile(f.id)} title="Remove from project" aria-label={`Remove ${f.name} from the project`} className="flex cursor-pointer items-center justify-center border-0 bg-transparent p-1 text-red"><Trash2 size={14} /></button>
               )}
             </div>
           </div>
@@ -260,6 +266,16 @@ export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags 
           </div>
         )}
 
+        {onAddFiles && (
+          <DeviceFilePicker
+            busy={uploadingFiles}
+            onSelect={async (picked) => {
+              setUploadingFiles(true);
+              try { await onAddFiles(picked); } finally { setUploadingFiles(false); }
+            }}
+          />
+        )}
+
         <button
           onClick={() => {
             if (showProjectFilePicker) {
@@ -270,7 +286,7 @@ export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags 
           }}
           className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-btn border-[1.5px] border-dashed border-primary bg-accent px-3 py-2 text-xs font-semibold text-primary"
         >
-          <Plus size={14} /> {showProjectFilePicker ? 'Add more' : 'Add attachment'}
+          <Plus size={14} /> {showProjectFilePicker ? 'Choose from Google Drive' : 'Attach an existing file'}
         </button>
       </div>
     </Field>
@@ -328,7 +344,7 @@ export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags 
 
   /* Shared: comments section */
   const commentsSection = onAddComment ? (
-    <CommentsSection taskId={task.id} comments={comments} activity={activity} files={files} onViewFile={onViewFile} onAddComment={onAddComment || (() => {})} onDeleteComment={onDeleteComment || (() => {})} onEditComment={onEditComment} onToggleReaction={onToggleReaction} currentUserId={currentUserId} />
+    <CommentsSection taskId={task.id} comments={comments} activity={activity} files={files} onViewFile={onViewFile} onUploadFiles={onAddFiles} onAddComment={onAddComment || (() => {})} onDeleteComment={onDeleteComment || (() => {})} onEditComment={onEditComment} onToggleReaction={onToggleReaction} currentUserId={currentUserId} />
   ) : null;
 
   /* Shared: followers section */

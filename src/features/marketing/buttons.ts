@@ -3,8 +3,8 @@
  *
  * The marketing pages are mostly Server Components; a central module keeps
  * every CTA visually identical without shipping a runtime component.
- * Colours come from the theme tokens in globals.css so light and dark mode
- * both work.
+ * Colours come from the theme tokens in globals.css (public pages always
+ * render light; see AppThemeProvider).
  */
 
 export const PRIMARY_BUTTON =

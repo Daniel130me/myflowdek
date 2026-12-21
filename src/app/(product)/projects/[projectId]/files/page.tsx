@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter, useParams, notFound } from 'next/navigation';
 import { FilesView } from '@/features/core/components/views';
-import { CloudFilePickerModal, ShareFileModal } from '@/features/core/components/modals';
+import { CloudFilePickerModal, FileAccessModal, ShareFileModal } from '@/features/core/components/modals';
 import { useAppStore } from '@/features/core/store/useAppStore';
 import { useProjectFiles } from '@/features/core/hooks/useProjectFiles';
 import { useProjectTasks } from '@/features/core/hooks/useProjectTasks';
@@ -33,6 +33,8 @@ export default function ProjectFilesPage() {
   const [provider, setProvider] = useState<string>('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sharingFile, setSharingFile] = useState<FileItem | null>(null);
+  const [accessFile, setAccessFile] = useState<FileItem | null>(null);
+  const closeAccess = useCallback(() => setAccessFile(null), []);
 
   useEffect(() => {
     fetch('/api/storage/connections')
@@ -92,6 +94,7 @@ export default function ProjectFilesPage() {
         onLink={(fileId, linkedTaskId) => state.linkFile(projectId, fileId, linkedTaskId)}
         onViewFile={(fileId) => router.push(routes.file(projectId, fileId))}
         onShareFile={(file) => setSharingFile(file)}
+        onManageAccess={(file) => setAccessFile(file)}
       />
 
       <CloudFilePickerModal
@@ -102,6 +105,17 @@ export default function ProjectFilesPage() {
           refetch();
         }}
       />
+
+      {accessFile && (
+        <FileAccessModal
+          projectId={projectId}
+          fileId={accessFile.id}
+          fileName={accessFile.name}
+          uploadedById={accessFile.uploadedBy}
+          onClose={closeAccess}
+          onSaved={() => { refetch(); }}
+        />
+      )}
 
       {sharingFile && (
         <ShareFileModal

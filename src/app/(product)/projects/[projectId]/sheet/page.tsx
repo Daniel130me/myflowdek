@@ -47,6 +47,7 @@ export default function ProjectSheetPage() {
   return (
     <SheetView
       projectId={projectId}
+      projectName={state.projects[projectId]?.name}
       tasks={filteredTasks}
       onOpenTask={id=>router.push(routes.task(projectId,id))}
       onUpdate={(id, patch) => state.updateTask(projectId, id, patch)}
