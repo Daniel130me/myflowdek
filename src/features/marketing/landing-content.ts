@@ -1,25 +1,37 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  Bot,
+  Boxes,
   CalendarDays,
   ChartGantt,
   ClipboardCheck,
   Columns3,
   FileText,
+  Files,
+  FolderSync,
+  Fingerprint,
+  HardDrive,
+  KeyRound,
+  Lock,
+  ReceiptText,
+  ScrollText,
   ShieldAlert,
   Sparkles,
   Table2,
   Target,
+  UserPlus,
   Users,
   Wallet,
   Workflow,
 } from 'lucide-react';
 
 /**
- * Copy for the public landing page.
+ * Copy for the public marketing pages (landing, features, pricing, security).
  *
  * Every claim here describes a feature that exists in the app today. Do not
- * add customer logos, testimonials, usage numbers or prices unless the
- * product can back them up.
+ * add customer logos, testimonials, usage numbers or invented prices unless
+ * the product can back them up. Pricing claims come from the owner: the
+ * product is free for everyone during launch, with no card required.
  */
 
 export interface LandingFeature {
@@ -36,61 +48,250 @@ export const PROJECT_VIEWS: ReadonlyArray<{ icon: LucideIcon; label: string }> =
   { icon: CalendarDays, label: 'Calendar' },
 ];
 
-export const LANDING_FEATURES: ReadonlyArray<LandingFeature> = [
+/** Cloud storage providers the app connects to for project files. */
+export const FILE_STORAGE_PROVIDERS: ReadonlyArray<{ name: string; icon: LucideIcon }> = [
+  { name: 'Google Drive', icon: HardDrive },
+  { name: 'OneDrive', icon: HardDrive },
+  { name: 'Dropbox', icon: HardDrive },
+];
+
+/**
+ * Bento-grid features for the landing page. `visual` selects the small
+ * hand-drawn illustration rendered inside the card; `wide` cards span two
+ * columns on large screens.
+ */
+export interface BentoFeature {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  visual: 'timeline' | 'views' | 'automation' | 'budget' | 'ai' | 'raid' | 'approvals' | 'docs' | 'team' | 'goals';
+  wide?: boolean;
+}
+
+export const BENTO_FEATURES: ReadonlyArray<BentoFeature> = [
   {
     icon: ChartGantt,
     title: 'Timelines with dependencies',
-    description: 'Plan work on a timeline, link tasks that depend on each other and see the critical path.',
+    description: 'Lay the plan out on a timeline, link tasks that depend on each other, and let the critical path show you what can slip and what cannot.',
+    visual: 'timeline',
+    wide: true,
   },
   {
     icon: Columns3,
-    title: 'Boards, sheets and calendars',
-    description: 'Every project opens as a board, timeline, sheet or calendar, so each person works the way they like.',
+    title: 'Every view your team wants',
+    description: 'Board, timeline, sheet and calendar — same project, four ways to work it.',
+    visual: 'views',
   },
   {
-    icon: ShieldAlert,
-    title: 'Risks and issues',
-    description: 'Keep a RAID log of risks, assumptions, issues and dependencies next to the work they affect.',
-  },
-  {
-    icon: Target,
-    title: 'Goals',
-    description: 'Set goals and track progress toward them across your projects.',
+    icon: Workflow,
+    title: 'Automations',
+    description: 'Rules handle the routine updates, like acting on tasks as their due date arrives.',
+    visual: 'automation',
   },
   {
     icon: Wallet,
     title: 'Budgets and timesheets',
-    description: 'Track spending against budget and log time against tasks.',
+    description: 'Track spending against budget and log hours against tasks, in the same place as the work.',
+    visual: 'budget',
+  },
+  {
+    icon: Sparkles,
+    title: 'AI assistant',
+    description: 'Ask a project a question and get a straight answer about where things stand.',
+    visual: 'ai',
+  },
+  {
+    icon: ShieldAlert,
+    title: 'Risks and issues (RAID)',
+    description: 'A living RAID log — risks, assumptions, issues, dependencies — next to the work it affects.',
+    visual: 'raid',
   },
   {
     icon: ClipboardCheck,
     title: 'Forms and approvals',
     description: 'Collect requests with forms and route work for sign-off before it moves on.',
-  },
-  {
-    icon: Workflow,
-    title: 'Automations',
-    description: 'Let rules handle routine updates, like acting on tasks as their due date arrives.',
+    visual: 'approvals',
+    wide: true,
   },
   {
     icon: FileText,
-    title: 'Documents and files',
-    description: 'Start project documents from templates and keep files with the project.',
+    title: 'Documents from templates',
+    description: 'Start briefs, specs and reports from ready-made templates instead of a blank page.',
+    visual: 'docs',
+  },
+  {
+    icon: Target,
+    title: 'Goals',
+    description: 'Set goals and watch progress roll up across your projects.',
+    visual: 'goals',
   },
   {
     icon: Users,
-    title: 'Team and talent',
-    description: 'Invite your team with clear roles, and find outside professionals when you need extra hands.',
-  },
-  {
-    icon: Sparkles,
-    title: 'AI assistant',
-    description: 'Ask questions about a project and get a summary of where things stand.',
+    title: 'Teams with clear roles',
+    description: 'Invite the team, assign work with clear roles, and keep outside professionals scoped to what they need.',
+    visual: 'team',
   },
 ];
 
+/** Steps for the landing "how it works" strip. */
 export const GETTING_STARTED_STEPS: ReadonlyArray<{ title: string; description: string }> = [
-  { title: 'Create your workspace', description: 'Sign up and set up a workspace for your team in a couple of minutes.' },
+  { title: 'Create your workspace', description: 'Sign up and set up a workspace for your team in a couple of minutes — no card, no plan picker.' },
   { title: 'Start a project', description: 'Begin from a blank project or a template, then add tasks, dates and owners.' },
   { title: 'Bring in your team', description: 'Invite teammates, assign work and follow progress from one place.' },
+];
+
+/** Landing FAQ, answered without spin. */
+export const LANDING_FAQS: ReadonlyArray<{ question: string; answer: string }> = [
+  {
+    question: 'Is Swifter Manager really free?',
+    answer: 'Yes — every feature is free for everyone right now. There is no credit card, no trial clock and no plan picker. When paid plans arrive someday, existing work stays yours and we will always tell you well in advance.',
+  },
+  {
+    question: 'Do you store our files on your servers?',
+    answer: 'No. Files live in your own connected cloud storage — Google Drive, OneDrive or Dropbox. Swifter Manager stores only lightweight metadata (names, links, task associations) so the app can show what is where. Your file bytes never sit with us.',
+  },
+  {
+    question: 'What can I actually manage in it?',
+    answer: 'Projects with board, timeline, sheet and calendar views, task dependencies, RAID logs, goals, budgets, timesheets, forms, approvals, automations, documents and files — plus an AI assistant that answers questions about a project.',
+  },
+  {
+    question: 'Do my teammates need training to use it?',
+    answer: 'The views behave like the tools people already know: a board like a kanban, a sheet like a spreadsheet, a calendar like a calendar. Most teammates only need the view they prefer.',
+  },
+  {
+    question: 'Can I use it solo, or is it team-only?',
+    answer: 'Both. Plenty of people run their own projects solo; when the team grows you invite them with clear roles, and nobody collides in someone else\u2019s spreadsheet anymore.',
+  },
+  {
+    question: 'What happens to my data if I stop using it?',
+    answer: 'Your projects are yours. Files were always in your own cloud, and your workspace data can be deleted. We do not hold your work hostage.',
+  },
+];
+
+/**
+ * Pricing page data. The product is free for all during launch — owner
+ * decision — so the page sells "free, honestly" instead of fake tiers.
+ */
+export const FREE_PLAN_INCLUDES: ReadonlyArray<{ icon: LucideIcon; title: string; items: string[] }> = [
+  {
+    icon: ChartGantt,
+    title: 'Plan',
+    items: ['Projects with board, timeline, sheet and calendar views', 'Task dependencies and the critical path', 'Goals that roll up across projects'],
+  },
+  {
+    icon: Wallet,
+    title: 'Track',
+    items: ['Budgets with spending tracking', 'Timesheets with hours against tasks', 'Reports on where each project stands'],
+  },
+  {
+    icon: ClipboardCheck,
+    title: 'Control',
+    items: ['Forms to collect structured requests', 'Approval routing before work moves on', 'RAID log for risks, assumptions, issues and dependencies'],
+  },
+  {
+    icon: Workflow,
+    title: 'Automate',
+    items: ['Automation rules for routine updates', 'Due-date driven task actions', 'Inbox notifications for what changed'],
+  },
+  {
+    icon: Files,
+    title: 'Docs and files',
+    items: ['Project documents from templates', 'Files connected to your own Drive, OneDrive or Dropbox', 'Files stay in your cloud — we keep metadata only'],
+  },
+  {
+    icon: Users,
+    title: 'Team',
+    items: ['Clear roles for every teammate', 'Talent network to find outside professionals', 'AI assistant for project questions'],
+  },
+];
+
+export const PRICING_FAQS: ReadonlyArray<{ question: string; answer: string }> = [
+  {
+    question: 'What does "free" actually cover?',
+    answer: 'Everything on this page. There are no feature gates, no seat limits to work around and no "upgrade to unlock" badges anywhere in the product.',
+  },
+  {
+    question: 'Why is it free? What is the catch?',
+    answer: 'The product is in its launch phase, and the owner wants teams using it before any pricing exists. No card is taken now, none is stored, and there is nothing to cancel.',
+  },
+  {
+    question: 'Will I have to pay later?',
+    answer: 'Paid plans may arrive one day — that is normal for software. If they do, we will tell you well in advance, and you will keep access to what you have already built.',
+  },
+  {
+    question: 'Do I need a credit card to sign up?',
+    answer: 'No. Sign-up asks for an email and a password. There is no billing page, no card field and no payment connection anywhere.',
+  },
+  {
+    question: 'If it is free, is our data the product?',
+    answer: 'No. Your files stay in your own cloud storage and are never uploaded to us. Your workspace content is yours to export or delete.',
+  },
+];
+
+/** Security page: claims map to implemented behaviour (see docs/ARCHITECTURE.md). */
+export const SECURITY_POINTS: ReadonlyArray<{ icon: LucideIcon; title: string; description: string }> = [
+  {
+    icon: FolderSync,
+    title: 'Your files never live with us',
+    description: 'Project files stay in your connected Google Drive, OneDrive or Dropbox. Swifter Manager stores metadata — names, links and task associations — so the app can show what is where, but the bytes themselves remain in your cloud, under your account.',
+  },
+  {
+    icon: KeyRound,
+    title: 'Provider credentials are encrypted',
+    description: 'When you connect a storage provider, the access token is encrypted with a dedicated 32-byte key before it is stored, and it is only decrypted in-memory for the duration of a request.',
+  },
+  {
+    icon: Users,
+    title: 'Roles that mean something',
+    description: 'Workspace and project permissions come from explicit member roles — owner, admin, contributor and guest — never from a job title or an email domain.',
+  },
+  {
+    icon: ScrollText,
+    title: 'An audit log that does not blink',
+    description: 'Sensitive actions across the workspace are written to an audit log, so there is always a record of who did what, and when.',
+  },
+  {
+    icon: Lock,
+    title: 'Passwords the boring, correct way',
+    description: 'Passwords are hashed with bcrypt, never stored in plain text, and sign-in is rate-limited per IP and per account with a widening backoff for repeated failures.',
+  },
+  {
+    icon: Fingerprint,
+    title: 'You decide who is inside',
+    description: 'Nobody joins a workspace by accident. People get in because you invited them, and offboarding a member never erases the project history they contributed to.',
+  },
+];
+
+/** Security page: the file-flow explanation, step by step. */
+export const FILE_FLOW_STEPS: ReadonlyArray<{ title: string; description: string }> = [
+  {
+    title: 'You connect your own cloud',
+    description: 'Link Google Drive, OneDrive or Dropbox to your workspace. The connection token is encrypted before it is stored.',
+  },
+  {
+    title: 'Files stay where they are',
+    description: 'Anything you attach — or pick from Drive — is referenced, not copied. There is no bucket of ours holding your files.',
+  },
+  {
+    title: 'The app shows you what is where',
+    description: 'Lightweight metadata lets files appear beside tasks, timelines and documents, without the bytes ever passing through our servers.',
+  },
+  {
+    title: 'Disconnect and it is done',
+    description: 'Remove the connection and the app simply stops seeing the files. They remain in your cloud, exactly as they were.',
+  },
+];
+
+/** Small chips used in the hero's product window, and on the features page. */
+export const HERO_FLOATING_CHIPS: ReadonlyArray<{ icon: LucideIcon; label: string; position: string; delay: number }> = [
+  { icon: ChartGantt, label: 'Timeline', position: '-left-6 top-8 lg:-left-10', delay: 0 },
+  { icon: Sparkles, label: 'AI summary', position: '-right-4 top-20 lg:-right-8', delay: 1.2 },
+  { icon: FolderSync, label: 'Files stay in your Drive', position: '-right-3 -bottom-5 lg:-right-6', delay: 2.1 },
+];
+
+export const MARKETING_NAV_LINKS: ReadonlyArray<{ href: string; label: string }> = [
+  { href: '/features', label: 'Features' },
+  { href: '/pricing', label: 'Pricing' },
+  { href: '/security', label: 'Security' },
+  { href: '/#faq', label: 'FAQ' },
 ];

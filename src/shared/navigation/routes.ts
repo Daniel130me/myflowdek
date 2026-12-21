@@ -15,6 +15,11 @@ export const routes = {
   terms: () => '/legal/terms',
   privacy: () => '/legal/privacy',
 
+  // Public marketing pages (linked from the landing header and footer)
+  features: () => '/features',
+  pricing: () => '/pricing',
+  security: () => '/security',
+
   // Top-level product routes
   projects: () => '/projects',
   newProject: () => '/projects/new',
