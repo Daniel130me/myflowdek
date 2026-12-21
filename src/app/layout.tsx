@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import React from "react";
-import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
+import { AppThemeProvider } from "@/components/providers/AppThemeProvider";
 import {
   OG_IMAGE_ALT,
   OG_IMAGE_HEIGHT,
@@ -81,20 +81,15 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased bg-background text-foreground" suppressHydrationWarning>
-        {/* Theme lives on <html> as a `dark` class (see globals.css tokens).
-            storageKey is the app's own key in localStorage. `suppressHydrationWarning`
-            on <html> is required by next-themes' no-flash script. */}
-        <ThemeProvider
-          attribute="class"
-          storageKey="swifter-manager-theme"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        {/* Theme lives on <html> as a `dark` class (see globals.css tokens);
+            public pages are always light (see AppThemeProvider).
+            `suppressHydrationWarning` on <html> is required by next-themes'
+            no-flash script. */}
+        <AppThemeProvider>
           <SessionProvider>
             {children}
           </SessionProvider>
-        </ThemeProvider>
+        </AppThemeProvider>
       </body>
     </html>
   );

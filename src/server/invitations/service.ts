@@ -60,6 +60,25 @@ function isExpired(expiresAt: Date): boolean {
 }
 
 /**
+ * Email the raw token. Returns false instead of throwing so callers decide
+ * what an undelivered invitation means for them.
+ */
+async function deliverInvitationEmail(
+  emailSender: InvitationEmailSender,
+  email: string,
+  rawToken: string,
+  workspaceName: string,
+): Promise<boolean> {
+  try {
+    return await emailSender(email, rawToken, workspaceName, APP_BASE_URL);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown email error';
+    console.error('[invitations] email delivery failed:', message);
+    return false;
+  }
+}
+
+/**
  * Create a new pending invitation.
  *
  * Guards:
@@ -85,16 +104,24 @@ export async function createInvitation(
     throw new AuthError('This user is already a member of the workspace', 409);
   }
 
-  // Check for an existing PENDING invitation to the same email.
+  // Check for an existing PENDING invitation to the same email. Expiry is
+  // lazy (status stays PENDING until someone opens the link), so an
+  // invitation past its expiry is closed here instead of blocking a new one.
   const existingPending = await db.invitation.findFirst({
     where: { workspaceId, email: input.email, status: 'PENDING' },
-    select: { id: true },
+    select: { id: true, expiresAt: true },
   });
   if (existingPending) {
-    throw new AuthError(
-      'A pending invitation already exists for this email. Revoke it first or wait for it to expire.',
-      409,
-    );
+    if (!isExpired(existingPending.expiresAt)) {
+      throw new AuthError(
+        'A pending invitation already exists for this email. Resend it or remove it first.',
+        409,
+      );
+    }
+    await db.invitation.updateMany({
+      where: { id: existingPending.id, status: 'PENDING' },
+      data: { status: 'EXPIRED' },
+    });
   }
 
   const rawToken = generateToken();
@@ -120,18 +147,7 @@ export async function createInvitation(
 
   // Send the invitation email with the raw token (the hash is stored in DB,
   // the raw token is only in the email — never in the API response).
-  let emailSent = false;
-  try {
-    emailSent = await emailSender(
-      input.email,
-      rawToken,
-      invitation.workspace.name,
-      APP_BASE_URL,
-    );
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown email error';
-    console.error('[invitations] email delivery failed:', message);
-  }
+  const emailSent = await deliverInvitationEmail(emailSender, input.email, rawToken, invitation.workspace.name);
 
   if (!emailSent) {
     // The raw token is intentionally not persisted. Revoke the unusable row so
@@ -205,6 +221,71 @@ export async function revokeInvitation(workspaceId: string, invitationId: string
     throw new AuthError('Invitation not found', 404);
   }
   throw new AuthError('Only pending invitations can be revoked', 409);
+}
+
+/**
+ * Send a pending (or expired) invitation again.
+ *
+ * Only the hash of a token is stored, so the original link cannot be
+ * re-sent: a new token replaces it, the expiry restarts and the earlier
+ * link stops working. Rate limits live in the route (see constants.ts).
+ *
+ * The token swap is one conditional update, so a concurrent accept, revoke
+ * or second resend cannot be overwritten. If the email then fails, the
+ * invitation stays PENDING with the new token and the admin can resend.
+ */
+export async function resendInvitation(
+  workspaceId: string,
+  invitationId: string,
+  resentById: string,
+  emailSender: InvitationEmailSender = sendInvitationEmail,
+) {
+  const invitation = await db.invitation.findFirst({
+    where: { id: invitationId, workspaceId },
+    select: { id: true, email: true, status: true },
+  });
+  if (!invitation) {
+    throw new AuthError('Invitation not found', 404);
+  }
+  if (invitation.status !== 'PENDING' && invitation.status !== 'EXPIRED') {
+    throw new AuthError(`This invitation has already been ${invitation.status.toLowerCase()}`, 409);
+  }
+
+  // Someone may have joined another way since the invitation was created.
+  const alreadyMember = await db.workspaceMember.findFirst({
+    where: { workspaceId, user: { email: { equals: invitation.email, mode: 'insensitive' } } },
+    select: { userId: true },
+  });
+  if (alreadyMember) {
+    throw new AuthError('This person is already a member of the workspace', 409);
+  }
+
+  const rawToken = generateToken();
+  const renewed = await db.invitation.updateMany({
+    where: { id: invitation.id, status: { in: ['PENDING', 'EXPIRED'] } },
+    data: { token: hashToken(rawToken), status: 'PENDING', expiresAt: expiryDate() },
+  });
+  if (renewed.count !== 1) {
+    throw new AuthError('This invitation changed while you were resending it. Refresh and try again.', 409);
+  }
+
+  const updated = await db.invitation.findUniqueOrThrow({
+    where: { id: invitation.id },
+    select: invitationSelect,
+  });
+
+  await audit({
+    userId: resentById,
+    action: 'invitation_resent',
+    meta: { invitationId: invitation.id, workspaceId },
+  });
+
+  const emailSent = await deliverInvitationEmail(emailSender, updated.email, rawToken, updated.workspace.name);
+  if (!emailSent) {
+    throw new AuthError('The invitation email could not be sent. Please try again in a moment.', 502);
+  }
+
+  return updated;
 }
 
 /**
@@ -326,7 +407,8 @@ export async function declineInvitation(token: string, userEmail: string) {
       throw new AuthError('Invitation not found', 404);
     }
 
-    if (invitation.email !== userEmail) {
+    // Same comparison as acceptInvitation: emails are case-insensitive.
+    if (invitation.email.trim().toLowerCase() !== userEmail.trim().toLowerCase()) {
       throw new AuthError('This invitation was sent to a different email address', 403);
     }
 

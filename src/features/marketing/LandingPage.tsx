@@ -18,9 +18,9 @@ import { CtaBanner } from './components/CtaBanner';
  *
  * The page is a Server Component for copy and SEO; the animated pieces
  * (hero showcase, view tabs, FAQ accordion, reveal-on-scroll wrappers) are
- * small client islands. Colours come from the theme tokens in globals.css,
- * so light and dark mode both work, and every claim maps to a feature that
- * exists in the product today.
+ * small client islands. Colours come from the theme tokens in globals.css;
+ * public pages always render light (see AppThemeProvider). Every claim
+ * maps to a feature that exists in the product today.
  */
 export function LandingPage() {
   return (
@@ -68,7 +68,7 @@ function Hero() {
             </p>
           </StaggerItem>
           <StaggerItem>
-            <div className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+            <div className="mt-8 mb-6 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <Link href={routes.signup()} className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
                 Get started free
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

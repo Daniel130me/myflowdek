@@ -3,7 +3,8 @@ import { INVITATION_ROLES } from './constants';
 
 /** Validation for creating an invitation. */
 export const createInvitationSchema = z.object({
-  email: z.string().email('Invalid email address').toLowerCase().trim(),
+  // Trim and lowercase first so " Ana@Example.com " is accepted and stored once.
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
   role: z.enum(INVITATION_ROLES).default('MEMBER'),
 });
 
