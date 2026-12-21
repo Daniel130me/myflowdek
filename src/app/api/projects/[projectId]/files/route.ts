@@ -16,7 +16,7 @@ export async function GET(
     const user = await requireAuthenticatedUser();
     const { projectId } = await params;
     await requireProjectCapability(user.id, projectId, 'VIEW_PROJECT');
-    const files = await listFiles(projectId);
+    const files = await listFiles(projectId, user.id);
     return NextResponse.json({ files });
   } catch (error) {
     return authErrorResponse(error);

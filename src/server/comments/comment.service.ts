@@ -6,6 +6,7 @@ import { recordActivity } from '@/server/activity/activity.service';
 import { ACTIVITY_TYPES } from '@/server/activity/constants';
 import { createNotification } from '@/server/notifications/notification.service';
 import { NOTIFICATION_TYPES } from '@/server/notifications/constants';
+import { fileVisibleToUserWhere } from '@/server/files/file-access';
 
 export const createCommentSchema = z.object({
   text: z.string().trim().max(5000).default(''),
@@ -70,10 +71,18 @@ const attachmentFileSelect = {
   taskLinks: { select: { taskId: true } },
 } as const;
 
-const attachmentsSelect = {
-  select: { file: { select: attachmentFileSelect } },
-  orderBy: { createdAt: 'asc' as const },
-};
+/**
+ * Comment attachments the viewer may see. A restricted file attached to a
+ * comment is left out for members who don't have access to it, so neither
+ * its name nor its link reaches them.
+ */
+function attachmentsVisibleTo(viewerId: string) {
+  return {
+    where: { file: fileVisibleToUserWhere(viewerId) },
+    select: { file: { select: attachmentFileSelect } },
+    orderBy: { createdAt: 'asc' as const },
+  };
+}
 
 /**
  * List comments for a project (optionally filtered by task).
@@ -81,7 +90,8 @@ const attachmentsSelect = {
  * Includes reactions and the author. Replies are included as nested
  * relations so the client can render threads without extra requests.
  */
-export function listComments(projectId: string, taskId?: string) {
+export function listComments(projectId: string, viewerId: string, taskId?: string) {
+  const attachmentsSelect = attachmentsVisibleTo(viewerId);
   // Top-level comments only (parentId null). Replies are nested.
   return db.comment.findMany({
     where: { projectId, parentId: null, ...(taskId ? { taskId } : {}) },
@@ -137,9 +147,10 @@ export async function createComment(
 
   const fileIds = Array.from(new Set(input.fileIds ?? []));
   if (fileIds.length > 0) {
-    // Validate all selected files in one query and prevent cross-project references.
+    // Validate all selected files in one query: same project, and files the
+    // author may see (no attaching a restricted file you can't open).
     const projectFiles = await db.file.findMany({
-      where: { projectId, id: { in: fileIds } },
+      where: { projectId, id: { in: fileIds }, AND: [fileVisibleToUserWhere(authorId)] },
       select: { id: true },
     });
     if (projectFiles.length !== fileIds.length) {
@@ -162,7 +173,7 @@ export async function createComment(
       select: {
         ...commentSelect,
         author: { select: authorSelect },
-        attachments: attachmentsSelect,
+        attachments: attachmentsVisibleTo(authorId),
         reactions: { include: { user: { select: authorSelect } } },
       },
     });

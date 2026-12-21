@@ -1,4 +1,5 @@
 import { db } from '@/server/db/client';
+import { fileVisibleToUserWhere } from '@/server/files/file-access';
 
 /**
  * Search service — PostgreSQL search across multiple models.
@@ -119,6 +120,8 @@ export async function search(
       where: {
         project: { members: { some: { userId } } },
         name: { contains: q, mode: 'insensitive' },
+        // Restricted files only show up for people who may see them.
+        AND: [fileVisibleToUserWhere(userId)],
       },
       select: { id: true, name: true, size: true, projectId: true },
       take: MAX_RESULTS_PER_CATEGORY,

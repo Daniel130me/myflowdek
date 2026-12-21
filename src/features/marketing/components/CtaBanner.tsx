@@ -8,7 +8,8 @@ import { Reveal } from './Reveal';
 /**
  * The closing call-to-action panel used at the bottom of every marketing
  * page. A dark gradient slab with a glow, the free-for-everyone promise and
- * one clear button.
+ * one clear button. Its top padding keeps the panel clear of the section
+ * above it on every page.
  */
 export function CtaBanner({
   title = 'Ready to get your projects moving?',
@@ -18,7 +19,7 @@ export function CtaBanner({
   description?: string;
 }) {
   return (
-    <section className="px-4 pb-20 sm:px-6 md:pb-24">
+    <section className="px-4 pt-10 pb-20 sm:px-6 md:pt-14 md:pb-24">
       <Reveal className="mx-auto max-w-6xl">
         <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-[#241a12] via-[#2b2016] to-[#1c150e] px-6 py-14 text-center sm:px-12 md:py-16">
           {/* Decorative brand glow + dot texture (hidden from screen readers). */}

@@ -195,7 +195,9 @@ test('comments can persist project file references and expose accessible control
   assert.ok(schema.includes('model CommentAttachment'));
   assert.ok(service.includes('id: { in: fileIds }'));
   assert.ok(service.includes("throw new AuthError('One or more attached files are not available in this project'"));
-  assert.ok(commentsUi.includes('aria-label="Attach project files"'));
+  assert.ok(commentsUi.includes('aria-label="Attach files"'));
+  // Files can be uploaded from the device straight into a comment.
+  assert.ok(commentsUi.includes('<DeviceFilePicker onSelect={uploadAndAttach}'));
   assert.ok(commentsUi.includes('aria-label="Send comment"'));
   /* 44px touch targets — converted from inline style to utility classes. */
   assert.ok(commentsUi.includes('h-11 w-11'), 'attach/send controls must keep their 44px touch targets');

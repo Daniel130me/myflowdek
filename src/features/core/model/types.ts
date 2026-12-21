@@ -174,6 +174,9 @@ export interface UpdateTaskInput {
 }
 
 /* ---------------------------------- Files ---------------------------------- */
+/** Who can see a project file: everyone on the project, or chosen members. */
+export type FileVisibility = 'PROJECT' | 'RESTRICTED';
+
 export interface FileItem {
   id: string;
   projectId?: string;
@@ -195,6 +198,8 @@ export interface FileItem {
   providerWebUrl?: string | null;
   /** MIME type of the file (e.g. application/vnd.google-apps.document). */
   mimeType?: string | null;
+  /** 'RESTRICTED' when only chosen members can see the file; whole project otherwise. */
+  visibility?: FileVisibility;
 }
 
 /* ---------------------------------- RAID ---------------------------------- */

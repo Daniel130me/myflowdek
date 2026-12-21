@@ -20,7 +20,7 @@ export async function GET(
     const url = new URL(request.url);
     const taskId = url.searchParams.get('taskId') ?? undefined;
 
-    const comments = await listComments(projectId, taskId);
+    const comments = await listComments(projectId, user.id, taskId);
     return NextResponse.json({ comments });
   } catch (error) {
     return authErrorResponse(error);

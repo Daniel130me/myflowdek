@@ -30,15 +30,22 @@ export function useConnectedFileMutations(projectId: string) {
     return () => { active = false; };
   }, [resolveProvider]);
 
-  const uploadFiles = useCallback(async (files: File[], taskId: string) => {
-    if (files.length === 0) return;
+  /**
+   * Upload device files to the task. Resolves with the ids of the files that
+   * uploaded (after the project's file list is refreshed), so a caller such
+   * as the comment box can attach them straight away.
+   */
+  const uploadFiles = useCallback(async (files: File[], taskId: string): Promise<string[]> => {
+    if (files.length === 0) return [];
     const provider = await resolveProvider();
     if (!provider) {
       toast.error('Connect Google Drive in Settings before uploading');
-      return;
+      return [];
     }
-    reportUploadOutcome(await uploadTaskFiles(projectId, taskId, files, provider));
+    const outcome = await uploadTaskFiles(projectId, taskId, files, provider);
+    reportUploadOutcome(outcome);
     await refetch();
+    return outcome.uploaded.map(file => file.id);
   }, [projectId, refetch, resolveProvider]);
 
   /** Remove the file's reference from the project. The file stays in the drive. */

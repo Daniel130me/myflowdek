@@ -181,7 +181,8 @@ describe('Attached Google document content API', () => {
   test('content route authorizes project access and validates writes', () => {
     const source = readSrc('src/app/api/files/[fileId]/content/route.ts');
 
-    assert.ok(source.includes("requireProjectCapability(userId, file.projectId, 'VIEW_PROJECT')"));
+    // Membership plus per-file access (restricted files) in one check.
+    assert.ok(source.includes('requireFileAccess(userId, fileId)'));
     assert.ok(source.includes('updateProjectDocumentContentSchema.safeParse'));
     assert.ok(source.includes('getFileContent'));
     assert.ok(source.includes('updateFileContent'));

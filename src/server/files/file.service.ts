@@ -4,6 +4,7 @@ import { AuthError } from '@/server/auth/authorization';
 import { z } from 'zod';
 import { deleteFromConnection } from '@/server/storage/storage.service';
 import { getFileProviderAdapter } from '@/server/storage/providers';
+import { fileVisibleToUserWhere } from './file-access';
 
 export const createFileSchema = z.object({
   name: z.string().trim().min(1, 'File name is required').max(255),
@@ -40,6 +41,7 @@ const fileSelect = {
   uploadedAt: true,
   url: true,
   thumbnailUrl: true,
+  visibility: true,
   taskLinks: { select: { taskId: true } },
 } as const;
 
@@ -57,10 +59,14 @@ export async function assertTaskInProject(projectId: string, taskId: string | nu
   if (!task) throw new AuthError('Task not found in this project', 404);
 }
 
-/** List provider metadata only; file bytes stay in the user's cloud drive. */
-export function listFiles(projectId: string) {
+/**
+ * List the project's files this user may see (restricted files are left out
+ * unless they have access). Provider metadata only; file bytes stay in the
+ * user's cloud drive.
+ */
+export function listFiles(projectId: string, userId: string) {
   return db.file.findMany({
-    where: { projectId },
+    where: { projectId, AND: [fileVisibleToUserWhere(userId)] },
     select: { ...fileSelect, uploadedBy: { select: { id: true, name: true, avatarColor: true } } },
     orderBy: { uploadedAt: 'desc' },
   });

@@ -6,3 +6,4 @@ export { FileViewerModal } from './FileViewerModal';
 export { CustomFieldsModal } from './CustomFieldsModal';
 export { CloudFilePickerModal } from './CloudFilePickerModal';
 export { ShareFileModal } from './ShareFileModal';
+export { FileAccessModal } from './FileAccessModal';

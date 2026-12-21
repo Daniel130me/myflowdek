@@ -48,7 +48,8 @@ interface TaskDetailPanelProps {
   onRemoveFile?: (fileId: string) => void;
   onLinkFile?: (fileId: string, taskId: string, linked?: boolean) => void;
   /** Upload files from the device to this task (resolves when done). */
-  onAddFiles?: (files: File[]) => void | Promise<void>;
+  /** Upload device files to this task; may resolve with the uploaded file ids. */
+  onAddFiles?: (files: File[]) => void | Promise<void | string[]>;
   onFileAttached?: () => void;
   /* #30: Duplicate with options */
   onDuplicateTaskWithOptions?: (id: string, opts: { includeSubtasks: boolean; includeComments: boolean; includeAttachments: boolean }) => void;
@@ -343,7 +344,7 @@ export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags 
 
   /* Shared: comments section */
   const commentsSection = onAddComment ? (
-    <CommentsSection taskId={task.id} comments={comments} activity={activity} files={files} onViewFile={onViewFile} onAddComment={onAddComment || (() => {})} onDeleteComment={onDeleteComment || (() => {})} onEditComment={onEditComment} onToggleReaction={onToggleReaction} currentUserId={currentUserId} />
+    <CommentsSection taskId={task.id} comments={comments} activity={activity} files={files} onViewFile={onViewFile} onUploadFiles={onAddFiles} onAddComment={onAddComment || (() => {})} onDeleteComment={onDeleteComment || (() => {})} onEditComment={onEditComment} onToggleReaction={onToggleReaction} currentUserId={currentUserId} />
   ) : null;
 
   /* Shared: followers section */
