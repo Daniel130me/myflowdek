@@ -120,6 +120,8 @@ export interface AppStoreState {
   selectedIds: Set<string>;
   searchQuery: string;
   showNewTask: boolean;
+  /** Project whose Share dialog a toolbar asked to open; the product layout routes to it. */
+  shareRequestProjectId: string | null;
   projectMenuOpen: boolean;
   sidebarOpen: boolean;
   moreMenuOpen: boolean;
@@ -130,7 +132,7 @@ export interface AppStoreState {
   setShowNewTask: React.Dispatch<React.SetStateAction<boolean>>;
   setShowNewProject: React.Dispatch<React.SetStateAction<boolean>>;
   setProjectMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  setShareOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setShareRequestProjectId: React.Dispatch<React.SetStateAction<string | null>>;
   setSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setMoreMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>;
@@ -452,7 +454,7 @@ export function useAppStoreState(): AppStoreState {
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [durationUnit, setDurationUnit] = useState('days');
   const [clipboard, setClipboard] = useState<{ items: Task[]; mode: string | null }>({ items: [], mode: null });
-  const [shareOpen, setShareOpen] = useState(false);
+  const [shareRequestProjectId, setShareRequestProjectId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [viewingFileId, setViewingFileId] = useState<string | null>(null);
@@ -2702,7 +2704,7 @@ export function useAppStoreState(): AppStoreState {
     onCut: cutSelected, onCopy: copySelected, onPaste: paste, canPaste: clipboard.items.length > 0,
     onAttachFiles: attachFilesToSelected,
     customCols, onAddColumn: addColumn, onRemoveColumn: removeColumn, onRenameColumn: renameColumn,
-    onOpenShare: (pid) => { if (pid) setShareOpen(true); },
+    onOpenShare: (pid) => { if (pid) setShareRequestProjectId(pid); },
   }), [selectedIds, bulkAssign, setRecurrenceSelected,
     indentSelected, outdentSelected, linkSelected, unlinkSelected, removeTasksBulk,
     toggleBoldSelected, setColorSelected, durationUnit, toggleMilestoneSelected,
@@ -3119,7 +3121,7 @@ export function useAppStoreState(): AppStoreState {
     membersById,
     registerMembers,
     currentProjectId, selectedIds, searchQuery,
-    showNewTask, projectMenuOpen, sidebarOpen, moreMenuOpen,
+    showNewTask, shareRequestProjectId, projectMenuOpen, sidebarOpen, moreMenuOpen,
     durationUnit, clipboard,
      setViewingFileId,
     project, tasks, files, raidItems, customCols, filteredTasks,
@@ -3168,7 +3170,7 @@ export function useAppStoreState(): AppStoreState {
     },
     /* Expose setters for layout components */
     setSelectedTaskId, setSearchQuery,
-    setShowNewTask, setShowNewProject, setProjectMenuOpen, setShareOpen,
+    setShowNewTask, setShowNewProject, setProjectMenuOpen, setShareRequestProjectId,
     setSidebarOpen, setMoreMenuOpen, setSelectedIds, setCurrentProjectId,
   } as AppStoreState;
 }

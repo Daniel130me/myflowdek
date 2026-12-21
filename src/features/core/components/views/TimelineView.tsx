@@ -16,6 +16,7 @@ import { Avatar, StatusPill, PriorityFlag, SectionHeader, ToolbarBtn, TaskCheckb
 import { EPIC_BG_CLASSES, STATUS_DOT_CLASSES, dataColorStyle, epicPaletteStyle } from '@/features/core/model/palette';
 import { GridToolbar, type GridActions } from '../toolbar';
 import { useViewport, MOBILE_MAX_WIDTH } from '../../hooks/useViewport';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { localDateString } from '@/shared/utils/date-only';
 
@@ -740,27 +741,27 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
 
         <ToolbarBtn icon={LocateFixed} label="Today" onClick={jumpToToday} title="Jump to today" />
 
-        {/* Filter */}
-        <div className="relative shrink-0">
-          <ToolbarBtn
-            icon={Filter}
-            label={`Filter${hiddenStatuses.size ? ` (${STATUS_ORDER.length - hiddenStatuses.size})` : ''}`}
-            onClick={() => setFilterMenuOpen(o => !o)}
-            active={filterMenuOpen}
-          />
-          {filterMenuOpen && (
-            <div className="absolute left-0 top-[34px] z-20 w-[180px] rounded-btn border border-border bg-card p-2 shadow-card-lg">
-              {STATUS_ORDER.map(s => (
-                <label key={s} className="flex cursor-pointer items-center gap-2 px-1 py-1.5 text-[12.5px]">
-                  <input type="checkbox" checked={!hiddenStatuses.has(s)} onChange={() => toggleStatus(s)} />
-                  {/* Status legend dot — token-backed class map. */}
-                  <span className={cn('h-2 w-2 rounded-[2px]', STATUS_DOT_CLASSES[s as TaskStatus])} />
-                  {STATUS_META[s].label}
-                </label>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Filter: Radix popover keeps it on screen and closes on Escape or an outside click. */}
+        <Popover open={filterMenuOpen} onOpenChange={setFilterMenuOpen}>
+          <PopoverTrigger asChild>
+            <ToolbarBtn
+              icon={Filter}
+              label={`Filter${hiddenStatuses.size ? ` (${STATUS_ORDER.length - hiddenStatuses.size})` : ''}`}
+              active={filterMenuOpen}
+              className="shrink-0"
+            />
+          </PopoverTrigger>
+          <PopoverContent className="w-[180px] p-2">
+            {STATUS_ORDER.map(s => (
+              <label key={s} className="flex cursor-pointer items-center gap-2 px-1 py-1.5 text-[12.5px]">
+                <input type="checkbox" checked={!hiddenStatuses.has(s)} onChange={() => toggleStatus(s)} />
+                {/* Status legend dot — token-backed class map. */}
+                <span className={cn('h-2 w-2 rounded-[2px]', STATUS_DOT_CLASSES[s as TaskStatus])} />
+                {STATUS_META[s].label}
+              </label>
+            ))}
+          </PopoverContent>
+        </Popover>
 
         <ToolbarBtn icon={Route} label="Critical Path" onClick={() => setShowCriticalPath(o => !o)} active={showCriticalPath} title="Highlight the longest dependency chain" />
 
@@ -768,10 +769,7 @@ export function TimelineView({ projectId, project, tasks, onOpenTask, onToggleCo
       </div>
 
       {/* Gantt chart container */}
-      <div
-        className="overflow-hidden rounded-xl border border-border bg-card"
-        onClick={() => setFilterMenuOpen(false)}
-      >
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex">
 
           {/* ---- Left: Labels ---- */}
