@@ -134,6 +134,28 @@ const TEMPLATES = {
     email: true,
     action: 'Open the contract',
   },
+  talent_payout_failed: {
+    message: (_actor, subject, detail) =>
+      `${detail ?? 'A payment'} for "${subject}" didn't reach your bank. Check your bank details; the money is still held for you.`,
+    email: true,
+    action: 'Check bank details',
+  },
+  talent_payout_failed_client: {
+    message: (_actor, subject, detail) =>
+      `The payout of ${detail ?? 'the payment'} for "${subject}" didn't reach the freelancer's bank. The money is still held, so you can release it again.`,
+    email: true,
+    action: 'Open the contract',
+  },
+  talent_payment_refunded: {
+    message: (_actor, subject, detail) => `${detail ?? 'The held payment'} for "${subject}" is being returned to the client.`,
+    email: true,
+    action: 'Open the contract',
+  },
+  talent_dispute_resolved: {
+    message: (_actor, subject, detail) => `The dispute on "${subject}" was decided: ${detail ?? 'see the contract for details'}.`,
+    email: true,
+    action: 'Open the contract',
+  },
 } satisfies Record<string, NoticeTemplate>;
 
 export type TalentNoticeType = keyof typeof TEMPLATES;

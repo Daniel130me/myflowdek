@@ -1,25 +1,30 @@
 import crypto from 'crypto';
 
+/**
+ * The contract every payment provider (Paystack, Flutterwave, the local
+ * sandbox) fulfils, plus the small helpers they share.
+ *
+ * The payment service never talks to a provider's API directly: it picks a
+ * provider from `payment-providers.ts` and calls this interface. Each stored
+ * payment and payout account remembers which provider it belongs to, so a
+ * record keeps working with its own provider even after the active one
+ * changes.
+ */
+
+/** Providers that can be stored on a payment or payout account. */
+export const PAYMENT_PROVIDER_IDS = ['PAYSTACK', 'FLUTTERWAVE', 'SANDBOX'] as const;
+export type PaymentProviderId = (typeof PAYMENT_PROVIDER_IDS)[number];
+
+export function isPaymentProviderId(value: unknown): value is PaymentProviderId {
+  return typeof value === 'string' && (PAYMENT_PROVIDER_IDS as readonly string[]).includes(value);
+}
+
+/**
+ * The fake sandbox provider is only ever available outside production and
+ * only when explicitly switched on, so it can never answer a real payment.
+ */
 export function isPaymentSandboxEnabled() {
   return process.env.NODE_ENV !== 'production' && process.env.PAYMENTS_SANDBOX_ENABLED === 'true';
-}
-
-export interface InitializeCheckoutInput {
-  engagementId: string;
-  milestoneId?: string;
-  amount: number; // Major units (e.g. NGN 50000 or USD 100)
-  currency: string;
-  clientEmail: string;
-  clientName?: string;
-  callbackUrl?: string;
-}
-
-export interface PayoutTransferInput {
-  engagementPaymentId: string;
-  recipientAccountCode: string;
-  amount: number;
-  currency: string;
-  reason: string;
 }
 
 /** A bank a payout can be sent to, as the payment provider lists it. */
@@ -28,284 +33,167 @@ export interface PayoutBank {
   name: string;
 }
 
-/**
- * Banks offered when the payment sandbox is on (no provider keys). Clearly
- * fake so a sandbox account can never be mistaken for a real one.
- */
-export const SANDBOX_PAYOUT_BANKS: readonly PayoutBank[] = [
-  { code: '001', name: 'Sandbox Test Bank' },
-  { code: '002', name: 'Sandbox Second Bank' },
-];
+export interface InitializeCheckoutInput {
+  /** Our own unique reference for this payment; the provider echoes it back. */
+  reference: string;
+  engagementId: string;
+  milestoneId?: string;
+  /** Major units (e.g. 50000 for ₦50,000). */
+  amount: number;
+  currency: string;
+  clientEmail: string;
+  clientName?: string;
+  /** Where the payer returns after checkout. */
+  returnUrl: string;
+}
 
-/** Paystack pages bank lists; this bounds the walk if its cursor misbehaves. */
-const BANK_LIST_PAGE_SIZE = 100;
-const BANK_LIST_MAX_PAGES = 10;
+export interface RegisterPayoutAccountInput {
+  accountNumber: string;
+  bankCode: string;
+  /** Name to register the recipient under (the professional's name). */
+  holderName: string;
+  currency: string;
+}
+
+export interface RegisteredPayoutAccount {
+  /** The provider's id for this recipient, or our own when it has none. */
+  accountCode: string;
+  accountNumberMasked: string;
+  /** The holder's name as the bank has it, when the provider returns it. */
+  accountName: string | null;
+  /**
+   * True when this provider needs the full account number again at payout
+   * time (it keeps no recipient record of its own). The service then stores
+   * the number encrypted; otherwise it is never stored.
+   */
+  needsAccountNumberForPayout: boolean;
+}
+
+export interface PayoutRecipient {
+  accountCode: string;
+  bankCode: string;
+  /** Present only for providers that set `needsAccountNumberForPayout`. */
+  accountNumber: string | null;
+  holderName: string;
+}
+
+export interface PayoutTransferInput {
+  /** Our own unique reference; transfer webhooks are matched on it. */
+  reference: string;
+  recipient: PayoutRecipient;
+  amount: number;
+  currency: string;
+  reason: string;
+}
+
+export type ProviderTransferStatus = 'PENDING' | 'SUCCESS' | 'FAILED';
+
+/**
+ * A webhook after the provider has checked it came from them, reduced to
+ * what the payment service acts on. `eventKey` is unique per provider event
+ * and is used to process each delivery once.
+ */
+export type ProviderWebhookEvent =
+  | {
+      kind: 'charge_succeeded';
+      eventKey: string;
+      eventType: string;
+      reference: string;
+      /** Major units as a decimal string, or null when the payload had none. */
+      amount: string | null;
+      currency: string | null;
+    }
+  | { kind: 'transfer_succeeded' | 'transfer_failed'; eventKey: string; eventType: string; reference: string }
+  | { kind: 'ignored'; eventKey: string; eventType: string };
 
 export interface MarketplacePaymentProvider {
+  readonly id: PaymentProviderId;
+
+  /** Whether this provider has the keys it needs on this server. */
+  isConfigured(): boolean;
+
   /** Banks that can receive payouts in this currency, sorted by name. */
   listPayoutBanks(currency: string): Promise<PayoutBank[]>;
 
+  /** Check the account with the bank and register it as a payout recipient. */
+  registerPayoutAccount(input: RegisterPayoutAccountInput): Promise<RegisteredPayoutAccount>;
+
+  initializeCheckout(input: InitializeCheckoutInput): Promise<{ checkoutUrl: string }>;
+
   /**
-   * Register a payout account. The provider checks the account with the bank
-   * and returns the account holder's name as the bank has it, when known.
+   * Verify a webhook delivery and turn it into an event. Returns null when
+   * the delivery can't be trusted (bad or missing signature).
    */
-  createProfessionalAccount(input: {
-    userId: string;
-    accountNumber: string;
-    bankCode: string;
-    bankName: string;
-    businessName: string;
-  }): Promise<{ accountCode: string; accountNumberMasked: string; accountName: string | null }>;
+  parseWebhook(rawBody: string, headers: Headers): Promise<ProviderWebhookEvent | null>;
 
-  initializeCheckout(input: InitializeCheckoutInput): Promise<{
-    checkoutUrl: string;
-    transactionReference: string;
-  }>;
+  releasePayout(input: PayoutTransferInput): Promise<{ status: ProviderTransferStatus }>;
 
-  verifyWebhookSignature(rawBody: string, signatureHeader: string): boolean;
-
-  releasePayout(input: PayoutTransferInput): Promise<{
-    transferReference: string;
-    status: 'PENDING' | 'SUCCESS' | 'FAILED';
-  }>;
-
-  processRefund(input: { providerReference: string; amount?: number }): Promise<{
+  processRefund(input: { providerReference: string; amount: number }): Promise<{
     refundReference: string;
     status: 'APPROVED' | 'PENDING' | 'REJECTED';
   }>;
 }
 
-export class PaystackPaymentProvider implements MarketplacePaymentProvider {
-  private secretKey: string;
-  private webhookSecret: string;
-
-  constructor() {
-    this.secretKey = process.env.PAYSTACK_SECRET_KEY || '';
-    this.webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET || this.secretKey;
-  }
-
-  private hasConfiguredSecret() {
-    return Boolean(this.secretKey && !this.secretKey.includes('placeholder'));
-  }
-
-  async listPayoutBanks(currency: string): Promise<PayoutBank[]> {
-    if (this.hasConfiguredSecret()) {
-      const banks: PayoutBank[] = [];
-      let cursor: string | null = null;
-      for (let page = 0; page < BANK_LIST_MAX_PAGES; page += 1) {
-        const query = new URLSearchParams({ currency, perPage: String(BANK_LIST_PAGE_SIZE), use_cursor: 'true' });
-        if (cursor) query.set('next', cursor);
-        const response = await fetch(`https://api.paystack.co/bank?${query}`, {
-          headers: { Authorization: `Bearer ${this.secretKey}` },
-        });
-        const data = await response.json();
-        if (!response.ok || !data.status || !Array.isArray(data.data)) {
-          throw new Error(data.message || 'Paystack could not list banks.');
-        }
-        for (const bank of data.data as Array<{ code?: unknown; name?: unknown; active?: unknown; is_deleted?: unknown }>) {
-          // Skip banks Paystack marks inactive or deleted: transfers to them fail.
-          if (typeof bank.code !== 'string' || typeof bank.name !== 'string') continue;
-          if (bank.active === false || bank.is_deleted === true) continue;
-          banks.push({ code: bank.code, name: bank.name });
-        }
-        cursor = typeof data.meta?.next === 'string' && data.meta.next ? data.meta.next : null;
-        if (!cursor) break;
-      }
-      return dedupeAndSortBanks(banks);
-    }
-
-    if (!isPaymentSandboxEnabled()) {
-      throw new Error('Paystack is not configured and payment sandbox mode is disabled.');
-    }
-    return [...SANDBOX_PAYOUT_BANKS];
-  }
-
-  async createProfessionalAccount(input: {
-    userId: string;
-    accountNumber: string;
-    bankCode: string;
-    bankName: string;
-    businessName: string;
-  }): Promise<{ accountCode: string; accountNumberMasked: string; accountName: string | null }> {
-    const masked = `******${input.accountNumber.slice(-4)}`;
-
-    // In live mode with API key, call Paystack /transferrecipient endpoint
-    if (this.hasConfiguredSecret()) {
-      const response = await fetch('https://api.paystack.co/transferrecipient', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${this.secretKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            type: 'nuban',
-            name: input.businessName,
-            account_number: input.accountNumber,
-            bank_code: input.bankCode,
-            currency: 'NGN',
-          }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.status || !data.data?.recipient_code) {
-        throw new Error(data.message || 'Paystack could not create the transfer recipient.');
-      }
-      const accountName = data.data.details?.account_name;
-      return {
-        accountCode: data.data.recipient_code,
-        accountNumberMasked: masked,
-        accountName: typeof accountName === 'string' && accountName.trim() ? accountName.trim() : null,
-      };
-    }
-
-    if (!isPaymentSandboxEnabled()) {
-      throw new Error('Paystack is not configured and payment sandbox mode is disabled.');
-    }
-
-    const mockRecipientCode = `RCP_${crypto.randomBytes(8).toString('hex')}`;
-    return {
-      accountCode: mockRecipientCode,
-      accountNumberMasked: masked,
-      accountName: null,
-    };
-  }
-
-  async initializeCheckout(input: InitializeCheckoutInput): Promise<{
-    checkoutUrl: string;
-    transactionReference: string;
-  }> {
-    const reference = `FLW_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
-
-    if (this.hasConfiguredSecret()) {
-      const amountInKobo = Math.round(input.amount * 100);
-      const response = await fetch('https://api.paystack.co/transaction/initialize', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${this.secretKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: input.clientEmail,
-            amount: amountInKobo,
-            currency: input.currency || 'NGN',
-            reference,
-            callback_url: input.callbackUrl,
-            metadata: {
-              engagementId: input.engagementId,
-              milestoneId: input.milestoneId,
-            },
-          }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.status || !data.data?.authorization_url) {
-        throw new Error(data.message || 'Paystack could not initialize checkout.');
-      }
-      return { checkoutUrl: data.data.authorization_url, transactionReference: reference };
-    }
-
-    if (!isPaymentSandboxEnabled()) {
-      throw new Error('Paystack is not configured and payment sandbox mode is disabled.');
-    }
-
-    return {
-      checkoutUrl: `/talent/engagements/${input.engagementId}?payment_ref=${reference}&funded=true`,
-      transactionReference: reference,
-    };
-  }
-
-  verifyWebhookSignature(rawBody: string, signatureHeader: string): boolean {
-    if (!this.webhookSecret || this.webhookSecret.includes('placeholder')) {
-      return isPaymentSandboxEnabled() && signatureHeader === 'swifter-manager-sandbox';
-    }
-
-    const hash = crypto
-      .createHmac('sha512', this.webhookSecret)
-      .update(rawBody)
-      .digest('hex');
-
-    return hash === signatureHeader;
-  }
-
-  async releasePayout(input: PayoutTransferInput): Promise<{
-    transferReference: string;
-    status: 'PENDING' | 'SUCCESS' | 'FAILED';
-  }> {
-    const transferCode = `TRF_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
-
-    if (this.hasConfiguredSecret()) {
-      const amountInKobo = Math.round(input.amount * 100);
-      const response = await fetch('https://api.paystack.co/transfer', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${this.secretKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            source: 'balance',
-            amount: amountInKobo,
-            recipient: input.recipientAccountCode,
-            reason: input.reason,
-            reference: transferCode,
-          }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.status) {
-        throw new Error(data.message || 'Paystack could not initiate the payout.');
-      }
-      return {
-        transferReference: data.data?.transfer_code || transferCode,
-        status: data.data?.status === 'success' ? 'SUCCESS' : 'PENDING',
-      };
-    }
-
-    if (!isPaymentSandboxEnabled()) {
-      throw new Error('Paystack is not configured and payment sandbox mode is disabled.');
-    }
-
-    return {
-      transferReference: transferCode,
-      status: 'SUCCESS',
-    };
-  }
-
-  async processRefund(input: { providerReference: string; amount?: number }): Promise<{
-    refundReference: string;
-    status: 'APPROVED' | 'PENDING' | 'REJECTED';
-  }> {
-    if (this.hasConfiguredSecret()) {
-      const response = await fetch('https://api.paystack.co/refund', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${this.secretKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          transaction: input.providerReference,
-          amount: input.amount == null ? undefined : Math.round(input.amount * 100),
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.status) {
-        throw new Error(data.message || 'Paystack could not initiate the refund.');
-      }
-      return {
-        refundReference: String(data.data?.id || data.data?.transaction?.reference || input.providerReference),
-        status: data.data?.status === 'processed' ? 'APPROVED' : 'PENDING',
-      };
-    }
-
-    if (!isPaymentSandboxEnabled()) {
-      throw new Error('Paystack is not configured and payment sandbox mode is disabled.');
-    }
-
-    return { refundReference: `RFD_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`, status: 'APPROVED' };
+/** Thrown when a provider's API answers with an error or can't be reached. */
+export class PaymentProviderError extends Error {
+  constructor(provider: PaymentProviderId, message: string) {
+    super(`[${provider}] ${message}`);
+    this.name = 'PaymentProviderError';
   }
 }
 
-/** One entry per bank code (the provider can repeat a bank across pages), A to Z. */
+/** A provider call that takes longer than this is treated as failed. */
+export const PROVIDER_REQUEST_TIMEOUT_MS = 20_000;
+
+/**
+ * JSON call to a provider API with the server's secret key and a timeout.
+ * Returns the parsed body and whether the HTTP status was 2xx; the caller
+ * decides what counts as success because each provider words it differently.
+ */
+export async function providerRequest(
+  url: string,
+  secretKey: string,
+  init: { method?: 'GET' | 'POST'; body?: unknown } = {},
+): Promise<{ ok: boolean; body: any }> {
+  const response = await fetch(url, {
+    method: init.method ?? 'GET',
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    signal: AbortSignal.timeout(PROVIDER_REQUEST_TIMEOUT_MS),
+  });
+  const body = await response.json().catch(() => null);
+  return { ok: response.ok, body };
+}
+
+/** A key counts as set unless it is empty or a template placeholder. */
+export function isUsableSecret(value: string | undefined): value is string {
+  return Boolean(value && !value.includes('placeholder'));
+}
+
+/** "******6789": enough for the person to recognise their account. */
+export function maskAccountNumber(accountNumber: string): string {
+  return `******${accountNumber.slice(-4)}`;
+}
+
+/** One entry per bank code (providers can repeat a bank across pages), A to Z. */
 export function dedupeAndSortBanks(banks: PayoutBank[]): PayoutBank[] {
   const byCode = new Map<string, PayoutBank>();
   for (const bank of banks) if (!byCode.has(bank.code)) byCode.set(bank.code, bank);
   return [...byCode.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export const defaultPaymentProvider = new PaystackPaymentProvider();
+/** Kobo (or another two-decimal minor unit) to a major-unit decimal string. */
+export function minorToMajorString(minor: unknown): string | null {
+  if (typeof minor !== 'number' || !Number.isSafeInteger(minor) || minor <= 0) return null;
+  return (minor / 100).toFixed(2);
+}
+
+/** Constant-time string comparison, so a signature can't be guessed byte by byte. */
+export function timingSafeEqualText(expected: string, received: string): boolean {
+  const a = Buffer.from(expected);
+  const b = Buffer.from(received);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}

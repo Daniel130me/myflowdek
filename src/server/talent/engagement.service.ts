@@ -23,6 +23,7 @@ import {
 import { ServiceError } from '@/server/http/errors';
 import { routes } from '@/shared/navigation/routes';
 import { runWithTalentNotices } from './talent-notifications';
+import { HELD_PAYMENT_STATES } from './payment.service';
 export { ServiceError };
 
 function assertFundableCurrency(currency: string) {
@@ -804,6 +805,18 @@ export async function cancelEngagement(userId: string, engagementId: string, inp
 
   if (['COMPLETED', 'CANCELLED'].includes(engagement.status)) {
     throw new ServiceError('Cannot cancel an engagement that is already completed or cancelled.', 400);
+  }
+
+  // Escrow: a contract can't be closed while client money is held for it,
+  // or that money would be left with nobody able to move it.
+  const heldPayments = await db.engagementPayment.count({
+    where: { engagementId, state: { in: [...HELD_PAYMENT_STATES] } },
+  });
+  if (heldPayments > 0) {
+    throw new ServiceError(
+      'Money is still held for this contract. Release it or refund it first, or open a dispute.',
+      409,
+    );
   }
 
   const now = new Date();
