@@ -43,6 +43,7 @@ import {
 import { formatDate } from '@/shared/utils/format';
 import { fetchUploadProvider, uploadTaskFiles } from '@/features/files/upload/uploadTaskFiles';
 import { reportUploadOutcome } from '@/features/files/upload/reportUploadOutcome';
+import { buildTaskCsv, importColumnKey, metaKeyFromLabel, restoreFormulaPrefix, taskCsvFilename } from '@/features/core/export/task-csv';
 
 /* ---- LocalStorage persistence ---- */
 const SAVE_DEBOUNCE = 500;
@@ -1415,7 +1416,10 @@ export function useAppStoreState(): AppStoreState {
   const importCSV = useCallback((projectId: string, file: File) => {
     if (!projectId) return;
     Papa.parse(file, {
-      header: true, skipEmptyLines: true,
+      // Accept both the readable headers from Export CSV and the older
+      // lower-case keys, so an exported file can be imported again.
+      header: true, skipEmptyLines: true, transformHeader: importColumnKey,
+      transform: (value: string) => restoreFormulaPrefix(value),
       complete: (res) => {
         const rows = (res.data as Record<string, string>[]).map(r => {
           // Resolve the CSV `assignee` column to a real project member id.
@@ -1435,8 +1439,9 @@ export function useAppStoreState(): AppStoreState {
             start: r.start || localDateString(TODAY),
             duration: Number(r.duration) || 3,
             progress: Number(r.progress) || 0,
-            priority: (PRIORITY_META[r.priority] ? r.priority : 'medium') as TaskPriority,
-            status: (STATUS_META[r.status] ? r.status : 'backlog') as TaskStatus,
+            dueDate: r.due_date || undefined,
+            priority: (metaKeyFromLabel(PRIORITY_META, r.priority) ?? 'medium') as TaskPriority,
+            status: (metaKeyFromLabel(STATUS_META, r.status) ?? 'backlog') as TaskStatus,
             deps: [],
           } as Task;
         });
@@ -1490,26 +1495,19 @@ export function useAppStoreState(): AppStoreState {
   const exportCSV = useCallback((projectId: string) => {
     const project = projects[projectId];
     if (!project) return;
-    const projectTasks = tasksByProject[projectId] || [];
-    const csv = Papa.unparse(projectTasks.map(t => ({
-      name: t.name,
-      description: t.description || '',
-      assignee: resolveMemberName(t.assignee),
-      start: t.start,
-      due_date: t.dueDate || '',
-      duration: t.duration,
-      progress: t.progress,
-      priority: t.priority,
-      status: t.status,
-      tags: (t.tags || []).join(', '),
-    })));
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const csv = buildTaskCsv(tasksByProject[projectId] || [], {
+      memberName: resolveMemberName,
+      tags: tagsByProject[projectId] || [],
+      sections: sectionsByProject[projectId] || [],
+      customColumns: customColsByProject[projectId] || [],
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `${project.name.replace(/\s+/g, '-')}.csv`;
+    a.href = url; a.download = taskCsvFilename(project.name, localDateString());
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  }, [tasksByProject, projects, resolveMemberName]);
+  }, [tasksByProject, projects, resolveMemberName, tagsByProject, sectionsByProject, customColsByProject]);
 
   const attachFilesToSelected = useCallback(async (projectId: string, fileList: FileList) => {
     if (!selectedIds.size || !projectId) return;

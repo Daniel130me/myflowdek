@@ -9,6 +9,7 @@ import { GridToolbar, type GridActions } from '../toolbar';
 import { useViewport } from '../../hooks/useViewport';
 import { cn } from '@/lib/utils';
 import { toDateInputValue } from '@/shared/utils/date-only';
+import { SheetPrintView } from './SheetPrintView';
 
 interface SheetViewProps {
   projectId: string;
@@ -21,6 +22,8 @@ interface SheetViewProps {
   onReorder: (taskId: string, anchor?: { beforeTaskId?: string | null; afterTaskId?: string | null } | null) => void;
   onQuickAdd: (name: string) => void;
   onToggleComplete: (id: string) => void;
+  /** Shown as the title of the printed sheet. */
+  projectName?: string;
 }
 
 /** Status color classes for sheet cells (background wash + select text), from the status token pairs. */
@@ -37,7 +40,7 @@ const STATUS_CELL_FG: Record<string, string> = {
   done: 'text-status-done-fg',
 };
 
-export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, onReorder, onQuickAdd, onToggleComplete, onOpenTask }: SheetViewProps) {
+export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, onReorder, onQuickAdd, onToggleComplete, onOpenTask, projectName = 'Project' }: SheetViewProps) {
   const { isMobile } = useViewport();
   // Real project members for the assignee <select>. Registered into the
   // global MemberDirectory so Avatar + lookups resolve real users.
@@ -251,6 +254,14 @@ export function SheetView({ projectId, tasks, onUpdate, onAdd, onRemove, grid, o
         .fd-move-btns button:disabled { opacity: 0.65 !important; cursor: default; }
       `}</style>
       <GridToolbar projectId={projectId} tasks={tasks} grid={grid} members={members} />
+      {/* Plain-text copy used only when printing (see SheetPrintView). */}
+      <SheetPrintView
+        projectName={projectName}
+        tasks={filtered}
+        columns={visibleCols}
+        memberName={(id) => members.find((m) => m.id === id)?.name ?? offListAssigneeLabel(id)}
+        durationUnit={grid.durationUnit === 'hours' ? 'hours' : 'days'}
+      />
       <SectionHeader title="Sheet" subtitle={isMobile ? "Edit every field in cards or switch to the spreadsheet." : "Every cell is editable — drag column edges to resize, just like a spreadsheet"} />
       {isMobile && <div className="mb-3 flex flex-wrap items-center gap-2"><button type="button" aria-pressed={mobileView==='cards'} onClick={()=>setMobileView('cards')} className={cn('flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold',mobileView==='cards'?'border-primary bg-primary text-primary-foreground':'border-border bg-card text-foreground')}><LayoutList size={17}/> Cards</button><button type="button" aria-pressed={mobileView==='table'} onClick={()=>setMobileView('table')} className={cn('flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold',mobileView==='table'?'border-primary bg-primary text-primary-foreground':'border-border bg-card text-foreground')}><Table2 size={17}/> Spreadsheet</button></div>}
       <div className="mb-2 flex justify-end">

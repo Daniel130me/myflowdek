@@ -525,3 +525,91 @@ body {
 .dark input::placeholder, .dark textarea::placeholder { color: var(--muted-foreground); opacity: 1; }
 .dark ::-webkit-scrollbar-thumb { background: #515866; }
 .dark * { scrollbar-color: #515866 transparent; }
+
+/*
+ * Printing a page that renders a print view (see SheetPrintView): show only
+ * that view. Its portal is a direct child of <body>, so every other child of
+ * <body> (the whole app shell) is hidden. Pages without a print view print
+ * as before.
+ */
+[data-print-portal] {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+
+  body:has(> [data-print-portal]) > :not([data-print-portal]) {
+    display: none !important;
+  }
+
+  [data-print-portal] {
+    display: block;
+    color: #111;
+    background: #fff;
+    font-size: 9pt;
+  }
+
+  .sheet-print__header {
+    margin-bottom: 6mm;
+  }
+
+  .sheet-print__header h1 {
+    font-size: 15pt;
+    font-weight: 700;
+  }
+
+  .sheet-print__header p {
+    color: #555;
+    margin-top: 1mm;
+  }
+
+  .sheet-print table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  /* Repeat the column headings on every printed page. */
+  .sheet-print thead {
+    display: table-header-group;
+  }
+
+  .sheet-print tr {
+    break-inside: avoid;
+  }
+
+  .sheet-print th,
+  .sheet-print td {
+    border: 1px solid #ccc;
+    padding: 1.5mm 2mm;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  .sheet-print th {
+    background: #f1f1f1;
+    font-weight: 700;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .sheet-print__num {
+    width: 8mm;
+    text-align: center !important;
+    color: #555;
+  }
+
+  .sheet-print__name {
+    min-width: 50mm;
+    font-weight: 600;
+  }
+
+  /* Subtasks are indented under their parent. */
+  .sheet-print__level-1 { padding-left: 6mm !important; font-weight: 400; }
+  .sheet-print__level-2 { padding-left: 10mm !important; font-weight: 400; }
+  .sheet-print__level-3 { padding-left: 14mm !important; font-weight: 400; }
+}

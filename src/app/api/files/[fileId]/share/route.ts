@@ -35,11 +35,14 @@ export async function POST(
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
-    // Require MANAGE_MEMBERS for non-owners. The file owner can share
-    // their own files without a capability check (they own the file).
-    if (file.uploadedById !== user.id) {
-      await requireProjectCapability(user.id, file.projectId, 'MANAGE_MEMBERS');
-    }
+    // The uploader can share their own file while they still belong to the
+    // project (someone removed from it keeps nothing). Anyone else needs
+    // MANAGE_MEMBERS.
+    await requireProjectCapability(
+      user.id,
+      file.projectId,
+      file.uploadedById === user.id ? 'VIEW_PROJECT' : 'MANAGE_MEMBERS',
+    );
 
     const body = await request.json().catch(() => ({}));
     const parsed = shareSchema.safeParse(body);
