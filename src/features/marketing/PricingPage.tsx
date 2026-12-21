@@ -5,6 +5,7 @@ import { routes } from '@/shared/navigation/routes';
 import { FREE_PLAN_INCLUDES, PRICING_FAQS } from './landing-content';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from './buttons';
 import { Reveal, Stagger, StaggerItem } from './components/Reveal';
+import { HeroEnter } from './components/HeroEnter';
 import { SectionHeading } from './components/SectionHeading';
 import { FaqAccordion } from './components/FaqAccordion';
 import { CtaBanner } from './components/CtaBanner';
@@ -37,24 +38,24 @@ function PricingHero() {
       </div>
 
       <div className="relative mx-auto flex max-w-6xl flex-col items-center px-4 pb-16 pt-14 text-center sm:px-6 md:pt-20">
-        <Reveal>
+        <HeroEnter step={0}>
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-dark dark:text-[#FE8029]">
             <CreditCard size={14} aria-hidden="true" />
             Simple pricing
           </span>
-        </Reveal>
-        <Reveal delay={0.08}>
+        </HeroEnter>
+        <HeroEnter step={1}>
           <h1 className="mt-5 text-balance text-4xl font-extrabold leading-[1.08] tracking-[-1.2px] sm:text-5xl">
             Free for everyone. <span className="bg-linear-to-r from-primary to-accent-bright bg-clip-text text-transparent">Seriously.</span>
           </h1>
-        </Reveal>
-        <Reveal delay={0.16}>
+        </HeroEnter>
+        <HeroEnter step={2}>
           <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
             Every feature, every view, every tool — nothing held behind a tier. While we are in launch mode, Swifter
             Manager costs nothing. No credit card to connect, no trial clock counting down, nothing to cancel.
           </p>
-        </Reveal>
-        <Reveal delay={0.24} className="mt-10 w-full max-w-2xl">
+        </HeroEnter>
+        <HeroEnter step={3} className="mt-10 w-full max-w-2xl">
           <div className="relative rounded-3xl border border-primary/30 bg-card p-8 shadow-[0_24px_80px_-24px_rgba(194,65,12,0.35)] sm:p-10">
             <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground shadow-sm">
               Everything included
@@ -88,7 +89,7 @@ function PricingHero() {
               </span>
             </div>
           </div>
-        </Reveal>
+        </HeroEnter>
       </div>
     </section>
   );
@@ -135,7 +136,7 @@ function FinePrint() {
     { icon: CreditCard, title: 'No payment connection', text: 'There is no billing page and no card field. Sign-up asks for an email and a password.' },
     { icon: TimerReset, title: 'No trial that expires', text: 'Trials end; this does not. Nothing flips to paid on a Friday afternoon.' },
     { icon: Lock, title: 'No billing details stored', text: 'We never take card details, so there is nothing to leak and nothing to cancel.' },
-    { icon: FolderSync, title: 'Files stay yours', text: 'Your files live in your own Drive, OneDrive or Dropbox — we keep metadata only.' },
+    { icon: FolderSync, title: 'Files stay yours', text: 'Your files live in your own Google Drive — we keep metadata only.' },
   ];
   return (
     <section aria-labelledby="fineprint-heading" className="border-t border-border">
@@ -165,7 +166,7 @@ function Comparison() {
     { label: 'Credit card at sign-up', us: 'Never', them: 'Often required' },
     { label: 'Trial that expires', us: 'None', them: 'Common' },
     { label: 'Features held behind tiers', us: 'None — the whole product', them: 'Approvals, automations and AI usually cost extra' },
-    { label: 'Where your files live', us: 'Your own Drive, OneDrive or Dropbox', them: 'Uploaded to the vendor\u2019s storage' },
+    { label: 'Where your files live', us: 'Your own Google Drive', them: 'Uploaded to the vendor\u2019s storage' },
     { label: 'AI assistant', us: 'Included', them: 'Frequently a paid add-on' },
   ];
   return (

@@ -27,7 +27,11 @@ export function StorageDiagram() {
                 <provider.icon size={15} className="text-teal" />
                 {provider.name}
               </span>
-              <span className="rounded-full bg-green-soft px-2 py-0.5 text-[10px] font-semibold text-green dark:text-green">files stay here</span>
+              {provider.available ? (
+                <span className="rounded-full bg-green-soft px-2 py-0.5 text-[10px] font-semibold text-green">files stay here</span>
+              ) : (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">coming soon</span>
+              )}
             </li>
           ))}
         </ul>

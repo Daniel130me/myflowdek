@@ -48,11 +48,16 @@ export const PROJECT_VIEWS: ReadonlyArray<{ icon: LucideIcon; label: string }> =
   { icon: CalendarDays, label: 'Calendar' },
 ];
 
-/** Cloud storage providers the app connects to for project files. */
-export const FILE_STORAGE_PROVIDERS: ReadonlyArray<{ name: string; icon: LucideIcon }> = [
-  { name: 'Google Drive', icon: HardDrive },
-  { name: 'OneDrive', icon: HardDrive },
-  { name: 'Dropbox', icon: HardDrive },
+/**
+ * Cloud storage providers for project files. Only Google Drive is enabled
+ * in the app today (see ACTIVE providers in storage.service.ts); the others
+ * are shown as "coming soon" so the page never promises a connection the
+ * product cannot make. Flip `available` when a provider is turned on.
+ */
+export const FILE_STORAGE_PROVIDERS: ReadonlyArray<{ name: string; icon: LucideIcon; available: boolean }> = [
+  { name: 'Google Drive', icon: HardDrive, available: true },
+  { name: 'OneDrive', icon: HardDrive, available: false },
+  { name: 'Dropbox', icon: HardDrive, available: false },
 ];
 
 /**
@@ -148,7 +153,7 @@ export const LANDING_FAQS: ReadonlyArray<{ question: string; answer: string }> =
   },
   {
     question: 'Do you store our files on your servers?',
-    answer: 'No. Files live in your own connected cloud storage — Google Drive, OneDrive or Dropbox. Swifter Manager stores only lightweight metadata (names, links, task associations) so the app can show what is where. Your file bytes never sit with us.',
+    answer: 'No. Files live in your own connected Google Drive (OneDrive and Dropbox are coming). Swifter Manager stores only lightweight metadata (names, links, task associations) so the app can show what is where. Your file bytes never sit with us.',
   },
   {
     question: 'What can I actually manage in it?',
@@ -196,7 +201,7 @@ export const FREE_PLAN_INCLUDES: ReadonlyArray<{ icon: LucideIcon; title: string
   {
     icon: Files,
     title: 'Docs and files',
-    items: ['Project documents from templates', 'Files connected to your own Drive, OneDrive or Dropbox', 'Files stay in your cloud — we keep metadata only'],
+    items: ['Project documents from templates', 'Files connected to your own Google Drive', 'Files stay in your cloud — we keep metadata only'],
   },
   {
     icon: Users,
@@ -233,7 +238,7 @@ export const SECURITY_POINTS: ReadonlyArray<{ icon: LucideIcon; title: string; d
   {
     icon: FolderSync,
     title: 'Your files never live with us',
-    description: 'Project files stay in your connected Google Drive, OneDrive or Dropbox. Swifter Manager stores metadata — names, links and task associations — so the app can show what is where, but the bytes themselves remain in your cloud, under your account.',
+    description: 'Project files stay in your connected Google Drive. Swifter Manager stores metadata — names, links and task associations — so the app can show what is where, but the bytes themselves remain in your cloud, under your account.',
   },
   {
     icon: KeyRound,
@@ -266,7 +271,7 @@ export const SECURITY_POINTS: ReadonlyArray<{ icon: LucideIcon; title: string; d
 export const FILE_FLOW_STEPS: ReadonlyArray<{ title: string; description: string }> = [
   {
     title: 'You connect your own cloud',
-    description: 'Link Google Drive, OneDrive or Dropbox to your workspace. The connection token is encrypted before it is stored.',
+    description: 'Link your Google Drive to your workspace. The connection token is encrypted before it is stored.',
   },
   {
     title: 'Files stay where they are',

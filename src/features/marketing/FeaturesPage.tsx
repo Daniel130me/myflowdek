@@ -5,6 +5,7 @@ import { routes } from '@/shared/navigation/routes';
 import { BENTO_FEATURES } from './landing-content';
 import { PRIMARY_BUTTON, SECONDARY_BUTTON, GHOST_LINK } from './buttons';
 import { Reveal, Stagger, StaggerItem } from './components/Reveal';
+import { HeroEnter } from './components/HeroEnter';
 import { SectionHeading } from './components/SectionHeading';
 import { FeatureVisual } from './components/FeatureVisuals';
 import { ViewsTabs } from './components/ViewsTabs';
@@ -38,24 +39,24 @@ function FeaturesHero() {
         <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(color-mix(in_srgb,var(--foreground)_10%,transparent)_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_55%_45%_at_50%_0%,black,transparent)]" />
       </div>
       <div className="relative mx-auto flex max-w-6xl flex-col items-center px-4 pb-16 pt-14 text-center sm:px-6 md:pt-20">
-        <Reveal>
+        <HeroEnter step={0}>
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-dark dark:text-[#FE8029]">
             <Sparkles size={14} aria-hidden="true" />
             Product tour
           </span>
-        </Reveal>
-        <Reveal delay={0.08}>
+        </HeroEnter>
+        <HeroEnter step={1}>
           <h1 className="mt-5 max-w-3xl text-balance text-4xl font-extrabold leading-[1.08] tracking-[-1.2px] sm:text-5xl">
             Everything a project needs. <span className="bg-linear-to-r from-primary to-accent-bright bg-clip-text text-transparent">Nothing held back.</span>
           </h1>
-        </Reveal>
-        <Reveal delay={0.16}>
+        </HeroEnter>
+        <HeroEnter step={2}>
           <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
             Timelines, boards, budgets, approvals, automations, documents, an AI assistant and a talent network —
             built into one workspace instead of sold back to you as add-ons.
           </p>
-        </Reveal>
-        <Reveal delay={0.24}>
+        </HeroEnter>
+        <HeroEnter step={3}>
           <div className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
             <Link href={routes.signup()} className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
               Try it free
@@ -65,7 +66,7 @@ function FeaturesHero() {
               See pricing (it's free)
             </Link>
           </div>
-        </Reveal>
+        </HeroEnter>
       </div>
     </section>
   );
