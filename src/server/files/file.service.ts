@@ -43,6 +43,20 @@ const fileSelect = {
   taskLinks: { select: { taskId: true } },
 } as const;
 
+/**
+ * Refuse a task id that does not belong to the project.
+ *
+ * Every create path takes `taskId` from the request body while the caller's
+ * permission is checked on the project in the URL, so without this check a
+ * member of one project could attach files (and write activity) to a task
+ * in another project.
+ */
+export async function assertTaskInProject(projectId: string, taskId: string | null | undefined): Promise<void> {
+  if (!taskId) return;
+  const task = await db.task.findFirst({ where: { id: taskId, projectId }, select: { id: true } });
+  if (!task) throw new AuthError('Task not found in this project', 404);
+}
+
 /** List provider metadata only; file bytes stay in the user's cloud drive. */
 export function listFiles(projectId: string) {
   return db.file.findMany({
@@ -117,6 +131,7 @@ export async function updateFileTaskLink(
 
 /** Create a legacy external-link record. Binary uploads use createProviderFile. */
 export async function createFile(projectId: string, uploadedById: string, input: CreateFileInput) {
+  await assertTaskInProject(projectId, input.taskId);
   return db.file.create({
     data: {
       projectId,
@@ -132,11 +147,12 @@ export async function createFile(projectId: string, uploadedById: string, input:
   });
 }
 
-export function createProviderFile(
+export async function createProviderFile(
   projectId: string,
   uploadedById: string,
   input: CreateProviderFileInput,
 ) {
+  await assertTaskInProject(projectId, input.taskId);
   return db.file.create({
     data: {
       projectId,
@@ -161,6 +177,7 @@ export async function attachConnectedFile(
   userId: string,
   input: { provider: StorageProvider; providerFileId: string; taskId?: string | null },
 ) {
+  await assertTaskInProject(projectId, input.taskId);
   const connection = await db.storageConnection.findUnique({
     where: { userId_provider: { userId, provider: input.provider } },
   });

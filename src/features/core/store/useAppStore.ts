@@ -41,6 +41,8 @@ import {
   taskToApiPayload,
 } from '@/lib/api-client';
 import { formatDate } from '@/shared/utils/format';
+import { fetchUploadProvider, uploadTaskFiles } from '@/features/files/upload/uploadTaskFiles';
+import { reportUploadOutcome } from '@/features/files/upload/reportUploadOutcome';
 
 /* ---- LocalStorage persistence ---- */
 const SAVE_DEBOUNCE = 500;
@@ -1511,56 +1513,32 @@ export function useAppStoreState(): AppStoreState {
 
   const attachFilesToSelected = useCallback(async (projectId: string, fileList: FileList) => {
     if (!selectedIds.size || !projectId) return;
+    // Attaches to the first selected row; the toolbar's attach acts on one task.
     const targetId = [...selectedIds][0];
-    try {
-      const connectionResponse = await fetch('/api/storage/connections');
-      const connectionData = await connectionResponse.json() as {
-        connections?: { provider: 'GOOGLE_DRIVE' }[];
-      };
-      const provider = connectionData.connections?.[0]?.provider;
-      if (!connectionResponse.ok || !provider) {
-        toast.error('Connect a storage provider in Settings before attaching files');
-        return;
-      }
-      const providerSlug = 'google-drive';
-      const uploadedFiles: FileItem[] = [];
-      for (const file of Array.from(fileList)) {
-        const form = new FormData();
-        form.set('provider', providerSlug);
-        form.set('taskId', targetId);
-        form.set('file', file);
-        const response = await fetch('/api/projects/' + projectId + '/files/upload', {
-          method: 'POST',
-          body: form,
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error ?? 'Upload failed');
-        if (data.file) {
-          uploadedFiles.push({
-            id: data.file.id,
-            projectId: data.file.projectId,
-            name: data.file.name,
-            size: data.file.size,
-            uploadedBy: data.file.uploadedById ?? '',
-            uploadedAt: data.file.uploadedAt,
-            linkedTaskId: data.file.taskId,
-            linkedTaskIds: data.file.taskLinks?.map((link: { taskId: string }) => link.taskId)
-              ?? (data.file.taskId ? [data.file.taskId] : []),
-            url: '/api/files/' + data.file.id + '/download',
-            thumbnailUrl: data.file.thumbnailUrl ?? undefined,
-          });
-        }
-      }
-      setFilesByProject((previous) => ({
-        ...previous,
-        [projectId]: [...uploadedFiles, ...(previous[projectId] ?? [])],
-      }));
-      toast.success('Files attached in connected storage');
-    } catch (error) {
-      toast.error('Failed to attach files', {
-        description: error instanceof Error ? error.message : 'Unknown error',
-      });
+    const provider = await fetchUploadProvider();
+    if (!provider) {
+      toast.error('Connect Google Drive in Settings before attaching files');
+      return;
     }
+    const outcome = await uploadTaskFiles(projectId, targetId, Array.from(fileList), provider);
+    reportUploadOutcome(outcome);
+    if (outcome.uploaded.length === 0) return;
+    const uploadedFiles: FileItem[] = outcome.uploaded.map((file) => ({
+      id: file.id,
+      projectId: file.projectId,
+      name: file.name,
+      size: file.size,
+      uploadedBy: file.uploadedById ?? '',
+      uploadedAt: file.uploadedAt,
+      linkedTaskId: file.taskId ?? null,
+      linkedTaskIds: file.taskLinks?.map((link) => link.taskId) ?? (file.taskId ? [file.taskId] : []),
+      url: '/api/files/' + file.id + '/download',
+      thumbnailUrl: file.thumbnailUrl ?? undefined,
+    }));
+    setFilesByProject((previous) => ({
+      ...previous,
+      [projectId]: [...uploadedFiles, ...(previous[projectId] ?? [])],
+    }));
   }, [selectedIds]);
 
   const addColumn = useCallback((projectId: string, def: CustomColumn) => {

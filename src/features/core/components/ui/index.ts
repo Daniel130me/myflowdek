@@ -26,3 +26,4 @@ export { MarkdownDescription } from './MarkdownDescription';
 export { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 export { ConfirmProvider, useConfirmDialog } from './ConfirmProvider';
 export { MemberDirectoryProvider, useMemberDirectory, useProjectMembers } from './MemberDirectory';
+export { DeviceFilePicker } from './DeviceFilePicker';
