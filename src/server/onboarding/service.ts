@@ -55,6 +55,50 @@ async function uniqueSlug(
   return `${candidate}-${Date.now().toString(36).slice(-4)}`;
 }
 
+/** Preferences stored for the owner of a new workspace. */
+interface WorkspacePreferenceInput {
+  defaultView?: string;
+  enableNotifications?: boolean;
+  theme?: 'light' | 'dark' | 'system';
+}
+
+/**
+ * Create a workspace named after its owner, the OWNER membership and the
+ * owner's preferences, inside the caller's transaction.
+ *
+ * Shared by team onboarding and by a freelancer starting a team workspace
+ * later, so both produce exactly the same workspace shape.
+ */
+export async function createOwnedWorkspace(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  ownerName: string,
+  preferences: WorkspacePreferenceInput = {},
+) {
+  // Named after the person, not their first project: naming it after the
+  // project made Settings show the project name as the workspace name.
+  const workspaceName = `${ownerName}'s Workspace`;
+  const slug = await uniqueSlug(tx, slugify(workspaceName), userId);
+
+  const workspace = await tx.workspace.create({
+    data: { name: workspaceName, slug },
+  });
+  await tx.workspaceMember.create({
+    data: { workspaceId: workspace.id, userId, role: 'OWNER' },
+  });
+  // Persist preferences (do not silently discard user config).
+  await tx.workspacePreference.create({
+    data: {
+      workspaceId: workspace.id,
+      userId,
+      defaultView: preferences.defaultView ?? null,
+      enableNotifications: preferences.enableNotifications ?? true,
+      theme: preferences.theme ?? null,
+    },
+  });
+  return workspace;
+}
+
 /** Generate a cryptographically random invitation token. */
 function generateToken(): string {
   return randomBytes(24).toString('hex');
@@ -109,35 +153,24 @@ export async function completeOnboarding(userId: string, input: OnboardingInput)
     // Atomically claim onboarding. PostgreSQL locks this user row until the
     // transaction commits; a concurrent submission then matches zero rows.
     // Any subsequent failure rolls back the claim along with the workspace.
+    // Freelancers have their own setup (no workspace); they switch focus
+    // first if they decide to run a team instead.
     const claim = await tx.user.updateMany({
-      where: { id: userId, onboardedAt: null, status: 'ACTIVE' },
+      where: { id: userId, onboardedAt: null, status: 'ACTIVE', accountFocus: 'TEAM' },
       data: { onboardedAt: new Date() },
     });
     if (claim.count === 0) {
-      throw new AuthError('Account is inactive or already onboarded', 409);
+      throw new AuthError('Account is inactive, already onboarded, or set up for freelance work', 409);
     }
     const user = await tx.user.findUniqueOrThrow({
       where: { id: userId },
       select: { id: true, name: true, email: true },
     });
 
-    // 1. Create the workspace (tenant).
-    // The workspace is named after the person, not their first project:
-    // naming it after the project made Settings show the project name as
-    // the workspace name. A profile name from step 1 takes priority.
+    // 1–2. Workspace (tenant) + OWNER membership + preferences (step 4).
+    // A profile name from step 1 of the wizard takes priority.
     const ownerName = input.name?.trim() || user.name || user.email;
-    const workspaceName = `${ownerName}'s Workspace`;
-    const baseSlug = slugify(workspaceName);
-    const slug = await uniqueSlug(tx, baseSlug, userId);
-
-    const workspace = await tx.workspace.create({
-      data: { name: workspaceName, slug },
-    });
-
-    // 2. Add the user as workspace OWNER.
-    await tx.workspaceMember.create({
-      data: { workspaceId: workspace.id, userId, role: 'OWNER' },
-    });
+    const workspace = await createOwnedWorkspace(tx, userId, ownerName, input.preferences);
 
     // 3. Create the first project if a name was supplied.
     let project: { id: string; name: string } | null = null;
@@ -176,17 +209,6 @@ export async function completeOnboarding(userId: string, input: OnboardingInput)
     await tx.task.createMany({ data: examples.map((task, index) => ({ id: ids[index], projectId: sample.id, name: task.name, description: 'Example task for learning how Swifter Manager works.', status: task.status, priority: task.priority, progress: task.progress, startDate: date(task.from), dueDate: date(task.to), duration: task.to - task.from + 1, sortOrder: index, isMilestone: index === 4, completedAt: task.status === 'done' ? date(task.to) : null, sectionId: index < 3 ? planSection.id : launchSection.id, createdById: userId, assigneeId: userId })) });
     await tx.taskDependency.createMany({ data: [[1,0],[3,1],[3,2],[4,3]].map(([task, dependency]) => ({ taskId: ids[task], dependsOnId: ids[dependency] })) });
     if (!project) project = sample;
-
-    // 4. Persist workspace preferences (do not silently discard user config).
-    await tx.workspacePreference.create({
-      data: {
-        workspaceId: workspace.id,
-        userId,
-        defaultView: input.preferences?.defaultView ?? null,
-        enableNotifications: input.preferences?.enableNotifications ?? true,
-        theme: input.preferences?.theme ?? null,
-      },
-    });
 
     // 5. Create invitation records for invited members.
     const invitations: Array<{ email: string; rawToken: string; hashedToken: string }> = [];

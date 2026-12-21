@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { InboxView } from '@/features/core/components/views';
 import { useAppStore } from '@/features/core/store/useAppStore';
 import { useNotifications } from '@/features/core/hooks/useNotifications';
-import { routes } from '@/shared/navigation/routes';
 
 /**
  * Inbox page.
@@ -29,9 +28,10 @@ export default function InboxRoutePage() {
       onMarkAsRead={markAsRead}
       onMarkAllAsRead={markAllAsRead}
       projects={state.projects}
-      onOpenTask={(projectId, taskId) => {
-        state.openProject(projectId);
-        router.push(routes.task(projectId, taskId));
+      onOpenNotification={(entry, destination) => {
+        // Project notices also switch the open project, as before.
+        if (entry.projectId) state.openProject(entry.projectId);
+        router.push(destination);
       }}
     />
   );

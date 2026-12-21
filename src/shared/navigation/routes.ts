@@ -1,6 +1,7 @@
 /**
  * Canonical route definitions and helper utilities for Swifter Manager.
  */
+import { ACCOUNT_FOCUS_QUERY_PARAM, FREELANCER_QUERY_VALUE } from '@/shared/account/account-focus';
 
 export const routes = {
   /** Public landing page; signed-in people are redirected into the app. */
@@ -10,9 +11,13 @@ export const routes = {
   login: () => '/login',
   /** Opens the login page on its sign-up form (read by the login page's `mode` param). */
   signup: () => '/login?mode=signup',
+  /** Sign-up form with "Find freelance work" pre-selected (read via ACCOUNT_FOCUS_QUERY_PARAM). */
+  signupAsFreelancer: () => `/login?mode=signup&${ACCOUNT_FOCUS_QUERY_PARAM}=${FREELANCER_QUERY_VALUE}`,
   forgotPassword: () => '/forgot-password',
   resetPassword: () => '/reset-password',
   onboarding: () => '/onboarding',
+  /** First-run setup for freelancers: a guided profile instead of a workspace. */
+  freelancerOnboarding: () => '/onboarding/freelancer',
   verifyEmail: () => '/verify-email',
   /** Prefix of invitation links (/invitations/:token). */
   invitations: () => '/invitations',
@@ -28,6 +33,7 @@ export const routes = {
   features: () => '/features',
   pricing: () => '/pricing',
   security: () => '/security',
+  freelancers: () => '/freelancers',
 
   // Top-level product routes
   projects: () => '/projects',
@@ -46,6 +52,8 @@ export const routes = {
   settings: () => '/settings',
   admin: () => '/admin',
   talentDirectory: () => '/talent',
+  /** A freelancer's home: what needs them, their proposals, contracts and pay. */
+  freelancerHome: () => '/talent/home',
   talentInvitations: () => '/talent/invitations',
   talentOpportunities: () => '/talent/opportunities',
   talentOpportunity: (opportunityId: string) => `/talent/opportunities/${encodeURIComponent(opportunityId)}`,
@@ -53,6 +61,8 @@ export const routes = {
   talentEngagement: (engagementId: string) => `/talent/engagements/${encodeURIComponent(engagementId)}`,
   talentProfessional: (slug: string) => `/talent/professionals/${encodeURIComponent(slug)}`,
   talentProfile: () => '/talent/profile',
+  /** The bank details section of the professional profile. */
+  talentPayouts: () => '/talent/profile#payouts',
   editTalentProfile: () => '/talent/profile/edit',
 
   // Project workspace routes

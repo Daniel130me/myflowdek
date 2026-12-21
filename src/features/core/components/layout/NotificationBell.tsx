@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, X, CheckCheck } from 'lucide-react';
-import { routes } from '@/shared/navigation/routes';
+import { notificationDestination } from '@/shared/notifications/destination';
 import { formatDate } from '@/shared/utils/format';
 import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
@@ -18,6 +18,7 @@ interface NotificationItem {
   actor?: { id: string; name: string | null; avatarColor: string | null };
   projectId?: string | null;
   taskId?: string | null;
+  link?: string | null;
 }
 
 /**
@@ -209,12 +210,9 @@ export function NotificationBell() {
                 aria-label={`${n.readAt ? '' : 'Unread: '}${n.message}, ${fmtTime(n.createdAt)}`}
                 onClick={() => {
                   if (!n.readAt) void handleMarkRead(n.id);
-                  // Navigate to the related project/task if available.
-                  if (n.projectId && n.taskId) {
-                    router.push(routes.task(n.projectId, n.taskId));
-                  } else if (n.projectId) {
-                    router.push(routes.projectOverview(n.projectId));
-                  }
+                  // Open what the notice is about (a task, invitation, contract…).
+                  const destination = notificationDestination(n);
+                  if (destination) router.push(destination);
                   closePanel();
                 }}
                 className={cn(

@@ -1,8 +1,11 @@
 import { z } from 'zod';
 
+/**
+ * The bank is chosen from the provider's list by its code; the server looks
+ * the name up itself so a payout account can never carry a made-up bank name.
+ */
 export const connectPaymentAccountSchema = z.object({
-  bankName: z.string().trim().min(2, 'Bank name is required').max(120),
-  bankCode: z.string().trim().regex(/^\d{2,10}$/, 'Bank code must contain only digits'),
+  bankCode: z.string().trim().regex(/^[A-Za-z0-9]{2,20}$/, 'Choose your bank from the list.'),
   accountNumber: z.string().trim().regex(/^\d{10}$/, 'Account number must contain exactly 10 digits'),
   currency: z.literal('NGN').default('NGN'),
   provider: z.literal('PAYSTACK').default('PAYSTACK'),

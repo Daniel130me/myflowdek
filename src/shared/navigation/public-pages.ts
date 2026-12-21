@@ -18,6 +18,7 @@ const EXACT_PUBLIC_PATHS: ReadonlySet<string> = new Set([
   routes.features(),
   routes.pricing(),
   routes.security(),
+  routes.freelancers(),
   routes.login(),
   routes.forgotPassword(),
   routes.resetPassword(),

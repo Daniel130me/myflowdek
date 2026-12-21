@@ -51,3 +51,17 @@ export function formatTimestamp(value: DateInput): string {
 export function formatNumber(value: number, options: Intl.NumberFormatOptions = {}): string {
   return value.toLocaleString(LOCALE, options);
 }
+
+/**
+ * "₦600,000" — an amount of money in its currency's own symbol. Whole
+ * amounts drop the ".00"; kobo/cents show only when present.
+ */
+export function formatMoney(amount: number | string, currency: string): string {
+  return formatNumber(Number(amount), {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}

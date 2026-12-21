@@ -14,9 +14,14 @@ import { Reveal } from './Reveal';
 export function CtaBanner({
   title = 'Ready to get your projects moving?',
   description = 'Create your workspace in minutes. Free for everyone — no credit card, no plan to pick, and your files stay in your own cloud.',
+  primaryHref = routes.signup(),
+  primaryLabel = 'Get started free',
 }: {
   title?: string;
   description?: string;
+  /** Where the button goes; the freelancer page sends people to the freelancer sign-up. */
+  primaryHref?: string;
+  primaryLabel?: string;
 }) {
   return (
     <section className="px-4 pt-10 pb-20 sm:px-6 md:pt-14 md:pb-24">
@@ -37,8 +42,8 @@ export function CtaBanner({
             <h2 className="max-w-2xl text-balance text-3xl font-extrabold tracking-[-0.8px] text-white sm:text-4xl">{title}</h2>
             <p className="max-w-xl text-pretty text-base leading-relaxed text-white/75">{description}</p>
             <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row">
-              <Link href={routes.signup()} className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
-                Get started free
+              <Link href={primaryHref} className={`${PRIMARY_BUTTON} w-full sm:w-auto`}>
+                {primaryLabel}
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
               <div className="flex items-center gap-4 text-xs text-white/70">

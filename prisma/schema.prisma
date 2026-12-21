@@ -64,6 +64,17 @@ enum PlatformRole {
 }
 
 /**
+ * What a person mainly signed up to do. Decides which first-run setup they
+ * see, where they land after signing in and which navigation the app shows.
+ * TEAM people set up a workspace; FREELANCE people set up a professional
+ * profile and never need a workspace. Either can later do the other.
+ */
+enum AccountFocus {
+  TEAM
+  FREELANCE
+}
+
+/**
  * User-owned cloud storage providers supported by Swifter Manager.
  */
 enum StorageProvider {
@@ -200,6 +211,11 @@ model User {
    * to the admin dashboard. Completely distinct from workspace/project roles.
    */
   platformRole            PlatformRole            @default(USER)
+  /**
+   * Chosen at sign-up. Can only change before onboarding finishes; after
+   * that a freelancer adds a workspace instead of switching focus.
+   */
+  accountFocus            AccountFocus            @default(TEAM)
   /**
    * Incremented on password reset / account disable / logout-all to
    * invalidate existing JWT sessions. The JWT carries sessionVersion;
@@ -1192,11 +1208,17 @@ model AuditLog {
 model Notification {
   id        String    @id @default(cuid())
   userId    String
-  type      String // 'task_assigned' | 'mentioned' | 'replied' | 'due_soon' | 'overdue' | 'invitation' | 'approval' | 'status_changed'
+  type      String // 'task_assigned' | 'mentioned' | 'replied' | 'due_soon' | 'overdue' | 'invitation' | 'approval' | 'status_changed' | 'talent_*' (see talent-notifications.ts)
   actorId   String?
   projectId String?
   taskId    String?
   message   String
+  /**
+   * In-app path the notice opens (e.g. /talent/engagements/abc). Written
+   * only by the server and always a same-origin path; null means the client
+   * falls back to the project/task fields.
+   */
+  link      String?
   readAt    DateTime?
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime  @default(now())

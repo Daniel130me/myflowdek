@@ -13,6 +13,7 @@ import { StorageDiagram } from './components/StorageDiagram';
 import { ViewsTabs } from './components/ViewsTabs';
 import { FaqAccordion } from './components/FaqAccordion';
 import { CtaBanner } from './components/CtaBanner';
+import { FreelancerBand } from './components/FreelancerBand';
 
 /**
  * Public landing page shown at `/` to visitors who are not signed in.
@@ -28,6 +29,7 @@ export function LandingPage() {
     <div className="min-h-dvh bg-background text-foreground">
       <Hero />
       <Features />
+      <FreelancerBand />
       <FilesOwnership />
       <ViewsSection />
       <HowItWorks />
@@ -80,6 +82,12 @@ function Hero() {
             </div>
           </HeroEnter>
           <HeroEnter step={4}>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Freelancer?{' '}
+              <Link href={routes.signupAsFreelancer()} className="font-semibold text-primary underline-offset-4 hover:underline">
+                Join and get hired
+              </Link>
+            </p>
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-medium text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <CreditCard size={14} className="text-green" aria-hidden="true" />

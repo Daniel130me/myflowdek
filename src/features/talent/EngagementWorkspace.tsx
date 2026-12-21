@@ -78,11 +78,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
   const [showFundModal, setShowFundModal] = useState(false);
   const [fundMilestoneId, setFundMilestoneId] = useState<string>('');
   const [fundAmount, setFundAmount] = useState<number>(0);
-  const [showBankModal, setShowBankModal] = useState(false);
-  const [bankName, setBankName] = useState('');
-  const [bankCode, setBankCode] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [payoutAccount, setPayoutAccount] = useState<any>(null);
+  const [payoutAccount, setPayoutAccount] = useState<{ bankName: string; accountNumberMasked: string } | null>(null);
 
   const loadEngagementPayments = useCallback(async () => {
     setPaymentsLoading(true);
@@ -135,31 +131,6 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
     loadReviews();
   }, [loadEngagement, loadEngagementPayments, loadPayoutAccount, loadReviews]);
 
-  const handleConnectBank = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setActionLoading(true);
-    setActionError(null);
-    try {
-      const res = await fetch('/api/talent/payments/account', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          bankName,
-          bankCode,
-          accountNumber,
-          currency: data?.currency || 'NGN',
-        }),
-      });
-      if (!res.ok) throw new Error(await readApiMessage(res));
-      setShowBankModal(false);
-      setActionSuccess('Payout bank account connected successfully.');
-      loadPayoutAccount();
-    } catch (err: any) {
-      setActionError(err.message ?? 'Failed to connect bank account.');
-    } finally {
-      setActionLoading(false);
-    }
-  };
 
   const handleInitializeFund = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -844,17 +815,14 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
                     </h3>
                     <p className="text-xs text-muted-foreground m-0 mt-0.5">
                       {payoutAccount
-                        ? `Bank: ${payoutAccount.bankName} (${payoutAccount.accountNumberMasked}) — Verified`
-                        : 'Connect your local bank account to receive automated payout releases upon milestone approval.'}
+                        ? `Payouts go to ${payoutAccount.bankName} ${payoutAccount.accountNumberMasked}.`
+                        : 'Add your bank details in your profile so approved work can be paid out to you.'}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowBankModal(true)}
-                    className={styles.secondaryButton}
-                  >
-                    {payoutAccount ? 'Update Bank Account' : 'Connect Payout Bank'}
-                  </button>
+                  {/* Bank details live in the profile (one place to manage them). */}
+                  <Link href={routes.talentPayouts()} className={styles.secondaryButton}>
+                    {payoutAccount ? 'Change bank details' : 'Add bank details'}
+                  </Link>
                 </div>
               </div>
             )}
@@ -1455,66 +1423,6 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
           </div>
         )}
 
-        {/* Modal: Connect Contractor Bank Account */}
-        {showBankModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-card border border-border rounded-xl p-6 max-w-md w-full">
-              <h2 className="text-lg font-bold mb-2">Connect Payout Bank Account</h2>
-              <p className="text-xs text-muted-foreground mb-4">
-                Enter your local bank account details to receive automated payouts when clients release milestone payments.
-              </p>
-
-              <form onSubmit={handleConnectBank} className="space-y-4">
-                <div className={styles.fieldFull}>
-                  <label>Bank Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Access Bank, GTBank, Zenith, FirstBank"
-                    value={bankName}
-                    onChange={(e) => setBankName(e.target.value)}
-                  />
-                </div>
-
-                <div className={styles.fieldFull}>
-                  <label>Bank Code *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. 044 or 058"
-                    value={bankCode}
-                    onChange={(e) => setBankCode(e.target.value)}
-                  />
-                </div>
-
-                <div className={styles.fieldFull}>
-                  <label>Account Number (10 digits) *</label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={12}
-                    placeholder="e.g. 0123456789"
-                    value={accountNumber}
-                    onChange={(e) => setAccountNumber(e.target.value)}
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowBankModal(false)}
-                    className={styles.secondaryButton}
-                  >
-                    Cancel
-                  </button>
-                  <button type="submit" disabled={actionLoading} className={styles.primaryButton}>
-                    Connect Payout Account
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

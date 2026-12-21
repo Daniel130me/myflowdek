@@ -7,7 +7,8 @@ import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { useAuth, OnboardingFlow } from '@/features/core/components/auth';
 import { routes } from '@/shared/navigation/routes';
-import { readRedirectParam } from '@/shared/navigation/safe-redirect';
+import { readRedirectParam, withRedirectParam } from '@/shared/navigation/safe-redirect';
+import { homeRouteFor } from '@/shared/navigation/home-route';
 import { AuthPageSkeleton } from '@/components/ui/skeleton';
 
 /**
@@ -17,6 +18,11 @@ import { AuthPageSkeleton } from '@/components/ui/skeleton';
  */
 function postOnboardingUrl(): string {
   return readRedirectParam(window.location.search) ?? routes.projects();
+}
+
+/** The freelancer setup, carrying along any page the person was headed to. */
+function freelancerSetupUrl(): string {
+  return withRedirectParam(routes.freelancerOnboarding(), readRedirectParam(window.location.search));
 }
 
 export default function AuthOnboardingPage() {
@@ -33,14 +39,35 @@ export default function AuthOnboardingPage() {
       if (!auth.isAuthenticated) {
         router.replace(routes.login());
       } else if (auth.isOnboarded) {
-        router.replace(postOnboardingUrl());
+        router.replace(readRedirectParam(window.location.search) ?? homeRouteFor(auth.accountFocus));
+      } else if (auth.accountFocus === 'FREELANCE') {
+        // Freelancers never need a workspace: they get the profile setup.
+        router.replace(freelancerSetupUrl());
       }
     }
-  }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, router]);
+  }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, auth.accountFocus, router]);
 
-  if (!auth.ready || !auth.user) {
+  if (!auth.ready || !auth.user || auth.accountFocus === 'FREELANCE') {
     return <AuthPageSkeleton />;
   }
+
+  // Someone who picked "Run projects with my team" by mistake can still
+  // switch to the freelancer setup before finishing.
+  const switchToFreelance = async () => {
+    setSubmitting(true);
+    const response = await fetch('/api/onboarding/focus', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accountFocus: 'FREELANCE' }),
+    }).catch(() => null);
+    if (!response?.ok) {
+      setSubmitting(false);
+      toast.error('Could not switch to the freelancer setup. Please try again.');
+      return;
+    }
+    await updateSession();
+    router.replace(freelancerSetupUrl());
+  };
 
   // Persist onboarding server-side, then refresh the session so the JWT
   // carries the new onboardedAt timestamp, then navigate to the app.
@@ -92,6 +119,12 @@ export default function AuthOnboardingPage() {
         onComplete={handleComplete}
         onUpdateUser={auth.updateUser}
         onSkip={handleSkip}
+        switchPrompt={{
+          question: 'Here to find freelance work?',
+          actionLabel: 'Set up a freelancer profile',
+          onSelect: () => void switchToFreelance(),
+          disabled: submitting,
+        }}
       />
     </>
   );

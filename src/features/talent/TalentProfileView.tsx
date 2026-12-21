@@ -22,6 +22,7 @@ import styles from './talent.module.css';
 import type { ProfessionalProfile } from './types';
 import { readApiMessage } from './types';
 import { formatDate } from '@/shared/utils/format';
+import { PayoutAccountCard } from './PayoutAccountCard';
 
 export function TalentProfileView() {
   const [profile, setProfile] = useState<ProfessionalProfile | null>(null);
@@ -205,11 +206,13 @@ export function TalentProfileView() {
           </article>
 
           <aside className={styles.rail} aria-label="Profile readiness and actions">
-            <h2>{readinessIssues.length === 0 ? 'Ready to publish' : 'Finish your profile'}</h2>
+            <h2>{isPublished ? 'Your profile is live' : readinessIssues.length === 0 ? 'Ready to publish' : 'Finish your profile'}</h2>
             <p>
-              {readinessIssues.length === 0
-                ? 'Your required profile details are complete.'
-                : `${readinessIssues.length} required ${readinessIssues.length === 1 ? 'detail is' : 'details are'} still missing.`}
+              {isPublished
+                ? 'Swifter Manager users can find you, invite you to tasks and see your proposals.'
+                : readinessIssues.length === 0
+                  ? 'Your required profile details are complete.'
+                  : `${readinessIssues.length} required ${readinessIssues.length === 1 ? 'detail is' : 'details are'} still missing.`}
             </p>
             <ul className={styles.readinessList}>
               {(readinessIssues.length > 0 ? readinessIssues : ['Required profile details complete']).map((item) => (
@@ -244,6 +247,12 @@ export function TalentProfileView() {
               <span>Last updated {formatDate(new Date(profile.updatedAt))}</span>
             </div>
           </aside>
+        </div>
+
+        {/* Bank details live with the profile, so they can be added before
+            any contract exists (they used to appear only inside one). */}
+        <div id="payouts">
+          <PayoutAccountCard />
         </div>
       </div>
     </main>

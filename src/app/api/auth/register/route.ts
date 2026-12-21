@@ -6,18 +6,22 @@ import { db } from '@/server/db/client';
 import {
   BCRYPT_ROUNDS,
   DEFAULT_JOB_TITLE,
+  FREELANCER_JOB_TITLE,
   AVATAR_COLORS,
   NAME_MAX_LENGTH,
 } from '@/lib/auth.constants';
 import { passwordSchema } from '@/lib/password-policy';
 import { rateLimit, RATE_LIMITS, getClientId, retryAfterSeconds } from '@/lib/rate-limit';
 import { audit } from '@/server/audit/log';
+import { ACCOUNT_FOCUSES, DEFAULT_ACCOUNT_FOCUS } from '@/shared/account/account-focus';
 
 /** Request body validation. Password uses the central password policy. */
 const registerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(NAME_MAX_LENGTH, 'Name is too long'),
   email: z.string().email('Invalid email address').toLowerCase().trim(),
   password: passwordSchema,
+  /** "Find freelance work" vs "Run projects with my team"; older clients send none. */
+  accountFocus: z.enum(ACCOUNT_FOCUSES).default(DEFAULT_ACCOUNT_FOCUS),
 });
 
 /** Pick a random avatar colour from the shared palette. */
@@ -59,7 +63,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { name, email, password } = parsed.data;
+    const { name, email, password, accountFocus } = parsed.data;
 
     // Pre-check for a friendlier error (the DB constraint below is the real
     // guard against the race condition).
@@ -80,7 +84,9 @@ export async function POST(request: Request) {
         email,
         passwordHash,
         avatarColor: pickAvatarColor(),
-        jobTitle: DEFAULT_JOB_TITLE,
+        // Display only (shown under the name); never used for permissions.
+        jobTitle: accountFocus === 'FREELANCE' ? FREELANCER_JOB_TITLE : DEFAULT_JOB_TITLE,
+        accountFocus,
       },
       // Only return the safe, non-sensitive fields.
       select: { id: true, email: true, name: true },
@@ -93,7 +99,7 @@ export async function POST(request: Request) {
       console.error('[register] verification email failed:', err);
     });
 
-    await audit({ userId: user.id, action: 'register', ip: clientId, userAgent });
+    await audit({ userId: user.id, action: 'register', ip: clientId, userAgent, meta: { accountFocus } });
 
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {

@@ -305,7 +305,7 @@ export interface SavedFilter {
 /* ---------------------------------- Notification ---------------------------------- */
 export interface NotificationItem {
   id: string;
-  type: 'comment' | 'assignment' | 'due_date' | 'status_change' | 'completed' | 'mentioned';
+  type: 'comment' | 'assignment' | 'due_date' | 'status_change' | 'completed' | 'mentioned' | 'talent';
   taskId: string;
   projectId: string;
   message: string;

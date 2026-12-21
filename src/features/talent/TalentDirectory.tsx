@@ -90,6 +90,10 @@ export function TalentDirectory() {
           <p>Browse published Swifter Manager profiles by role, skill, availability, location and rate.</p>
         </div>
         <div className={styles.headerActions}>
+          {/* Team members who also freelance get the same home freelancers have. */}
+          <Link className={styles.textButton} href={routes.freelancerHome()}>
+            My freelance work
+          </Link>
           <Link className={styles.textButton} href={routes.talentEngagements()}>
             My engagements
           </Link>

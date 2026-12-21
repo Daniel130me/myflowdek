@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { NotificationItem } from '@/features/core/model';
+import { isTalentNotification } from '@/shared/notifications/destination';
 
 /**
  * Shape returned by GET /api/notifications.
@@ -19,6 +20,7 @@ export interface ApiNotification {
   actorId: string | null;
   projectId: string | null;
   taskId: string | null;
+  link: string | null;
 }
 
 /** Frontend notification shape (mapped from the API response). */
@@ -26,6 +28,8 @@ export interface InboxNotification extends NotificationItem {
   actorId: string;
   projectId: string;
   taskId: string;
+  /** In-app path the notice opens (Talent notices); null for project/task notices. */
+  link: string | null;
   read: boolean;
   timestamp: string;
 }
@@ -45,7 +49,8 @@ function mapNotification(api: ApiNotification): InboxNotification {
   };
   return {
     id: api.id,
-    type: typeMap[api.type] ?? 'status_change',
+    type: typeMap[api.type] ?? (isTalentNotification(api.type) ? 'talent' : 'status_change'),
+    link: api.link ?? null,
     taskId: api.taskId ?? '',
     projectId: api.projectId ?? '',
     message: api.message,
