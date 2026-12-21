@@ -3,22 +3,73 @@ import React from "react";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
+import {
+  OG_IMAGE_ALT,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_PATH,
+  OG_IMAGE_WIDTH,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  getSiteUrl,
+} from "@/features/marketing/seo";
 
+/**
+ * Root metadata: the site-level defaults every public page inherits, plus
+ * the Open Graph / Twitter card that WhatsApp, LinkedIn, X and Facebook
+ * read when a link is shared. og:image is a pre-rendered 1200x630 PNG in
+ * /public (see seo.ts) because those scrapers want absolute URLs, explicit
+ * dimensions and a small, cacheable file.
+ */
 export const metadata: Metadata = {
-  title: "Swifter Manager - Workflow & Task Management",
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    template: `%s · ${SITE_NAME}`,
+  },
   // Search/social copy describes the product, not the tech stack it is built on.
-  description: "Plan projects, track tasks and collaborate with your team: boards, timelines, sheets, calendars, budgets and approvals in one workspace.",
-  keywords: ["Swifter Manager", "project management", "task management", "workflow", "team collaboration"],
-  authors: [{ name: "Swifter Manager Team" }],
+  description: SITE_DESCRIPTION,
+  keywords: [
+    'Swifter Manager',
+    'project management',
+    'task management',
+    'workflow',
+    'team collaboration',
+    'kanban board',
+    'gantt timeline',
+    'free project management tool',
+  ],
+  authors: [{ name: `${SITE_NAME} Team` }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  applicationName: SITE_NAME,
+  alternates: { canonical: '/' },
   openGraph: {
-    title: "Swifter Manager",
-    description: "Workflow and task management",
-    type: "website",
+    type: 'website',
+    siteName: SITE_NAME,
+    locale: 'en_US',
+    url: '/',
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: OG_IMAGE_PATH,
+        width: OG_IMAGE_WIDTH,
+        height: OG_IMAGE_HEIGHT,
+        alt: OG_IMAGE_ALT,
+      },
+    ],
   },
   twitter: {
-    card: "summary_large_image",
-    title: "Swifter Manager",
-    description: "Workflow and task management",
+    card: 'summary_large_image',
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE_PATH],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
   },
 };
 
