@@ -22,6 +22,7 @@ import { routes } from '@/shared/navigation/routes';
 import styles from './talent.module.css';
 import type { ProficiencyLevel, PublicOpportunity, RateType, SkillOption } from './types';
 import { readApiMessage } from './types';
+import { DEFAULT_PAYMENT_CURRENCY } from '@/shared/payments/currency';
 
 interface PublishOpportunityModalProps {
   taskId: string;
@@ -114,7 +115,7 @@ export function PublishOpportunityModal({
   const [budgetType, setBudgetType] = useState<RateType>('FIXED');
   const [minimumBudget, setMinimumBudget] = useState('');
   const [maximumBudget, setMaximumBudget] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState<string>(DEFAULT_PAYMENT_CURRENCY);
   const [expectedDuration, setExpectedDuration] = useState('');
   const [applicationDeadline, setApplicationDeadline] = useState('');
   const [requiredSkills, setRequiredSkills] = useState<
@@ -151,7 +152,7 @@ export function PublishOpportunityModal({
           setBudgetType(opp.budgetType ?? 'FIXED');
           setMinimumBudget(opp.minimumBudget ?? '');
           setMaximumBudget(opp.maximumBudget ?? '');
-          setCurrency(opp.currency ?? 'USD');
+          setCurrency(opp.currency ?? DEFAULT_PAYMENT_CURRENCY);
           setExpectedDuration(opp.expectedDuration ?? '');
           setApplicationDeadline(
             opp.applicationDeadline ? opp.applicationDeadline.split('T')[0] : '',

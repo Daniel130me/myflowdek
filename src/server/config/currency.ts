@@ -7,5 +7,5 @@
  */
 export const DEFAULT_CURRENCY = (process.env.DEFAULT_CURRENCY || 'NGN').toUpperCase();
 
-/** Currencies the payment launch supports (Paystack NGN-only at launch). */
-export const SUPPORTED_PAYMENT_CURRENCIES = ['NGN'] as const;
+/** Currencies the payment launch supports; defined once in shared/payments/currency. */
+export { PAYMENT_CURRENCIES as SUPPORTED_PAYMENT_CURRENCIES } from '@/shared/payments/currency';

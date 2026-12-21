@@ -28,6 +28,7 @@ import type {
 } from './types';
 import { readApiMessage } from './types';
 import { formatDate } from '@/shared/utils/format';
+import { DEFAULT_PAYMENT_CURRENCY } from '@/shared/payments/currency';
 
 export function TalentOpportunitiesDirectory() {
   const router = useRouter();
@@ -295,7 +296,7 @@ export function TalentOpportunitiesDirectory() {
 
 function OpportunityCard({ opportunity }: { opportunity: PublicOpportunity }) {
   const formatBudget = () => {
-    const cur = opportunity.currency || 'USD';
+    const cur = opportunity.currency || DEFAULT_PAYMENT_CURRENCY;
     if (opportunity.budgetType === 'FIXED') {
       if (opportunity.minimumBudget && opportunity.maximumBudget) {
         return `${cur} ${opportunity.minimumBudget} – ${opportunity.maximumBudget} (Fixed)`;

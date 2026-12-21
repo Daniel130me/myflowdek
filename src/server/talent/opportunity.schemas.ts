@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DEFAULT_PAYMENT_CURRENCY } from '@/shared/payments/currency';
+import { paymentCurrencySchema } from './currency.schema';
 
 export const opportunityBudgetTypeSchema = z.enum(['HOURLY', 'FIXED', 'NEGOTIABLE']);
 export const opportunityProficiencyLevelSchema = z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT']);
@@ -26,7 +28,7 @@ export const upsertTalentOpportunitySchema = z
       .union([z.number(), z.string()])
       .nullish()
       .transform((val) => (val === '' || val == null ? null : String(val))),
-    currency: z.string().trim().length(3, 'Currency must be a 3-letter ISO code.').toUpperCase().default('USD').nullish(),
+    currency: paymentCurrencySchema.default(DEFAULT_PAYMENT_CURRENCY).nullish(),
     expectedDuration: z.string().trim().max(100).nullish(),
     applicationDeadline: z.string().datetime().nullish(),
     requiredSkills: z.array(opportunitySkillRequirementInputSchema).default([]),
@@ -50,7 +52,7 @@ export const createTalentProposalSchema = z.object({
   proposedPrice: z
     .union([z.number().positive('Price must be greater than 0.'), z.string().min(1, 'Price is required.')])
     .transform((val) => String(val)),
-  currency: z.string().trim().length(3, 'Currency must be a 3-letter code.').toUpperCase().default('USD'),
+  currency: paymentCurrencySchema.default(DEFAULT_PAYMENT_CURRENCY),
   estimatedDuration: z.string().trim().min(1, 'Estimated duration is required.').max(100),
   coverMessage: z.string().trim().min(20, 'Cover message must be at least 20 characters.').max(4000),
   proposedApproach: z.string().trim().max(4000).nullish(),
@@ -64,7 +66,7 @@ export const updateTalentProposalSchema = z.object({
     .union([z.number().positive(), z.string().min(1)])
     .transform((val) => String(val))
     .optional(),
-  currency: z.string().trim().length(3).toUpperCase().optional(),
+  currency: paymentCurrencySchema.optional(),
   estimatedDuration: z.string().trim().min(1).max(100).optional(),
   coverMessage: z.string().trim().min(20).max(4000).optional(),
   proposedApproach: z.string().trim().max(4000).nullish(),

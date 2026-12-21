@@ -24,6 +24,7 @@ import styles from './talent.module.css';
 import type { PublicOpportunity, TalentProposalDto } from './types';
 import { readApiMessage } from './types';
 import { formatDate } from '@/shared/utils/format';
+import { DEFAULT_PAYMENT_CURRENCY, PAYMENT_CURRENCIES } from '@/shared/payments/currency';
 
 interface TalentOpportunityDetailProps {
   opportunityId: string;
@@ -43,7 +44,7 @@ export function TalentOpportunityDetail({ opportunityId }: TalentOpportunityDeta
 
   // Proposal form state
   const [proposedPrice, setProposedPrice] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState<string>(DEFAULT_PAYMENT_CURRENCY);
   const [estimatedDuration, setEstimatedDuration] = useState('');
   const [coverMessage, setCoverMessage] = useState('');
   const [proposedApproach, setProposedApproach] = useState('');
@@ -209,7 +210,7 @@ export function TalentOpportunityDetail({ opportunityId }: TalentOpportunityDeta
   }
 
   const formatBudget = () => {
-    const cur = opportunity.currency || 'USD';
+    const cur = opportunity.currency || DEFAULT_PAYMENT_CURRENCY;
     if (opportunity.budgetType === 'FIXED') {
       if (opportunity.minimumBudget && opportunity.maximumBudget) {
         return `${cur} ${opportunity.minimumBudget} – ${opportunity.maximumBudget} (Fixed)`;
@@ -542,11 +543,8 @@ export function TalentOpportunityDetail({ opportunityId }: TalentOpportunityDeta
                           onChange={(e) => setCurrency(e.target.value)}
                           className={styles.selectInput}
                         >
-                          <option value="USD">USD ($)</option>
-                          <option value="EUR">EUR (€)</option>
-                          <option value="GBP">GBP (£)</option>
-                          <option value="CAD">CAD ($)</option>
-                          <option value="AUD">AUD ($)</option>
+                          {/* Only currencies that can be paid through the platform. */}
+                          {PAYMENT_CURRENCIES.map(code => <option key={code} value={code}>{code}</option>)}
                         </select>
                       </div>
                     </div>
