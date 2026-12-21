@@ -65,7 +65,7 @@ test('upsertTalentOpportunitySchema validates title length, description, and bud
       budgetType: 'FIXED',
       minimumBudget: 500,
       maximumBudget: 1500,
-      currency: 'USD',
+      currency: 'NGN',
       expectedDuration: '2 weeks',
       requiredSkills: [
         { skillId: 'skill-1', minimumProficiency: 'ADVANCED', isRequired: true },
@@ -75,11 +75,32 @@ test('upsertTalentOpportunitySchema validates title length, description, and bud
   );
 });
 
+test('opportunity and proposal prices must be in a currency that can be funded', () => {
+  const opportunity = {
+    title: 'Senior Next.js Developer Needed',
+    description: 'We need an experienced full-stack engineer to build a high performance feature.',
+  };
+  const proposal = {
+    proposedPrice: 1200,
+    estimatedDuration: '1 week',
+    coverMessage: 'I have 7+ years of experience delivering full-stack Next.js applications.',
+  };
+  // No currency given: the default is fundable.
+  assert.equal(upsertTalentOpportunitySchema.parse(opportunity).currency, 'NGN');
+  assert.equal(createTalentProposalSchema.parse(proposal).currency, 'NGN');
+  // Lower case is accepted; an unfundable currency is refused with a clear message.
+  assert.equal(createTalentProposalSchema.parse({ ...proposal, currency: 'ngn' }).currency, 'NGN');
+  const refused = createTalentProposalSchema.safeParse({ ...proposal, currency: 'USD' });
+  assert.equal(refused.success, false);
+  assert.match(refused.error?.issues[0]?.message ?? '', /USD can't be paid/);
+  assert.equal(upsertTalentOpportunitySchema.safeParse({ ...opportunity, currency: 'USD' }).success, false);
+});
+
 test('createTalentProposalSchema validates positive price and cover message', () => {
   assert.equal(
     createTalentProposalSchema.safeParse({
       proposedPrice: 0,
-      currency: 'USD',
+      currency: 'NGN',
       estimatedDuration: '1 week',
       coverMessage: 'Valid cover message longer than twenty characters.',
     }).success,
@@ -89,7 +110,7 @@ test('createTalentProposalSchema validates positive price and cover message', ()
   assert.equal(
     createTalentProposalSchema.safeParse({
       proposedPrice: 1200,
-      currency: 'USD',
+      currency: 'NGN',
       estimatedDuration: '1 week',
       coverMessage: 'Short',
     }).success,
@@ -99,7 +120,7 @@ test('createTalentProposalSchema validates positive price and cover message', ()
   assert.equal(
     createTalentProposalSchema.safeParse({
       proposedPrice: 1200,
-      currency: 'USD',
+      currency: 'NGN',
       estimatedDuration: '1 week',
       coverMessage: 'I have 7+ years of experience delivering full-stack Next.js applications and can start immediately.',
     }).success,
@@ -192,7 +213,7 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
       budgetType: 'FIXED',
       minimumBudget: 800,
       maximumBudget: 1500,
-      currency: 'USD',
+      currency: 'NGN',
       expectedDuration: '1-2 weeks',
       requiredSkills: [{ skillId: skill.id, minimumProficiency: 'EXPERT', isRequired: true }],
     });
@@ -215,7 +236,7 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
       () =>
         submitTalentProposal(published.id, manager.id, {
           proposedPrice: 1000,
-          currency: 'USD',
+          currency: 'NGN',
           estimatedDuration: '1 week',
           coverMessage: 'I am the manager and I am trying to apply to my own task.',
         }),
@@ -225,7 +246,7 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
     // 5. Submit proposals from talent 1 and talent 2
     const proposal1 = await submitTalentProposal(published.id, talentUser1.id, {
       proposedPrice: 1200,
-      currency: 'USD',
+      currency: 'NGN',
       estimatedDuration: '5 business days',
       coverMessage: 'I have extensive experience with payment integrations and webhook architectures.',
     });
@@ -234,7 +255,7 @@ test('Phase 4 full opportunity lifecycle, proposal submission, review, and award
 
     const proposal2 = await submitTalentProposal(published.id, talentUser2.id, {
       proposedPrice: 950,
-      currency: 'USD',
+      currency: 'NGN',
       estimatedDuration: '7 business days',
       coverMessage: 'I can deliver this cleanly and include full automated integration test suites.',
     });

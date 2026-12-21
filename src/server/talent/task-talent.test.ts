@@ -25,8 +25,10 @@ test('talent invitation validates money, currency, and ISO deadlines', () => {
   const futureDeadline = new Date(Date.now() + 86_400_000).toISOString();
   const pastDeadline = new Date(Date.now() - 86_400_000).toISOString();
   assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', proposedBudget: 500 }).success, false);
-  assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', proposedBudget: 500, currency: 'usd', proposedDeadline: futureDeadline }).success, true);
-  assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', currency: 'USD' }).success, false);
+  assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', proposedBudget: 500, currency: 'ngn', proposedDeadline: futureDeadline }).success, true);
+  // A budget in a currency that can't be funded is refused.
+  assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', proposedBudget: 500, currency: 'USD', proposedDeadline: futureDeadline }).success, false);
+  assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', currency: 'NGN' }).success, false);
   assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', proposedDeadline: pastDeadline }).success, false);
   assert.equal(createTalentInvitationSchema.safeParse({ professionalProfileId: 'profile-1', proposedDeadline: '09/01/2026' }).success, false);
 });
@@ -78,7 +80,7 @@ test('Phase 3 lifecycle persists requirements and interest without granting proj
       /do not have access to this project/i,
     );
 
-    const invitation = await createTaskTalentInvitation(task.id, owner.id, { professionalProfileId: profile.id, message: 'Interested in this task?', proposedBudget: 1200, currency: 'USD' });
+    const invitation = await createTaskTalentInvitation(task.id, owner.id, { professionalProfileId: profile.id, message: 'Interested in this task?', proposedBudget: 1200, currency: 'NGN' });
     await assert.rejects(() => createTaskTalentInvitation(task.id, owner.id, { professionalProfileId: profile.id }), /pending invitation already exists/i);
     assert.equal((await listOwnTalentInvitations(professional.id)).length, 1);
     assert.equal((await listOwnTalentInvitations(outsider.id)).length, 0);

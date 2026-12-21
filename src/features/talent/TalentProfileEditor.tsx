@@ -19,6 +19,7 @@ import type {
   SkillOption,
 } from './types';
 import { readApiMessage } from './types';
+import { DEFAULT_PAYMENT_CURRENCY } from '@/shared/payments/currency';
 
 const proficiencyLevels: ProficiencyLevel[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'EXPERT'];
 const availabilityStatuses: AvailabilityStatus[] = ['AVAILABLE_NOW', 'AVAILABLE_SOON', 'LIMITED', 'UNAVAILABLE'];
@@ -54,7 +55,7 @@ function profileToForm(profile: ProfessionalProfile): EditorForm {
     rateType: profile.rateType ?? '',
     minimumRate: profile.minimumRate ?? '',
     maximumRate: profile.maximumRate ?? '',
-    currency: profile.currency ?? 'USD',
+    currency: profile.currency ?? DEFAULT_PAYMENT_CURRENCY,
     roleIds: profile.roles.map(({ id }) => id),
     skills: profile.skills.map(({ id, proficiency }) => ({ skillId: id, proficiency })),
     availabilityStatus: profile.availability?.status ?? 'UNAVAILABLE',
@@ -296,7 +297,7 @@ export function TalentProfileEditor() {
         <header className={styles.masthead}>
           <div>
             <h1>Edit your professional profile</h1>
-            <p>Save a complete, honest view of what you offer. Skills are self-declared in this phase.</p>
+            <p>Save a complete, honest view of what you offer. Skills are self-declared and not verified by Swifter Manager.</p>
           </div>
           <Link className={styles.secondaryButton} href={routes.talentProfile()}><ArrowLeft size={16} /> Preview</Link>
         </header>
@@ -387,7 +388,7 @@ export function TalentProfileEditor() {
 
             <section className={styles.editorSection}>
               <h2>Rate and availability</h2>
-              <p>Set expectations without committing to a contract. Engagement and payment workflows are not part of this phase.</p>
+              <p>Your rate is a guide for clients. The actual price is agreed in each engagement.</p>
               <div className={styles.fieldGrid}>
                 <div className={styles.field}>
                   <label htmlFor="rate-type">Rate type</label>
@@ -398,7 +399,7 @@ export function TalentProfileEditor() {
                 </div>
                 <div className={styles.field}>
                   <label htmlFor="currency">Currency</label>
-                  <input id="currency" value={form.currency} onChange={(event) => updateField('currency', event.target.value.toUpperCase())} maxLength={3} placeholder="USD" />
+                  <input id="currency" value={form.currency} onChange={(event) => updateField('currency', event.target.value.toUpperCase())} maxLength={3} placeholder={DEFAULT_PAYMENT_CURRENCY} />
                 </div>
                 <div className={styles.field}>
                   <label htmlFor="minimum-rate">Minimum rate</label>

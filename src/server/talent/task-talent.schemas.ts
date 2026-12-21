@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paymentCurrencySchema } from './currency.schema';
 
 import { PROFICIENCY_LEVELS } from './profile.schemas';
 
@@ -35,7 +36,8 @@ export const createTalentInvitationSchema = z.object({
   professionalProfileId: z.string().trim().min(1).max(80),
   message: z.string().trim().max(2000).optional(),
   proposedBudget: optionalMoney,
-  currency: z.string().trim().length(3).transform((value) => value.toUpperCase()).optional(),
+  // Invitation budgets use a fundable currency so a resulting hire can be paid.
+  currency: paymentCurrencySchema.optional(),
   proposedDeadline: optionalDate,
 }).strict().superRefine((value, context) => {
   if (value.proposedBudget != null && !value.currency) {

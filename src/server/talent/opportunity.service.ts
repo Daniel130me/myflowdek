@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 
 import { audit } from '@/server/audit/log';
 import { PROJECT_PERMISSIONS } from '@/server/auth/capabilities';
+import { DEFAULT_PAYMENT_CURRENCY, isPaymentCurrency, unsupportedCurrencyMessage } from '@/shared/payments/currency';
 import { db } from '@/server/db/client';
 import { ServiceError } from '@/server/http/errors';
 import type {
@@ -93,7 +94,7 @@ export async function upsertTaskOpportunity(
           budgetType: input.budgetType as any,
           minimumBudget: minBudget,
           maximumBudget: maxBudget,
-          currency: input.currency ?? 'USD',
+          currency: input.currency ?? DEFAULT_PAYMENT_CURRENCY,
           expectedDuration: input.expectedDuration || null,
           applicationDeadline: deadline,
           requiredSkills: {
@@ -123,7 +124,7 @@ export async function upsertTaskOpportunity(
           budgetType: input.budgetType as any,
           minimumBudget: minBudget,
           maximumBudget: maxBudget,
-          currency: input.currency ?? 'USD',
+          currency: input.currency ?? DEFAULT_PAYMENT_CURRENCY,
           expectedDuration: input.expectedDuration || null,
           applicationDeadline: deadline,
           requiredSkills: {
@@ -479,7 +480,7 @@ export async function submitTalentProposal(
         where: { id: existing.id },
         data: {
           proposedPrice: new Prisma.Decimal(input.proposedPrice),
-          currency: input.currency ?? 'USD',
+          currency: input.currency ?? DEFAULT_PAYMENT_CURRENCY,
           estimatedDuration: input.estimatedDuration,
           coverMessage: input.coverMessage,
           proposedApproach: input.proposedApproach || null,
@@ -497,7 +498,7 @@ export async function submitTalentProposal(
           opportunityId,
           professionalProfileId: profile.id,
           proposedPrice: new Prisma.Decimal(input.proposedPrice),
-          currency: input.currency ?? 'USD',
+          currency: input.currency ?? DEFAULT_PAYMENT_CURRENCY,
           estimatedDuration: input.estimatedDuration,
           coverMessage: input.coverMessage,
           proposedApproach: input.proposedApproach || null,
@@ -727,6 +728,14 @@ export async function acceptTalentProposal(proposalId: string, managerUserId: st
     }
     if (proposal.opportunity.status !== 'PUBLISHED') {
       throw new ServiceError('Opportunity is not published or has already been awarded.', 400);
+    }
+    // Proposals made before currencies were restricted may be in one that
+    // can't be funded; awarding them would create an engagement nobody can pay.
+    if (!isPaymentCurrency(proposal.currency)) {
+      throw new ServiceError(
+        `${unsupportedCurrencyMessage(proposal.currency)} Ask the professional to update their proposal first.`,
+        409,
+      );
     }
 
     const respondedAt = new Date();

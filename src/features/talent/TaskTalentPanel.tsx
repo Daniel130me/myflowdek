@@ -7,6 +7,7 @@ import { PublishOpportunityModal } from './PublishOpportunityModal';
 import { readApiMessage, type ProfessionalDirectoryResponse, type PublicOpportunity, type SkillOption } from './types';
 import { PlatformDropdown } from '@/components/ui/platform-dropdown';
 import styles from './task-talent.module.css';
+import { DEFAULT_PAYMENT_CURRENCY, PAYMENT_CURRENCIES } from '@/shared/payments/currency';
 
 type Requirement = {
   id?: string;
@@ -44,7 +45,7 @@ export function TaskTalentPanel({
   const [search, setSearch] = useState('');
   const [message, setMessage] = useState('');
   const [budget, setBudget] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState<string>(DEFAULT_PAYMENT_CURRENCY);
   const [deadline, setDeadline] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -389,12 +390,10 @@ export function TaskTalentPanel({
                       onChange={(event) => setBudget(event.target.value)}
                       placeholder="Proposed budget"
                     />
-                    <input
-                      value={currency}
-                      onChange={(event) => setCurrency(event.target.value.toUpperCase())}
-                      maxLength={3}
-                      aria-label="Currency"
-                    />
+                    {/* Only currencies that can be paid through the platform. */}
+                    <select value={currency} onChange={(event) => setCurrency(event.target.value)} aria-label="Currency">
+                      {PAYMENT_CURRENCIES.map(code => <option key={code} value={code}>{code}</option>)}
+                    </select>
                     <input
                       type="date"
                       value={deadline}
