@@ -5,6 +5,7 @@ import { createPaymentProviderSet } from './payment-providers';
 import { FlutterwavePaymentProvider } from './flutterwave.provider';
 import { PaystackPaymentProvider } from './paystack.provider';
 import { PaymentProviderError, type MarketplacePaymentProvider } from './payment.provider';
+import type { PaymentConfig } from './payment-providers';
 
 /*
  * Provider adapters against a fake `fetch`: which provider is chosen, how
@@ -13,11 +14,9 @@ import { PaymentProviderError, type MarketplacePaymentProvider } from './payment
  */
 
 const realFetch = globalThis.fetch;
-const savedEnv = { ...process.env };
 
 afterEach(() => {
   globalThis.fetch = realFetch;
-  process.env = { ...savedEnv };
 });
 
 /** Replace fetch with a handler keyed on "METHOD path"; records every call. */
@@ -37,33 +36,35 @@ function fakeFetch(routes: Record<string, unknown>) {
   return calls;
 }
 
-function stubProvider(id: 'PAYSTACK' | 'FLUTTERWAVE' | 'SANDBOX', configured: boolean): MarketplacePaymentProvider {
-  return { id, isConfigured: () => configured } as MarketplacePaymentProvider;
+/** Payment settings with only the given keys set. */
+function config(overrides: Partial<{ preferred: string; paystack: string; flutterwave: string }>): () => Promise<PaymentConfig> {
+  return async () => ({
+    preferredProvider: overrides.preferred ?? null,
+    paystack: { secretKey: overrides.paystack ?? null, webhookSecret: null },
+    flutterwave: { secretKey: overrides.flutterwave ?? null, webhookHash: null },
+  });
 }
 
-test('the active provider follows PAYMENT_PROVIDER, falling back to one that has keys', () => {
-  const paystack = stubProvider('PAYSTACK', true);
-  const flutterwave = stubProvider('FLUTTERWAVE', true);
-  const sandbox = stubProvider('SANDBOX', false);
+const sandboxOff = { id: 'SANDBOX', isConfigured: () => false } as MarketplacePaymentProvider;
 
-  assert.equal(createPaymentProviderSet([paystack, flutterwave], sandbox, () => 'flutterwave').active()?.id, 'FLUTTERWAVE');
-  assert.equal(createPaymentProviderSet([paystack, flutterwave], sandbox, () => undefined).active()?.id, 'PAYSTACK');
-  assert.equal(createPaymentProviderSet([paystack, flutterwave], sandbox, () => 'NOT_A_PROVIDER').active()?.id, 'PAYSTACK');
+test('the active provider follows the chosen one, falling back to one that has keys', async () => {
+  const both = { paystack: 'sk_test_example', flutterwave: 'FLWSECK_TEST-example' };
 
-  const noFlutterwaveKeys = stubProvider('FLUTTERWAVE', false);
-  const set = createPaymentProviderSet([paystack, noFlutterwaveKeys], sandbox, () => 'FLUTTERWAVE');
-  assert.equal(set.active()?.id, 'PAYSTACK', 'a preferred provider without keys is skipped');
-  assert.equal(set.get('FLUTTERWAVE'), null, 'stored records for it wait until its keys are back');
+  assert.equal((await createPaymentProviderSet(config({ ...both, preferred: 'paystack' }), sandboxOff).active())?.id, 'PAYSTACK');
+  assert.equal((await createPaymentProviderSet(config(both), sandboxOff).active())?.id, 'FLUTTERWAVE', 'Flutterwave first by default');
+  assert.equal((await createPaymentProviderSet(config({ ...both, preferred: 'NOT_A_PROVIDER' }), sandboxOff).active())?.id, 'FLUTTERWAVE');
 
-  const none = createPaymentProviderSet([stubProvider('PAYSTACK', false)], sandbox, () => undefined);
-  assert.equal(none.active(), null, 'no keys and no sandbox: payments are off');
-  assert.equal(none.get('SANDBOX'), null);
+  const set = createPaymentProviderSet(config({ paystack: 'sk_test_example', preferred: 'FLUTTERWAVE' }), sandboxOff);
+  assert.equal((await set.active())?.id, 'PAYSTACK', 'a chosen provider without keys is skipped');
+  assert.equal(await set.get('FLUTTERWAVE'), null, 'stored records for it wait until its keys are back');
+
+  const none = createPaymentProviderSet(config({}), sandboxOff);
+  assert.equal(await none.active(), null, 'no keys and no sandbox: payments are off');
+  assert.equal(await none.get('SANDBOX'), null);
 });
 
 test('Paystack: webhooks need a valid signature, and amounts come in kobo', async () => {
-  process.env.PAYSTACK_SECRET_KEY = 'sk_test_example';
-  delete process.env.PAYSTACK_WEBHOOK_SECRET;
-  const provider = new PaystackPaymentProvider();
+  const provider = new PaystackPaymentProvider({ secretKey: 'sk_test_example', webhookSecret: null });
   const body = JSON.stringify({ event: 'charge.success', data: { id: 7, reference: 'swm-pay-abc', amount: 5_000_000, currency: 'NGN' } });
   const signature = crypto.createHmac('sha512', 'sk_test_example').update(body).digest('hex');
 
@@ -84,9 +85,7 @@ test('Paystack: webhooks need a valid signature, and amounts come in kobo', asyn
 });
 
 test('Flutterwave: the webhook hash must match, and the charge is confirmed with its API', async () => {
-  process.env.FLUTTERWAVE_SECRET_KEY = 'FLWSECK_TEST-example';
-  process.env.FLUTTERWAVE_WEBHOOK_HASH = 'my-secret-hash';
-  const provider = new FlutterwavePaymentProvider();
+  const provider = new FlutterwavePaymentProvider({ secretKey: 'FLWSECK_TEST-example', webhookHash: 'my-secret-hash' });
   // The payload claims more than was paid; only the API's answer counts.
   const body = JSON.stringify({ event: 'charge.completed', data: { id: 123, tx_ref: 'swm-pay-xyz', amount: 999999, currency: 'NGN', status: 'successful' } });
 
@@ -112,9 +111,7 @@ test('Flutterwave: the webhook hash must match, and the charge is confirmed with
 });
 
 test('Flutterwave: transfer results come from its API, and payouts need the account number', async () => {
-  process.env.FLUTTERWAVE_SECRET_KEY = 'FLWSECK_TEST-example';
-  process.env.FLUTTERWAVE_WEBHOOK_HASH = 'my-secret-hash';
-  const provider = new FlutterwavePaymentProvider();
+  const provider = new FlutterwavePaymentProvider({ secretKey: 'FLWSECK_TEST-example', webhookHash: 'my-secret-hash' });
 
   fakeFetch({ 'GET /transfers/55': { status: 'success', data: { id: 55, reference: 'swm-payout-1', status: 'FAILED' } } });
   const event = await provider.parseWebhook(
@@ -143,8 +140,7 @@ test('Flutterwave: transfer results come from its API, and payouts need the acco
 });
 
 test('Flutterwave: registering an account resolves the holder name and asks to keep the number', async () => {
-  process.env.FLUTTERWAVE_SECRET_KEY = 'FLWSECK_TEST-example';
-  const provider = new FlutterwavePaymentProvider();
+  const provider = new FlutterwavePaymentProvider({ secretKey: 'FLWSECK_TEST-example', webhookHash: null });
 
   fakeFetch({ 'POST /accounts/resolve': { status: 'success', data: { account_number: '0690000031', account_name: 'ADA OBI' } } });
   const account = await provider.registerPayoutAccount({ accountNumber: '0690000031', bankCode: '044', holderName: 'Ada', currency: 'NGN' });
@@ -160,8 +156,7 @@ test('Flutterwave: registering an account resolves the holder name and asks to k
 });
 
 test('Flutterwave: no keys means not configured, and calls fail clearly', async () => {
-  delete process.env.FLUTTERWAVE_SECRET_KEY;
-  const provider = new FlutterwavePaymentProvider();
+  const provider = new FlutterwavePaymentProvider({ secretKey: null, webhookHash: null });
   assert.equal(provider.isConfigured(), false);
-  await assert.rejects(provider.listPayoutBanks('NGN'), /FLUTTERWAVE_SECRET_KEY/);
+  await assert.rejects(provider.listPayoutBanks('NGN'), /No Flutterwave secret key/);
 });

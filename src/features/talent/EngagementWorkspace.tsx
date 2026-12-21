@@ -75,6 +75,8 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
 
   // Payments State
   const [paymentsData, setPaymentsData] = useState<any>(null);
+  /** Platform fee in percent, from the server once payments have loaded. */
+  const feeRate: number | undefined = paymentsData?.summary?.platformFeeRate;
   const [paymentsLoading, setPaymentsLoading] = useState(false);
   const [showFundModal, setShowFundModal] = useState(false);
   const [fundMilestoneId, setFundMilestoneId] = useState<string>('');
@@ -522,7 +524,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
 
           <div className="flex flex-col items-end gap-2 text-right">
             <span className="text-2xl font-bold text-foreground">
-              {data.currency} {formatDateTime(data.agreedPrice)}
+              {formatMoney(data.agreedPrice, data.currency)}
             </span>
             {data.deadline && (
               <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -766,7 +768,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
                     <div className="flex items-center gap-4">
                       <div className="text-right">
                         <strong className="block text-sm font-bold">
-                          {data.currency} {formatDateTime(m.amount)}
+                          {formatMoney(m.amount, data.currency)}
                         </strong>
                         {m.dueDate && (
                           <span className="text-xs text-muted-foreground">
@@ -911,7 +913,7 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
                         </div>
                         <div className="text-xs text-muted-foreground">
                           Paid in: <strong>{formatMoney(p.amount, p.currency)}</strong> ·
-                          Platform fee ({paymentsData?.summary?.platformFeeRate ?? 0}%): {formatMoney(p.platformFee, p.currency)} ·
+                          Platform fee ({feeRate ?? '…'}%): {formatMoney(p.platformFee, p.currency)} ·
                           To the freelancer: <strong>{formatMoney(p.netAmount, p.currency)}</strong>
                         </div>
                       </div>
@@ -1431,22 +1433,25 @@ export function EngagementWorkspace({ engagementId }: EngagementWorkspaceProps) 
                   />
                 </div>
 
-                <div className="p-3 rounded bg-secondary/50 text-xs space-y-1">
-                  <div className="flex justify-between">
-                    <span>Gross Payment Amount:</span>
-                    <strong>{data.currency} {formatDateTime(fundAmount)}</strong>
+                {/* The rate comes from the server (admin page or server setting) and is
+                    shown only once known, so it's never guessed here. The server
+                    recalculates the fee on payment. */}
+                {feeRate != null && (
+                  <div className="p-3 rounded bg-secondary/50 text-xs space-y-1">
+                    <div className="flex justify-between">
+                      <span>You pay into escrow:</span>
+                      <strong>{formatMoney(fundAmount, data.currency)}</strong>
+                    </div>
+                    <div className="flex justify-between text-muted-foreground">
+                      <span>Platform fee ({feeRate}%):</span>
+                      <span>{formatMoney(fundAmount * feeRate / 100, data.currency)}</span>
+                    </div>
+                    <div className="flex justify-between font-bold border-t border-border pt-1">
+                      <span>The freelancer receives:</span>
+                      <span className="text-emerald-600">{formatMoney(fundAmount - fundAmount * feeRate / 100, data.currency)}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    {/* Rate comes from the server (PLATFORM_FEE_PERCENTAGE) —
-                        never hard-code it here (audit Table 7.1). */}
-                    <span>Platform Service Fee ({data.platformFeeRate ?? 10}%):</span>
-                    <span>{data.currency} {formatNumber(fundAmount * (data.platformFeeRate ?? 10) / 100)}</span>
-                  </div>
-                  <div className="flex justify-between font-bold border-t border-border pt-1">
-                    <span>Net Contractor Protection Payout:</span>
-                    <span className="text-emerald-600">{data.currency} {formatNumber(fundAmount - fundAmount * (data.platformFeeRate ?? 10) / 100)}</span>
-                  </div>
-                </div>
+                )}
 
                 <div className="flex justify-end gap-2 pt-4">
                   <button

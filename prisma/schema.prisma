@@ -270,6 +270,7 @@ model User {
   refundRequests          Refund[]                @relation("RefundRequester")
   clientReviewsGiven      ProfessionalReview[]    @relation("ReviewerClient")
   clientReviewsReceived   ClientReview[]          @relation("ReviewedClient")
+  platformSettingsChanged PlatformSetting[]       @relation("PlatformSettingEditor")
   createdAt               DateTime                @default(now())
   updatedAt               DateTime                @updatedAt
 }
@@ -1735,4 +1736,19 @@ model ProfessionalMetrics {
   totalReviews          Int                 @default(0)
   professionalProfile   ProfessionalProfile @relation(fields: [professionalProfileId], references: [id], onDelete: Cascade)
   updatedAt             DateTime            @updatedAt
+}
+
+/// Platform-wide settings a super admin changes from the admin page (fee,
+/// payment provider and its keys). One row per setting that was changed
+/// there; a setting with no row falls back to the server's environment
+/// value, then to its built-in default. Secret values are encrypted
+/// (AES-256-GCM) and never sent back to the browser.
+model PlatformSetting {
+  key         String   @id
+  value       String
+  isSecret    Boolean  @default(false)
+  updatedById String?
+  updatedBy   User?    @relation("PlatformSettingEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

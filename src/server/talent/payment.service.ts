@@ -3,6 +3,11 @@ import { Prisma, type PaymentState } from '@prisma/client';
 import { db } from '@/server/db/client';
 import { APP_BASE_URL } from '@/server/email/constants';
 import { ServiceError } from '@/server/http/errors';
+import {
+  DEFAULT_PLATFORM_FEE_PERCENT,
+  platformSettings,
+  type PlatformSettingsService,
+} from '@/server/settings/platform-settings';
 import { decryptCredential, encryptCredential } from '@/server/storage/crypto';
 import { DEFAULT_PAYMENT_CURRENCY } from '@/shared/payments/currency';
 import { routes } from '@/shared/navigation/routes';
@@ -73,19 +78,12 @@ function newReference(kind: 'pay' | 'payout'): string {
 }
 
 /**
- * Platform fee configuration — single source of truth (audit Table 7.1:
- * the UI used to print a literal "Platform Service Fee (10%)" while the
- * server fee was env-configurable).
+ * The platform's fee on each payment, in percent: set on the admin page,
+ * else PLATFORM_FEE_PERCENTAGE on the server, else the default (2%).
+ * Single source of truth: the browser always receives it from here.
  */
-export const DEFAULT_PLATFORM_FEE_PERCENTAGE = 10.0;
-
-export function getPlatformFeePercentage(): number {
-  const envVal = process.env.PLATFORM_FEE_PERCENTAGE;
-  if (!envVal) return DEFAULT_PLATFORM_FEE_PERCENTAGE;
-  const parsed = parseFloat(envVal);
-  return Number.isFinite(parsed) && parsed >= 0 && parsed < 100
-    ? parsed
-    : DEFAULT_PLATFORM_FEE_PERCENTAGE;
+export async function getPlatformFeePercentage(settings: PlatformSettingsService = platformSettings): Promise<number> {
+  return (await settings.resolve()).platformFeePercent ?? DEFAULT_PLATFORM_FEE_PERCENT;
 }
 
 /** The engagement fields a payment notice needs (who to tell, what it's for). */
@@ -138,15 +136,15 @@ export class PaymentService {
   ) {}
 
   /** The provider for new checkouts and payout accounts. */
-  private activeProvider(): MarketplacePaymentProvider {
-    const provider = this.providers.active();
+  private async activeProvider(): Promise<MarketplacePaymentProvider> {
+    const provider = await this.providers.active();
     if (!provider) throw new ServiceError(PAYMENTS_UNAVAILABLE_MESSAGE, 503);
     return provider;
   }
 
   /** The provider a stored payment or account belongs to. */
-  private providerFor(id: string): MarketplacePaymentProvider {
-    const provider = this.providers.get(id);
+  private async providerFor(id: string): Promise<MarketplacePaymentProvider> {
+    const provider = await this.providers.get(id);
     if (!provider) throw new ServiceError(PAYMENTS_UNAVAILABLE_MESSAGE, 503);
     return provider;
   }
@@ -157,7 +155,7 @@ export class PaymentService {
    * cached, so the next request tries again.
    */
   async listPayoutBanks(currency: string = DEFAULT_PAYMENT_CURRENCY): Promise<PayoutBank[]> {
-    const provider = this.providers.active();
+    const provider = await this.providers.active();
     if (!provider) {
       console.error('[payments] bank list failed: no payment provider is configured');
       throw new ServiceError(BANK_LIST_UNAVAILABLE_MESSAGE, 502);
@@ -195,7 +193,7 @@ export class PaymentService {
       throw new ServiceError('Professional profile not found. Please create a profile first.', 404);
     }
 
-    const provider = this.activeProvider();
+    const provider = await this.activeProvider();
 
     // The bank must be one the provider can pay into; its name comes from
     // the provider's list, never from the client.
@@ -315,8 +313,8 @@ export class PaymentService {
       throw new ServiceError('A payment already exists for this contract or milestone.', 409);
     }
 
-    const provider = this.activeProvider();
-    const feePercent = getPlatformFeePercentage();
+    const provider = await this.activeProvider();
+    const feePercent = await getPlatformFeePercentage();
     const grossAmount = trustedAmount;
     const platformFee = grossAmount.mul(feePercent).div(100).toDecimalPlaces(2);
     const netAmount = grossAmount.minus(platformFee);
@@ -395,7 +393,7 @@ export class PaymentService {
    * concurrent deliveries are harmless.
    */
   async handleWebhookEvent(providerId: string, rawBody: string, headers: Headers) {
-    const provider = this.providers.get(providerId);
+    const provider = await this.providers.get(providerId);
     if (!provider) throw new ServiceError('This payment provider is not set up.', 404);
 
     let event: ProviderWebhookEvent | null;
@@ -509,7 +507,7 @@ export class PaymentService {
     }
     // Only payments the sandbox itself started; a real provider's pending
     // payment can never be marked paid this way.
-    if (payment.provider !== 'SANDBOX' || !this.providers.get('SANDBOX')) {
+    if (payment.provider !== 'SANDBOX' || !(await this.providers.get('SANDBOX'))) {
       throw new ServiceError('Sandbox payment simulation is disabled.', 403);
     }
 
@@ -570,7 +568,7 @@ export class PaymentService {
     if (!account) {
       throw new ServiceError('The professional must connect a verified payout account before release.', 409);
     }
-    const provider = this.providerFor(account.provider);
+    const provider = await this.providerFor(account.provider);
     const reference = newReference('payout');
 
     await db.$transaction(async (tx) => {
@@ -779,7 +777,7 @@ export class PaymentService {
     if (payment.state !== 'FUNDED' || !payment.providerReference) {
       throw new ServiceError('Only a funded, unreleased payment can be refunded.', 409);
     }
-    const provider = this.providerFor(payment.provider);
+    const provider = await this.providerFor(payment.provider);
 
     const claimed = await db.engagementPayment.updateMany({
       where: { id: payment.id, state: 'FUNDED' },
@@ -947,8 +945,8 @@ export class PaymentService {
         totalReleased,
         totalNetPayout,
         currency: payments[0]?.currency || DEFAULT_PAYMENT_CURRENCY,
-        platformFeeRate: getPlatformFeePercentage(),
-        sandboxEnabled: this.providers.active()?.id === 'SANDBOX',
+        platformFeeRate: await getPlatformFeePercentage(),
+        sandboxEnabled: (await this.providers.active())?.id === 'SANDBOX',
       },
     };
   }

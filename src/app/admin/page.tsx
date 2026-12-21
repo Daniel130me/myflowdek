@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { routes } from '@/shared/navigation/routes';
 import { withRedirectParam } from '@/shared/navigation/safe-redirect';
 import { DisputesPanel } from '@/features/admin/DisputesPanel';
+import { PaymentSettingsPanel } from '@/features/admin/PaymentSettingsPanel';
 
 /**
  * Internal Swifter Manager Admin Dashboard.
@@ -24,6 +25,7 @@ import { DisputesPanel } from '@/features/admin/DisputesPanel';
  *   - Workspaces table (name, members, projects)
  *   - Recent audit events
  *   - System health (DB latency, migrations)
+ *   - Payments and fees: provider, keys (stored encrypted) and platform fee
  *   - Talent disputes over money held in escrow, with the decision buttons
  */
 
@@ -138,7 +140,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-background p-8 text-foreground">
+    <div className="min-h-dvh bg-background p-4 text-foreground sm:p-8">
       <div className="mx-auto max-w-[1200px]">
         {/* Header */}
         <div className="mb-8">
@@ -175,7 +177,7 @@ export default function AdminDashboardPage() {
         )}
 
         {/* Tables */}
-        <div className="mb-8 grid grid-cols-2 gap-6">
+        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Users */}
           <div className={CARD_CLASSES}>
             <h2 className="mb-4 text-base font-bold">Recent Users</h2>
@@ -217,8 +219,9 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Talent disputes (loads its own data) */}
-        <div className="mb-8">
+        {/* Payments and fees, and Talent disputes (each loads its own data) */}
+        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <PaymentSettingsPanel cardClassName={CARD_CLASSES} />
           <DisputesPanel cardClassName={CARD_CLASSES} />
         </div>
 
