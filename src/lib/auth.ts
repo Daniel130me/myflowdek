@@ -17,6 +17,8 @@ import {
 } from '@/lib/auth.constants';
 import { rateLimit, recordAuthFailure, clearAuthFailures, authBackoffWindowMs, RATE_LIMITS } from '@/lib/rate-limit';
 import { audit } from '@/server/audit/log';
+import { googleProvider, loadGoogleCredentials, type GoogleSignInUser } from '@/server/auth/google-provider';
+import { GOOGLE_PROVIDER_ID } from '@/shared/auth/google-sign-in';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -278,8 +280,17 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   session: { strategy: SESSION_STRATEGY },
-  pages: { signIn: LOGIN_PATH },
+  // Errors (including a refused Google sign-in) come back to the login page as ?error=.
+  pages: { signIn: LOGIN_PATH, error: LOGIN_PATH },
   callbacks: {
+    async signIn({ user, account }) {
+      // A Google sign-in the account rules refused (see resolveGoogleSignIn).
+      if (account?.provider === GOOGLE_PROVIDER_ID) {
+        const denied = (user as GoogleSignInUser).denied;
+        if (denied) return `${LOGIN_PATH}?error=${encodeURIComponent(denied)}`;
+      }
+      return true;
+    },
     async redirect({ url, baseUrl }) {
       try {
         const baseObj = new URL(baseUrl);
@@ -364,6 +375,18 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
+
+/**
+ * Options for the NextAuth route itself: the fixed options plus "Continue
+ * with Google" when its client ID and secret are set (admin page or server).
+ * Built per request so a change on the admin page needs no redeploy. Code
+ * that only reads the session keeps using `authOptions`, which is enough to
+ * read any session, Google ones included.
+ */
+export async function buildAuthOptions(): Promise<NextAuthOptions> {
+  const google = await loadGoogleCredentials();
+  return google ? { ...authOptions, providers: [...authOptions.providers, googleProvider(google)] } : authOptions;
+}
 
 /** Shape of the user object enriched onto the NextAuth session/JWT. */
 interface AuthUser {

@@ -25,6 +25,8 @@ declare module 'next-auth' {
     onboardedAt?: Date | null;
     accountFocus?: AccountFocus;
     sessionVersion?: number;
+    /** Set only on a Google sign-in that was refused; the signIn callback stops it. */
+    denied?: import('@/shared/auth/google-sign-in').GoogleSignInDenial;
   }
 }
 

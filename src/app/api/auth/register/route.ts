@@ -3,13 +3,8 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { db } from '@/server/db/client';
-import {
-  BCRYPT_ROUNDS,
-  DEFAULT_JOB_TITLE,
-  FREELANCER_JOB_TITLE,
-  AVATAR_COLORS,
-  NAME_MAX_LENGTH,
-} from '@/lib/auth.constants';
+import { BCRYPT_ROUNDS, NAME_MAX_LENGTH } from '@/lib/auth.constants';
+import { newAccountDefaults } from '@/server/auth/account-defaults';
 import { passwordSchema } from '@/lib/password-policy';
 import { rateLimit, RATE_LIMITS, getClientId, retryAfterSeconds } from '@/lib/rate-limit';
 import { audit } from '@/server/audit/log';
@@ -23,11 +18,6 @@ const registerSchema = z.object({
   /** "Find freelance work" vs "Run projects with my team"; older clients send none. */
   accountFocus: z.enum(ACCOUNT_FOCUSES).default(DEFAULT_ACCOUNT_FOCUS),
 });
-
-/** Pick a random avatar colour from the shared palette. */
-function pickAvatarColor(): string {
-  return AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
-}
 
 /**
  * POST /api/auth/register
@@ -83,10 +73,8 @@ export async function POST(request: Request) {
         name,
         email,
         passwordHash,
-        avatarColor: pickAvatarColor(),
-        // Display only (shown under the name); never used for permissions.
-        jobTitle: accountFocus === 'FREELANCE' ? FREELANCER_JOB_TITLE : DEFAULT_JOB_TITLE,
-        accountFocus,
+        // Avatar colour, display-only job title and focus, as for Google sign-up.
+        ...newAccountDefaults(accountFocus),
       },
       // Only return the safe, non-sensitive fields.
       select: { id: true, email: true, name: true },

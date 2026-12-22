@@ -22,6 +22,13 @@ interface LoginPageProps {
   initialMode?: AuthMode;
   /** Which sign-up choice starts selected (`?as=freelancer` picks freelance work). */
   initialFocus?: AccountFocus;
+  /**
+   * Starts "Continue with Google"; absent when Google sign-in isn't set up,
+   * which hides the button. Sign-up passes the chosen focus.
+   */
+  onGoogle?: (mode: AuthMode, focus: AccountFocus) => void;
+  /** An error to show on arrival, e.g. a refused Google sign-in (?error=). */
+  initialError?: string | null;
 }
 
 const FEATURES = [
@@ -36,6 +43,8 @@ const FEATURES = [
 const INPUT_BASE = 'w-full rounded-btn border border-border bg-card px-3.5 py-3 text-sm text-foreground outline-none transition-[border-color,box-shadow] duration-200';
 const INPUT_FOCUS = 'border-primary shadow-[0_0_0_3px_rgba(254,128,41,0.12)]';
 
+/** White "Continue with Google" button, following Google's sign-in button guidance. */
+const GOOGLE_BUTTON_BASE = 'flex w-full min-h-11 items-center justify-center gap-2.5 rounded-btn border border-border bg-white py-3 text-sm font-semibold text-[#1F1F1F] transition duration-200 hover:bg-[#F8F8F8]';
 const DEMO_BUTTON_BASE = 'flex w-full items-center justify-center gap-2 rounded-btn bg-primary py-3 text-sm font-bold text-white transition duration-200';
 const SUBMIT_BUTTON_BASE = 'flex w-full items-center justify-center gap-2 rounded-btn bg-sidebar py-3 text-sm font-bold text-white transition-opacity duration-200';
 const ERROR_BOX = 'rounded-lg bg-red-soft px-3 py-2 text-[13px] text-red';
@@ -129,6 +138,18 @@ function SignOutButton({ onLogout, className }: { onLogout: () => void; classNam
   );
 }
 
+/** Google's "G" mark, drawn inline so the button needs no external image. */
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
 interface AuthFormPanelProps {
   density: Density;
   /** Show the brand mark above the heading (layouts without a branding panel beside the form). */
@@ -137,13 +158,15 @@ interface AuthFormPanelProps {
   onDemoLogin: LoginPageProps['onDemoLogin'];
   initialMode: AuthMode;
   initialFocus: AccountFocus;
+  onGoogle?: LoginPageProps['onGoogle'];
+  initialError?: string | null;
 }
 
 /**
  * The sign-in / sign-up form. One implementation shared by every breakpoint,
  * so labels, validation and error handling cannot drift between layouts.
  */
-function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, initialFocus }: AuthFormPanelProps) {
+function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, initialFocus, onGoogle, initialError }: AuthFormPanelProps) {
   const router = useRouter();
   const d = DENSITY[density];
   const fieldId = useId();
@@ -163,7 +186,8 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
   const [showPw, setShowPw] = useState(false);
   const [focused, setFocused] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError ?? '');
+  const [googleStarting, setGoogleStarting] = useState(false);
   // Set when the server enforces email verification: shows a resend action
   // instead of a dead-end message.
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
@@ -239,6 +263,14 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
     }
   }, [onDemoLogin]);
 
+  /** Leaves for Google's own sign-in page; the page reloads on return. */
+  const handleGoogle = useCallback(() => {
+    if (!onGoogle) return;
+    setError('');
+    setGoogleStarting(true);
+    onGoogle(mode, focus);
+  }, [onGoogle, mode, focus]);
+
   const toggleMode = () => {
     setMode(m => (m === 'signin' ? 'signup' : 'signin'));
     setError('');
@@ -277,26 +309,47 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
         </>
       )}
 
+      {/* The sign-up choice comes first so Google sign-up keeps it too. */}
+      {mode === 'signup' && (
+        <fieldset className={cn('m-0 flex flex-col gap-2 border-0 p-0', d.divider)}>
+          <legend className={cn(LABEL_BLOCK, d.labelGap, 'p-0')}>What brings you to Swifter Manager?</legend>
+          {FOCUS_OPTIONS.map(option => (
+            <label key={option.value} className={cn(FOCUS_OPTION_BASE, focus === option.value ? FOCUS_OPTION_ON : FOCUS_OPTION_OFF)}>
+              <input
+                type="radio"
+                name={`${fieldId}-focus`}
+                value={option.value}
+                checked={focus === option.value}
+                onChange={() => setFocus(option.value)}
+                className="sr-only"
+              />
+              <span className="text-sm font-bold text-foreground">{option.title}</span>
+              <span className="text-xs leading-snug text-muted-foreground">{option.detail}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      {onGoogle && (
+        <>
+          <button
+            type="button"
+            onClick={handleGoogle}
+            disabled={loading || googleStarting}
+            className={cn(GOOGLE_BUTTON_BASE, d.demo, loading || googleStarting ? 'cursor-wait opacity-70' : 'cursor-pointer')}
+          >
+            <GoogleMark />
+            {googleStarting ? 'Opening Google…' : mode === 'signin' ? 'Sign in with Google' : 'Sign up with Google'}
+          </button>
+          <div className={cn('flex items-center', d.divider)}>
+            <div className="h-px flex-1 bg-border" />
+            <span className="whitespace-nowrap text-[11px] uppercase tracking-[0.5px] text-ink-faint">or use your email</span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
+
       <form onSubmit={handleSubmit} noValidate className={cn('flex flex-col', d.form)}>
-        {mode === 'signup' && (
-          <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className={cn(LABEL_BLOCK, d.labelGap, 'p-0')}>What brings you to Swifter Manager?</legend>
-            {FOCUS_OPTIONS.map(option => (
-              <label key={option.value} className={cn(FOCUS_OPTION_BASE, focus === option.value ? FOCUS_OPTION_ON : FOCUS_OPTION_OFF)}>
-                <input
-                  type="radio"
-                  name={`${fieldId}-focus`}
-                  value={option.value}
-                  checked={focus === option.value}
-                  onChange={() => setFocus(option.value)}
-                  className="sr-only"
-                />
-                <span className="text-sm font-bold text-foreground">{option.title}</span>
-                <span className="text-xs leading-snug text-muted-foreground">{option.detail}</span>
-              </label>
-            ))}
-          </fieldset>
-        )}
         {mode === 'signup' && (
           <div>
             <label htmlFor={ids.name} className={cn(LABEL_BLOCK, d.labelGap)}>Full name</label>
@@ -406,12 +459,12 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
   );
 }
 
-export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession, initialMode = 'signin', initialFocus = DEFAULT_ACCOUNT_FOCUS }: LoginPageProps) {
+export function LoginPage({ onLogin, onDemoLogin, onLogout, hasExistingSession, initialMode = 'signin', initialFocus = DEFAULT_ACCOUNT_FOCUS, onGoogle, initialError }: LoginPageProps) {
   const viewportWidth = useWindowSize();
   const isMobile = viewportWidth < 768;
   const isTablet = viewportWidth >= 768 && viewportWidth < 1024;
   const showSignOut = Boolean(hasExistingSession && onLogout);
-  const panelProps = { onLogin, onDemoLogin, initialMode, initialFocus };
+  const panelProps = { onLogin, onDemoLogin, initialMode, initialFocus, onGoogle, initialError };
 
   // `useWindowSize` starts at 0, so the server render and hydration would pick
   // the MOBILE layout and then flip. Hold the skeleton until width is known.

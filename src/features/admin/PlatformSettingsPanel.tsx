@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { CreditCard } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { useConfirmDialog } from '@/features/core/components/ui';
 import { readApiMessage } from '@/features/talent/types';
 import { formatDateTime } from '@/shared/utils/format';
@@ -10,6 +10,8 @@ import { formatDateTime } from '@/shared/utils/format';
 interface SettingView {
   key: string;
   label: string;
+  group: 'payments' | 'signIn';
+  input: 'number' | 'text' | 'secret' | 'provider';
   secret: boolean;
   source: 'admin' | 'server' | 'default' | 'unset';
   value: string | number | null;
@@ -26,6 +28,21 @@ const PROVIDER_OPTIONS = [
   { value: 'PAYSTACK', label: 'Paystack' },
 ] as const;
 
+/** Sections of the form, in order, with a line on what each is for. */
+const GROUPS: Array<{ id: SettingView['group']; title: string; help: (origin: string) => string }> = [
+  {
+    id: 'payments',
+    title: 'Payments and fees',
+    help: () => 'Escrow payments and payouts for the Talent network.',
+  },
+  {
+    id: 'signIn',
+    title: 'Sign in with Google',
+    help: (origin) =>
+      `Create an OAuth client (type "Web application") in Google Cloud Console with this authorized redirect URI: ${origin}/api/auth/callback/google. The Google button appears on the sign-in page once both values are set.`,
+  },
+];
+
 /** Where a value comes from, in words. */
 const SOURCE_LABEL: Record<SettingView['source'], string> = {
   admin: 'Set on this page',
@@ -35,16 +52,19 @@ const SOURCE_LABEL: Record<SettingView['source'], string> = {
 };
 
 /**
- * Payment and fee settings for platform admins. Keys are typed into
- * password fields, sent once, stored encrypted, and only ever shown again
- * as their last few characters.
+ * Platform settings for admins: payments and fees, and Google sign-in.
+ * Secrets are typed into password fields, sent once, stored encrypted, and
+ * only ever shown again as their last few characters.
  */
-export function PaymentSettingsPanel({ cardClassName }: { cardClassName: string }) {
+export function PlatformSettingsPanel({ cardClassName }: { cardClassName: string }) {
   const confirmDialog = useConfirmDialog();
   const [settings, setSettings] = useState<SettingView[] | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
+  // This site's address, for the redirect URI in the Google help text (read in the browser only).
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(window.location.origin), []);
 
   const applyLoaded = useCallback((loaded: SettingView[]) => {
     setSettings(loaded);
@@ -127,7 +147,7 @@ export function PaymentSettingsPanel({ cardClassName }: { cardClassName: string 
   return (
     <div className={cardClassName}>
       <h2 className="mb-1 flex items-center gap-2 text-base font-bold">
-        <CreditCard size={16} /> Payments and fees
+        <Settings size={16} /> Platform settings
       </h2>
       <p className="mb-4 text-[12px] text-ink-faint">
         Values saved here replace the server settings. Keys are stored encrypted and never shown again in full.
@@ -143,44 +163,31 @@ export function PaymentSettingsPanel({ cardClassName }: { cardClassName: string 
         <p className="text-[13px] text-ink-faint">Loading settings…</p>
       ) : (
         <form onSubmit={save} className="space-y-4" autoComplete="off">
-          {settings.map((setting) => (
-            <div key={setting.key}>
-              <label htmlFor={`setting-${setting.key}`} className="block text-[13px] font-semibold">
-                {setting.label}
-              </label>
-              {setting.key === 'paymentProvider' ? (
-                <select
-                  id={`setting-${setting.key}`}
-                  className="mt-1 w-full rounded-md border border-border bg-background p-2 text-[13px]"
-                  value={draft[setting.key] ?? ''}
-                  onChange={(event) => setDraft((current) => ({ ...current, [setting.key]: event.target.value }))}
-                >
-                  {PROVIDER_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id={`setting-${setting.key}`}
-                  className="mt-1 w-full rounded-md border border-border bg-background p-2 text-[13px]"
-                  type={setting.secret ? 'password' : 'number'}
-                  inputMode={setting.secret ? undefined : 'decimal'}
-                  step={setting.secret ? undefined : 'any'}
-                  autoComplete={setting.secret ? 'new-password' : 'off'}
-                  placeholder={setting.secret ? 'Paste a new value to replace it' : 'Leave empty to use the server setting'}
-                  value={draft[setting.key] ?? ''}
-                  onChange={(event) => setDraft((current) => ({ ...current, [setting.key]: event.target.value }))}
-                />
-              )}
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-faint">
-                <span>{describe(setting)}</span>
-                {setting.source === 'admin' && (
-                  <button type="button" className="underline" disabled={saving} onClick={() => revert(setting)}>
-                    Use server setting
-                  </button>
-                )}
-              </div>
-            </div>
+          {GROUPS.map((group) => (
+            <fieldset key={group.id} className="m-0 space-y-4 border-0 p-0">
+              <legend className="mb-1 p-0 text-[14px] font-bold">{group.title}</legend>
+              <p className="text-[12px] text-ink-faint">{group.help(origin)}</p>
+              {settings.filter((setting) => setting.group === group.id).map((setting) => (
+                <div key={setting.key}>
+                  <label htmlFor={`setting-${setting.key}`} className="block text-[13px] font-semibold">
+                    {setting.label}
+                  </label>
+                  <SettingField
+                    setting={setting}
+                    value={draft[setting.key] ?? ''}
+                    onChange={(value) => setDraft((current) => ({ ...current, [setting.key]: value }))}
+                  />
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-faint">
+                    <span>{describe(setting)}</span>
+                    {setting.source === 'admin' && (
+                      <button type="button" className="underline" disabled={saving} onClick={() => revert(setting)}>
+                        Use server setting
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </fieldset>
           ))}
           <button
             type="submit"
@@ -192,5 +199,36 @@ export function PaymentSettingsPanel({ cardClassName }: { cardClassName: string 
         </form>
       )}
     </div>
+  );
+}
+
+const FIELD_CLASSES = 'mt-1 w-full rounded-md border border-border bg-background p-2 text-[13px]';
+
+/** The input for one setting, by its kind. */
+function SettingField({ setting, value, onChange }: { setting: SettingView; value: string; onChange: (value: string) => void }) {
+  const id = `setting-${setting.key}`;
+  if (setting.input === 'provider') {
+    return (
+      <select id={id} className={FIELD_CLASSES} value={value} onChange={(event) => onChange(event.target.value)}>
+        {PROVIDER_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </select>
+    );
+  }
+  const secret = setting.input === 'secret';
+  return (
+    <input
+      id={id}
+      className={FIELD_CLASSES}
+      type={secret ? 'password' : setting.input === 'number' ? 'number' : 'text'}
+      inputMode={setting.input === 'number' ? 'decimal' : undefined}
+      step={setting.input === 'number' ? 'any' : undefined}
+      autoComplete={secret ? 'new-password' : 'off'}
+      spellCheck={false}
+      placeholder={secret ? 'Paste a new value to replace it' : 'Leave empty to use the server setting'}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }

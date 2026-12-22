@@ -199,6 +199,10 @@ model User {
   email                   String                  @unique
   name                    String?
   passwordHash            String?
+  /// Google's stable id ("sub") for this person, set when they first sign in
+  /// with Google. Sign-ins match on it before email, so a later change of
+  /// Gmail address can't move them to another account.
+  googleSubject           String?                 @unique
   avatarUrl               String?
   avatarColor             String?
   /**
