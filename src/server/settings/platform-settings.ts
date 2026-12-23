@@ -4,7 +4,8 @@ import { ServiceError } from '@/server/http/errors';
 import { decryptCredential, encryptCredential } from '@/server/storage/crypto';
 
 /**
- * Platform settings a super admin changes from the admin page.
+ * Platform settings a super admin changes from the admin page: payments
+ * (fee, provider, provider keys) and sign-in (Google client).
  *
  * Each setting resolves in this order:
  *   1. the value saved on the admin page (a PlatformSetting row),
@@ -36,8 +37,18 @@ const SECRET_HINT_LENGTH = 4;
 /** A webhook hash is a shared password with the provider; shorter ones are guessable. */
 const MIN_WEBHOOK_HASH_LENGTH = 16;
 
+/** Google client secrets are long random strings; anything this short is a paste mistake. */
+const MIN_OAUTH_SECRET_LENGTH = 20;
+
+/** Sections of the admin page a setting appears in. */
+export type SettingGroup = 'payments' | 'signIn';
+/** Which kind of field the admin page shows for a setting. */
+export type SettingInput = 'number' | 'text' | 'secret' | 'provider';
+
 interface SettingDefinition<T> {
   label: string;
+  group: SettingGroup;
+  input: SettingInput;
   /** Environment variable used when nothing is saved on the admin page. */
   envVar: string;
   secret: boolean;
@@ -57,6 +68,8 @@ const parseText = (raw: string) => (raw.trim() ? raw.trim() : null);
 export const PLATFORM_SETTINGS = {
   platformFeePercent: {
     label: 'Platform fee (%)',
+    group: 'payments',
+    input: 'number',
     envVar: 'PLATFORM_FEE_PERCENTAGE',
     secret: false,
     schema: z.coerce.number().min(0, 'The fee cannot be negative.').max(MAX_PLATFORM_FEE_PERCENT, `The fee can be at most ${MAX_PLATFORM_FEE_PERCENT}%.`),
@@ -68,6 +81,8 @@ export const PLATFORM_SETTINGS = {
   } satisfies SettingDefinition<number>,
   paymentProvider: {
     label: 'Payment provider',
+    group: 'payments',
+    input: 'provider',
     envVar: 'PAYMENT_PROVIDER',
     secret: false,
     schema: z.enum(SELECTABLE_PAYMENT_PROVIDERS),
@@ -81,6 +96,8 @@ export const PLATFORM_SETTINGS = {
   } satisfies SettingDefinition<(typeof SELECTABLE_PAYMENT_PROVIDERS)[number]>,
   flutterwaveSecretKey: {
     label: 'Flutterwave secret key',
+    group: 'payments',
+    input: 'secret',
     envVar: 'FLUTTERWAVE_SECRET_KEY',
     secret: true,
     // Its secret keys start like this; a public key (FLWPUBK) is a common paste mistake.
@@ -90,6 +107,8 @@ export const PLATFORM_SETTINGS = {
   } satisfies SettingDefinition<string>,
   flutterwaveWebhookHash: {
     label: 'Flutterwave webhook secret hash',
+    group: 'payments',
+    input: 'secret',
     envVar: 'FLUTTERWAVE_WEBHOOK_HASH',
     secret: true,
     schema: z.string().trim().min(MIN_WEBHOOK_HASH_LENGTH, `Use at least ${MIN_WEBHOOK_HASH_LENGTH} characters.`).max(200),
@@ -98,10 +117,33 @@ export const PLATFORM_SETTINGS = {
   } satisfies SettingDefinition<string>,
   paystackSecretKey: {
     label: 'Paystack secret key',
+    group: 'payments',
+    input: 'secret',
     envVar: 'PAYSTACK_SECRET_KEY',
     secret: true,
     // Paystack secret keys start sk_test_ or sk_live_; public keys start pk_.
     schema: z.string().trim().regex(/^sk_(test|live)_\S{8,}$/, 'Paste the secret key (it starts with sk_test_ or sk_live_).'),
+    parse: parseText,
+    defaultValue: null,
+  } satisfies SettingDefinition<string>,
+  googleClientId: {
+    label: 'Google client ID',
+    group: 'signIn',
+    input: 'text',
+    envVar: 'GOOGLE_CLIENT_ID',
+    secret: false,
+    // The shape Google Cloud Console gives OAuth client IDs.
+    schema: z.string().trim().regex(/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/, 'Paste the client ID (it ends with .apps.googleusercontent.com).'),
+    parse: parseText,
+    defaultValue: null,
+  } satisfies SettingDefinition<string>,
+  googleClientSecret: {
+    label: 'Google client secret',
+    group: 'signIn',
+    input: 'secret',
+    envVar: 'GOOGLE_CLIENT_SECRET',
+    secret: true,
+    schema: z.string().trim().min(MIN_OAUTH_SECRET_LENGTH, 'Paste the client secret from Google Cloud Console.').max(200),
     parse: parseText,
     defaultValue: null,
   } satisfies SettingDefinition<string>,
@@ -119,6 +161,8 @@ export type SettingSource = 'admin' | 'server' | 'default' | 'unset';
 export interface PlatformSettingView {
   key: PlatformSettingKey;
   label: string;
+  group: SettingGroup;
+  input: SettingInput;
   secret: boolean;
   source: SettingSource;
   /** The value for ordinary settings; for secrets, null. */
@@ -211,6 +255,8 @@ export class PlatformSettingsService {
       return {
         key,
         label: definition.label,
+        group: definition.group,
+        input: definition.input,
         secret: definition.secret,
         source,
         value: definition.secret ? null : (value as string | number | null),
