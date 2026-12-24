@@ -12,6 +12,7 @@ export { SubtasksSection } from './SubtasksSection';
 export { TaskCheckbox } from './TaskCheckbox';
 export { TagPill, TagPills } from './TagPill';
 export { TagFilterBar } from './TagFilterBar';
+export { FilterSheet } from './FilterSheet';
 export { CommentsSection } from './CommentsSection';
 export { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 export { SearchFilterPanel } from './SearchFilterPanel';
