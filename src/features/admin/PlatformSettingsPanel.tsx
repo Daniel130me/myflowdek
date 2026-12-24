@@ -14,6 +14,9 @@ interface SettingView {
   input: 'number' | 'text' | 'secret' | 'provider';
   secret: boolean;
   source: 'admin' | 'server' | 'default' | 'unset';
+  serverVariable: string | null;
+  pairedWith: string | null;
+  savedButUnused: boolean;
   value: string | number | null;
   hint: string | null;
   unreadable: boolean;
@@ -39,7 +42,7 @@ const GROUPS: Array<{ id: SettingView['group']; title: string; help: (origin: st
     id: 'signIn',
     title: 'Sign in with Google',
     help: (origin) =>
-      `Create an OAuth client (type "Web application") in Google Cloud Console with this authorized redirect URI: ${origin}/api/auth/callback/google. The Google button appears on the sign-in page once both values are set.`,
+      `With nothing saved here, sign-in uses the Google Drive client from the server settings, so the same keys work for both. That client needs this authorized redirect URI in Google Cloud Console: ${origin}/api/auth/callback/google. To use a different client, save both its ID and secret here.`,
   },
 ];
 
@@ -122,26 +125,35 @@ export function PlatformSettingsPanel({ cardClassName }: { cardClassName: string
       setMessage({ tone: 'error', text: 'Nothing has changed.' });
       return;
     }
-    await send(patch, 'Saved. New payments use these settings within a minute.');
+    await send(patch, 'Saved. The new settings apply within a minute.');
   };
 
   const revert = async (setting: SettingView) => {
-    if (!(await confirmDialog({
-      title: `Stop using the ${setting.label.toLowerCase()} saved here?`,
-      description: 'The server setting will be used instead, if there is one.',
-      confirmLabel: 'Use server setting',
-    }))) return;
-    await send({ [setting.key]: null }, `${setting.label} now comes from the server settings.`);
+    const label = setting.label.toLowerCase();
+    if (!(await confirmDialog(setting.savedButUnused
+      ? { title: `Remove the ${label} saved here?`, description: 'It is not in use, so nothing changes for sign-in.', confirmLabel: 'Remove' }
+      : { title: `Stop using the ${label} saved here?`, description: 'The server setting will be used instead, if there is one.', confirmLabel: 'Use server setting' }
+    ))) return;
+    await send({ [setting.key]: null }, setting.savedButUnused ? `The saved ${label} was removed.` : `${setting.label} now comes from the server settings.`);
   };
+
+  const labelOf = (key: string | null) => settings?.find((candidate) => candidate.key === key)?.label.toLowerCase() ?? 'other value';
 
   const describe = (setting: SettingView) => {
     if (setting.unreadable) return 'The saved value can no longer be read; using the server setting. Save it again.';
-    const where = SOURCE_LABEL[setting.source];
+    // Name the server variable, so it's clear which existing key is in use (e.g. the Drive client).
+    const where = setting.source === 'server' && setting.serverVariable
+      ? `From the server setting ${setting.serverVariable}`
+      : SOURCE_LABEL[setting.source];
     const shown = setting.secret ? setting.hint : setting.value != null ? String(setting.value) : null;
     const who = setting.source === 'admin' && setting.updatedAt
       ? ` · changed ${formatDateTime(new Date(setting.updatedAt))}${setting.updatedBy ? ` by ${setting.updatedBy}` : ''}`
       : '';
-    return `${where}${shown ? `: ${shown}` : ''}${who}`;
+    // A half-saved pair is ignored rather than mixed with a server value.
+    const unused = setting.savedButUnused
+      ? ` · the value saved here is not used until the ${labelOf(setting.pairedWith)} is saved here too`
+      : '';
+    return `${where}${shown ? `: ${shown}` : ''}${who}${unused}`;
   };
 
   return (
@@ -179,9 +191,9 @@ export function PlatformSettingsPanel({ cardClassName }: { cardClassName: string
                   />
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-faint">
                     <span>{describe(setting)}</span>
-                    {setting.source === 'admin' && (
+                    {(setting.source === 'admin' || setting.savedButUnused) && (
                       <button type="button" className="underline" disabled={saving} onClick={() => revert(setting)}>
-                        Use server setting
+                        {setting.savedButUnused ? 'Remove saved value' : 'Use server setting'}
                       </button>
                     )}
                   </div>

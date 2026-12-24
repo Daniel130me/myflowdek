@@ -8,9 +8,11 @@ import { resolveGoogleSignIn, type SignedInAccount } from './google-sign-in';
 /**
  * "Continue with Google", as a NextAuth provider.
  *
- * The client ID and secret come from platform settings (admin page first,
- * then GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET on the server). With neither
- * set, the provider is left out and the login page shows no Google button.
+ * The client ID and secret come from platform settings, always as one pair:
+ * both saved on the admin page, else GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET,
+ * else the Google Drive client (GOOGLE_DRIVE_CLIENT_ID / _SECRET) on the
+ * server. With none set, the provider is left out and the login page shows
+ * no Google button.
  */
 
 /** What the provider hands NextAuth: the account, or why it was refused. */

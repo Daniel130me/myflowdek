@@ -9,8 +9,15 @@ import { decryptCredential, encryptCredential } from '@/server/storage/crypto';
  *
  * Each setting resolves in this order:
  *   1. the value saved on the admin page (a PlatformSetting row),
- *   2. the server's environment variable (Northflank settings),
+ *   2. the server's environment variables (Northflank settings), in the
+ *      order the definition lists them,
  *   3. the built-in default, if it has one.
+ *
+ * Some settings only work as a pair, like an OAuth client ID and its
+ * secret (SETTING_PAIRS). A pair always comes from one place: both saved
+ * on the admin page, or both from the same pair of server variables. A
+ * half-saved pair is never mixed with a server value, because an ID from
+ * one Google client with the secret of another fails at sign-in.
  *
  * Secret settings (payment keys) are stored encrypted with the app's
  * credential key, are never returned to the browser, and show only their
@@ -49,8 +56,11 @@ interface SettingDefinition<T> {
   label: string;
   group: SettingGroup;
   input: SettingInput;
-  /** Environment variable used when nothing is saved on the admin page. */
-  envVar: string;
+  /**
+   * Environment variables used when nothing is saved on the admin page, in
+   * order; the first one holding a usable value wins.
+   */
+  envVars: readonly string[];
   secret: boolean;
   /** Validates and normalizes what an admin types. */
   schema: z.ZodType<T>;
@@ -70,7 +80,7 @@ export const PLATFORM_SETTINGS = {
     label: 'Platform fee (%)',
     group: 'payments',
     input: 'number',
-    envVar: 'PLATFORM_FEE_PERCENTAGE',
+    envVars: ['PLATFORM_FEE_PERCENTAGE'],
     secret: false,
     schema: z.coerce.number().min(0, 'The fee cannot be negative.').max(MAX_PLATFORM_FEE_PERCENT, `The fee can be at most ${MAX_PLATFORM_FEE_PERCENT}%.`),
     parse: (raw) => {
@@ -83,7 +93,7 @@ export const PLATFORM_SETTINGS = {
     label: 'Payment provider',
     group: 'payments',
     input: 'provider',
-    envVar: 'PAYMENT_PROVIDER',
+    envVars: ['PAYMENT_PROVIDER'],
     secret: false,
     schema: z.enum(SELECTABLE_PAYMENT_PROVIDERS),
     parse: (raw) => {
@@ -98,7 +108,7 @@ export const PLATFORM_SETTINGS = {
     label: 'Flutterwave secret key',
     group: 'payments',
     input: 'secret',
-    envVar: 'FLUTTERWAVE_SECRET_KEY',
+    envVars: ['FLUTTERWAVE_SECRET_KEY'],
     secret: true,
     // Its secret keys start like this; a public key (FLWPUBK) is a common paste mistake.
     schema: z.string().trim().regex(/^FLWSECK(_TEST)?-\S{8,}$/, 'Paste the secret key (it starts with FLWSECK).'),
@@ -109,7 +119,7 @@ export const PLATFORM_SETTINGS = {
     label: 'Flutterwave webhook secret hash',
     group: 'payments',
     input: 'secret',
-    envVar: 'FLUTTERWAVE_WEBHOOK_HASH',
+    envVars: ['FLUTTERWAVE_WEBHOOK_HASH'],
     secret: true,
     schema: z.string().trim().min(MIN_WEBHOOK_HASH_LENGTH, `Use at least ${MIN_WEBHOOK_HASH_LENGTH} characters.`).max(200),
     parse: parseText,
@@ -119,7 +129,7 @@ export const PLATFORM_SETTINGS = {
     label: 'Paystack secret key',
     group: 'payments',
     input: 'secret',
-    envVar: 'PAYSTACK_SECRET_KEY',
+    envVars: ['PAYSTACK_SECRET_KEY'],
     secret: true,
     // Paystack secret keys start sk_test_ or sk_live_; public keys start pk_.
     schema: z.string().trim().regex(/^sk_(test|live)_\S{8,}$/, 'Paste the secret key (it starts with sk_test_ or sk_live_).'),
@@ -130,7 +140,9 @@ export const PLATFORM_SETTINGS = {
     label: 'Google client ID',
     group: 'signIn',
     input: 'text',
-    envVar: 'GOOGLE_CLIENT_ID',
+    // A sign-in-only client first; otherwise the Google Drive client, which
+    // works for sign-in once its redirect URI includes /api/auth/callback/google.
+    envVars: ['GOOGLE_CLIENT_ID', 'GOOGLE_DRIVE_CLIENT_ID'],
     secret: false,
     // The shape Google Cloud Console gives OAuth client IDs.
     schema: z.string().trim().regex(/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/, 'Paste the client ID (it ends with .apps.googleusercontent.com).'),
@@ -141,7 +153,7 @@ export const PLATFORM_SETTINGS = {
     label: 'Google client secret',
     group: 'signIn',
     input: 'secret',
-    envVar: 'GOOGLE_CLIENT_SECRET',
+    envVars: ['GOOGLE_CLIENT_SECRET', 'GOOGLE_DRIVE_CLIENT_SECRET'],
     secret: true,
     schema: z.string().trim().min(MIN_OAUTH_SECRET_LENGTH, 'Paste the client secret from Google Cloud Console.').max(200),
     parse: parseText,
@@ -151,6 +163,15 @@ export const PLATFORM_SETTINGS = {
 
 export type PlatformSettingKey = keyof typeof PLATFORM_SETTINGS;
 export const PLATFORM_SETTING_KEYS = Object.keys(PLATFORM_SETTINGS) as PlatformSettingKey[];
+
+/**
+ * Settings that only work together. Both members list their server
+ * variables in matching order, so the Nth variable of one pairs with the
+ * Nth of the other.
+ */
+export const SETTING_PAIRS: ReadonlyArray<readonly [PlatformSettingKey, PlatformSettingKey]> = [
+  ['googleClientId', 'googleClientSecret'],
+];
 
 type SettingValue<K extends PlatformSettingKey> = NonNullable<ReturnType<(typeof PLATFORM_SETTINGS)[K]['parse']>>;
 export type ResolvedPlatformSettings = { [K in PlatformSettingKey]: SettingValue<K> | null };
@@ -165,6 +186,15 @@ export interface PlatformSettingView {
   input: SettingInput;
   secret: boolean;
   source: SettingSource;
+  /** When the source is the server: the environment variable in use. */
+  serverVariable: string | null;
+  /** For a paired setting: the other half, which must come from the same place. */
+  pairedWith: PlatformSettingKey | null;
+  /**
+   * A value is saved on the admin page but not in use, because its pair's
+   * other half is not saved there (the pair then comes from the server).
+   */
+  savedButUnused: boolean;
   /** The value for ordinary settings; for secrets, null. */
   value: string | number | null;
   /** For secrets: "…1a2b", the last characters of the key in use. */
@@ -186,6 +216,16 @@ export const updatePlatformSettingsSchema = z
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), 'Nothing to save.');
 
 export type UpdatePlatformSettingsInput = z.infer<typeof updatePlatformSettingsSchema>;
+
+/** How one setting resolved, before it is shaped for the admin page. */
+interface Resolution {
+  value: unknown;
+  source: SettingSource;
+  serverVariable: string | null;
+  row: StoredRow | null;
+  unreadable: boolean;
+  savedButUnused: boolean;
+}
 
 interface StoredRow {
   key: string;
@@ -213,45 +253,99 @@ export class PlatformSettingsService {
     return rows;
   }
 
-  private resolveOne(key: PlatformSettingKey, rows: StoredRow[]) {
+  /** The saved value of one setting, if there is a row and it can be read. */
+  private readSaved(key: PlatformSettingKey, rows: StoredRow[]) {
     const definition = PLATFORM_SETTINGS[key];
-    const row = rows.find((candidate) => candidate.key === key);
-    if (row) {
-      try {
-        const raw = row.isSecret ? decryptCredential(row.value) : row.value;
-        const value = definition.parse(raw);
-        if (value != null) return { value, source: 'admin' as const, row, unreadable: false };
-      } catch {
-        // The credential key changed since this was saved. Fall back to the
-        // server's value rather than failing payments, and say so on the page.
-        console.error(`[settings] could not read saved ${key}; using the server value`);
-        return { ...this.fallback(key), row, unreadable: true };
-      }
+    const row = rows.find((candidate) => candidate.key === key) ?? null;
+    if (!row) return { row, value: null, unreadable: false };
+    try {
+      const raw = row.isSecret ? decryptCredential(row.value) : row.value;
+      return { row, value: definition.parse(raw), unreadable: false };
+    } catch {
+      // The credential key changed since this was saved. Fall back to the
+      // server's value rather than failing payments or sign-in, and say so on the page.
+      console.error(`[settings] could not read saved ${key}; using the server value`);
+      return { row, value: null, unreadable: true };
     }
-    return { ...this.fallback(key), row: null, unreadable: false };
   }
 
-  private fallback(key: PlatformSettingKey) {
+  /** One server variable's value for a setting, if it is set and usable. */
+  private readEnv(key: PlatformSettingKey, envVar: string) {
+    const raw = this.env()[envVar];
+    // Build placeholders (e.g. "re_placeholder") are never real values.
+    return raw && !raw.includes('placeholder') ? PLATFORM_SETTINGS[key].parse(raw) : null;
+  }
+
+  /** A setting on its own: admin page, then each server variable, then the default. */
+  private resolveSingle(key: PlatformSettingKey, rows: StoredRow[]): Resolution {
     const definition = PLATFORM_SETTINGS[key];
-    const fromEnv = this.env()[definition.envVar];
-    const envValue = fromEnv && !fromEnv.includes('placeholder') ? definition.parse(fromEnv) : null;
-    if (envValue != null) return { value: envValue, source: 'server' as const };
-    if (definition.defaultValue != null) return { value: definition.defaultValue, source: 'default' as const };
-    return { value: null, source: 'unset' as const };
+    const saved = this.readSaved(key, rows);
+    const base = { row: saved.row, unreadable: saved.unreadable, savedButUnused: false };
+    if (saved.value != null) return { ...base, value: saved.value, source: 'admin', serverVariable: null };
+    for (const envVar of definition.envVars) {
+      const value = this.readEnv(key, envVar);
+      if (value != null) return { ...base, value, source: 'server', serverVariable: envVar };
+    }
+    if (definition.defaultValue != null) return { ...base, value: definition.defaultValue, source: 'default', serverVariable: null };
+    return { ...base, value: null, source: 'unset', serverVariable: null };
+  }
+
+  /**
+   * A pair: both saved on the admin page, else the first matching pair of
+   * server variables where both are set, else neither (unset).
+   */
+  private resolvePair([first, second]: readonly [PlatformSettingKey, PlatformSettingKey], rows: StoredRow[]) {
+    const saved = [this.readSaved(first, rows), this.readSaved(second, rows)] as const;
+    const result = (values: readonly [unknown, unknown], source: SettingSource, serverVariables: readonly [string | null, string | null]) =>
+      ([first, second] as const).map((key, index) => [
+        key,
+        {
+          value: values[index],
+          source,
+          serverVariable: serverVariables[index],
+          row: saved[index].row,
+          unreadable: saved[index].unreadable,
+          // A saved half is unused whenever the pair is not the admin pair.
+          savedButUnused: source !== 'admin' && saved[index].row != null && !saved[index].unreadable,
+        } satisfies Resolution,
+      ] as const);
+
+    if (saved[0].value != null && saved[1].value != null) return result([saved[0].value, saved[1].value], 'admin', [null, null]);
+
+    const firstVars = PLATFORM_SETTINGS[first].envVars;
+    const secondVars = PLATFORM_SETTINGS[second].envVars;
+    for (let index = 0; index < Math.min(firstVars.length, secondVars.length); index += 1) {
+      const values = [this.readEnv(first, firstVars[index]), this.readEnv(second, secondVars[index])] as const;
+      if (values[0] != null && values[1] != null) return result(values, 'server', [firstVars[index], secondVars[index]]);
+    }
+    return result([null, null], 'unset', [null, null]);
+  }
+
+  /** Every setting resolved from one read of the saved rows. */
+  private resolveAll(rows: StoredRow[]): Map<PlatformSettingKey, Resolution> {
+    const resolved = new Map<PlatformSettingKey, Resolution>();
+    for (const pair of SETTING_PAIRS) {
+      for (const [key, resolution] of this.resolvePair(pair, rows)) resolved.set(key, resolution);
+    }
+    for (const key of PLATFORM_SETTING_KEYS) {
+      if (!resolved.has(key)) resolved.set(key, this.resolveSingle(key, rows));
+    }
+    return resolved;
   }
 
   /** Current values for the server's own use (secrets in clear). */
   async resolve(): Promise<ResolvedPlatformSettings> {
-    const rows = await this.rows();
-    return Object.fromEntries(PLATFORM_SETTING_KEYS.map((key) => [key, this.resolveOne(key, rows).value])) as ResolvedPlatformSettings;
+    const resolved = this.resolveAll(await this.rows());
+    return Object.fromEntries(PLATFORM_SETTING_KEYS.map((key) => [key, resolved.get(key)!.value])) as ResolvedPlatformSettings;
   }
 
   /** What the admin page shows: sources and hints, never a secret in full. */
   async view(): Promise<PlatformSettingView[]> {
-    const rows = await this.rows();
+    const resolved = this.resolveAll(await this.rows());
     return PLATFORM_SETTING_KEYS.map((key) => {
       const definition = PLATFORM_SETTINGS[key];
-      const { value, source, row, unreadable } = this.resolveOne(key, rows);
+      const { value, source, serverVariable, row, unreadable, savedButUnused } = resolved.get(key)!;
+      const pair = SETTING_PAIRS.find((candidate) => candidate.includes(key));
       return {
         key,
         label: definition.label,
@@ -259,6 +353,9 @@ export class PlatformSettingsService {
         input: definition.input,
         secret: definition.secret,
         source,
+        serverVariable,
+        pairedWith: pair ? pair.find((member) => member !== key)! : null,
+        savedButUnused,
         value: definition.secret ? null : (value as string | number | null),
         hint: definition.secret && typeof value === 'string' ? `…${value.slice(-SECRET_HINT_LENGTH)}` : null,
         unreadable,
