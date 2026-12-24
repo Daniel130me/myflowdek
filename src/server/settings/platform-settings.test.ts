@@ -14,7 +14,7 @@ import {
  */
 
 const KEY = 'FLWSECK_TEST-abcdef1234567890';
-const TOUCHED_KEYS = ['flutterwaveSecretKey', 'flutterwaveWebhookHash', 'paymentProvider'];
+const TOUCHED_KEYS = ['flutterwaveSecretKey', 'flutterwaveWebhookHash', 'paymentProvider', 'googleClientId', 'googleClientSecret'];
 
 async function withAdmin(run: (adminId: string, service: PlatformSettingsService) => Promise<void>) {
   const admin = await db.user.create({
@@ -112,5 +112,92 @@ test('reads are cached until the next save or the cache expires', async () => {
     // This server's own save is seen at once.
     await service.update(adminId, { paymentProvider: 'FLUTTERWAVE' });
     assert.equal((await service.resolve()).paymentProvider, 'FLUTTERWAVE');
+  });
+});
+
+/* Google sign-in keys: one pair, never mixed across sources. */
+
+const DRIVE_ENV = {
+  NODE_ENV: 'test',
+  GOOGLE_DRIVE_CLIENT_ID: '111-drive.apps.googleusercontent.com',
+  GOOGLE_DRIVE_CLIENT_SECRET: 'drive-client-secret-abcdefghij',
+} as const;
+const ADMIN_CLIENT_ID = '222-admin.apps.googleusercontent.com';
+const ADMIN_CLIENT_SECRET = 'admin-client-secret-abcdefghij';
+
+const googleView = async (service: PlatformSettingsService) => {
+  const view = await service.view();
+  return {
+    id: view.find((setting) => setting.key === 'googleClientId')!,
+    secret: view.find((setting) => setting.key === 'googleClientSecret')!,
+  };
+};
+
+test('with nothing saved, Google sign-in uses the Drive client from the server settings', async () => {
+  await withAdmin(async () => {
+    const service = new PlatformSettingsService(() => ({ ...DRIVE_ENV }));
+    const resolved = await service.resolve();
+    assert.equal(resolved.googleClientId, DRIVE_ENV.GOOGLE_DRIVE_CLIENT_ID);
+    assert.equal(resolved.googleClientSecret, DRIVE_ENV.GOOGLE_DRIVE_CLIENT_SECRET);
+
+    const { id, secret } = await googleView(service);
+    assert.equal(id.source, 'server');
+    assert.equal(id.serverVariable, 'GOOGLE_DRIVE_CLIENT_ID');
+    assert.equal(secret.serverVariable, 'GOOGLE_DRIVE_CLIENT_SECRET');
+    assert.equal(id.pairedWith, 'googleClientSecret');
+    assert.equal(secret.hint, '…ghij');
+    assert.ok(!JSON.stringify(await service.view()).includes(DRIVE_ENV.GOOGLE_DRIVE_CLIENT_SECRET), 'the secret never reaches the page');
+  });
+});
+
+test('a dedicated sign-in client on the server wins over the Drive client, but only as a whole pair', async () => {
+  await withAdmin(async () => {
+    const both = new PlatformSettingsService(() => ({
+      ...DRIVE_ENV,
+      GOOGLE_CLIENT_ID: '333-signin.apps.googleusercontent.com',
+      GOOGLE_CLIENT_SECRET: 'signin-client-secret-abcdefghij',
+    }));
+    assert.equal((await both.resolve()).googleClientId, '333-signin.apps.googleusercontent.com');
+    assert.equal((await both.resolve()).googleClientSecret, 'signin-client-secret-abcdefghij');
+
+    // Half a dedicated client is ignored rather than mixed with Drive's secret.
+    const half = new PlatformSettingsService(() => ({ ...DRIVE_ENV, GOOGLE_CLIENT_ID: '333-signin.apps.googleusercontent.com' }));
+    assert.equal((await half.resolve()).googleClientId, DRIVE_ENV.GOOGLE_DRIVE_CLIENT_ID);
+    assert.equal((await half.resolve()).googleClientSecret, DRIVE_ENV.GOOGLE_DRIVE_CLIENT_SECRET);
+
+    // Without a full pair anywhere, sign-in has no keys at all.
+    const none = new PlatformSettingsService(() => ({ NODE_ENV: 'test', GOOGLE_DRIVE_CLIENT_ID: DRIVE_ENV.GOOGLE_DRIVE_CLIENT_ID }));
+    assert.equal((await none.resolve()).googleClientId, null);
+    assert.equal((await none.resolve()).googleClientSecret, null);
+    assert.equal((await googleView(none)).id.source, 'unset');
+  });
+});
+
+test('a pair saved on the admin page wins; half a pair is flagged and left unused', async () => {
+  await withAdmin(async (adminId) => {
+    const service = new PlatformSettingsService(() => ({ ...DRIVE_ENV }));
+
+    await service.update(adminId, { googleClientId: ADMIN_CLIENT_ID });
+    let resolved = await service.resolve();
+    assert.equal(resolved.googleClientId, DRIVE_ENV.GOOGLE_DRIVE_CLIENT_ID, 'half a saved pair is not used');
+    assert.equal(resolved.googleClientSecret, DRIVE_ENV.GOOGLE_DRIVE_CLIENT_SECRET);
+    let shown = await googleView(service);
+    assert.equal(shown.id.savedButUnused, true);
+    assert.equal(shown.id.source, 'server');
+    assert.equal(shown.secret.savedButUnused, false);
+
+    await service.update(adminId, { googleClientSecret: ADMIN_CLIENT_SECRET });
+    resolved = await service.resolve();
+    assert.equal(resolved.googleClientId, ADMIN_CLIENT_ID);
+    assert.equal(resolved.googleClientSecret, ADMIN_CLIENT_SECRET);
+    shown = await googleView(service);
+    assert.equal(shown.id.source, 'admin');
+    assert.equal(shown.id.savedButUnused, false);
+    assert.equal(shown.secret.serverVariable, null);
+
+    // Removing one half goes back to the Drive client as a whole.
+    await service.update(adminId, { googleClientSecret: null });
+    assert.equal((await service.resolve()).googleClientSecret, DRIVE_ENV.GOOGLE_DRIVE_CLIENT_SECRET);
+    assert.equal((await service.resolve()).googleClientId, DRIVE_ENV.GOOGLE_DRIVE_CLIENT_ID);
   });
 });
