@@ -10,12 +10,17 @@
  *   2. carry out a button tap without opening the app;
  *   3. open the right page when the notification itself is tapped.
  *
- * Action ids ('approve' / 'reject') match NUDGE_PUSH_ACTIONS on the server.
+ * Action ids match the server: 'approve' / 'reject' (NUDGE_PUSH_ACTIONS) and
+ * 'all_on_track' / 'answer' (CHECK_IN_PUSH_ACTIONS).
  */
 
-const ACT_ENDPOINT = '/api/nudges/act';
 const ICON = '/logo.svg';
-const CONFIRMATION = { approve: 'Approved', reject: 'Rejected' };
+/** Buttons that act without opening the app: where they post and what they say after. */
+const BUTTON_ACTIONS = {
+  approve: { endpoint: '/api/nudges/act', body: (token) => ({ token, decision: 'approve' }), done: 'Approved' },
+  reject: { endpoint: '/api/nudges/act', body: (token) => ({ token, decision: 'reject' }), done: 'Rejected' },
+  all_on_track: { endpoint: '/api/check-ins/act', body: (token) => ({ token, allOnTrack: true }), done: 'Checked in: all on track' },
+};
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
@@ -64,22 +69,23 @@ async function openOrFocus(path) {
   return self.clients.openWindow(target);
 }
 
-async function act(decision, data) {
+async function act(action, data) {
+  const spec = BUTTON_ACTIONS[action];
   try {
-    const response = await fetch(ACT_ENDPOINT, {
+    const response = await fetch(spec.endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ token: data.token, decision }),
+      body: JSON.stringify(spec.body(data.token)),
     });
     if (!response.ok) throw new Error('act failed');
-    await self.registration.showNotification(CONFIRMATION[decision] || 'Done', {
+    await self.registration.showNotification(spec.done, {
       body: 'Saved. No need to open the app.',
       icon: ICON,
       tag: 'nudge-confirmation',
     });
   } catch {
-    // Already answered, expired, or offline: show the one-tap page, which explains.
+    // Already answered, expired, or offline: open the one-tap page, which explains.
     await openOrFocus(data.url);
   }
 }
@@ -87,9 +93,10 @@ async function act(decision, data) {
 self.addEventListener('notificationclick', (event) => {
   const data = event.notification.data || {};
   event.notification.close();
-  if ((event.action === 'approve' || event.action === 'reject') && data.token) {
+  if (Object.prototype.hasOwnProperty.call(BUTTON_ACTIONS, event.action) && data.token) {
     event.waitUntil(act(event.action, data));
     return;
   }
+  // Any other button (e.g. 'answer') or a tap on the notification opens its page.
   event.waitUntil(openOrFocus(data.url || '/'));
 });

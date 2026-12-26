@@ -26,6 +26,9 @@ export async function actOnNudge(input: NudgeActInput) {
   if (!payload) throw new AuthError(INVALID_NUDGE_LINK, 401);
 
   switch (payload.kind) {
+    case 'checkin':
+      // Check-ins are answered on their own endpoint (several tasks at once).
+      throw new AuthError(INVALID_NUDGE_LINK, 401);
     case 'approval': {
       const approval = await resolveApproval(payload.id, payload.userId, {
         status: input.decision === NUDGE_PUSH_ACTIONS.approve ? 'APPROVED' : 'REJECTED',

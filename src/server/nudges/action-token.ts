@@ -19,8 +19,12 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
  *   cannot approve anything.
  */
 
-/** What a nudge can act on. Extend this union when new nudge kinds are added. */
-export type NudgeKind = 'approval';
+/**
+ * What a nudge can act on. Extend this union when new nudge kinds are added.
+ * - approval: `id` is an ApprovalRequest id
+ * - checkin:  `id` is the person's local day (YYYY-MM-DD) the check-in is for
+ */
+export type NudgeKind = 'approval' | 'checkin';
 
 export interface NudgeTokenPayload {
   kind: NudgeKind;
@@ -37,7 +41,7 @@ export const NUDGE_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Domain separation: keys derived for other purposes can never verify these tokens. */
 const KEY_PURPOSE = 'swifter-manager:nudge-action:v1';
-const NUDGE_KINDS: readonly NudgeKind[] = ['approval'];
+const NUDGE_KINDS: readonly NudgeKind[] = ['approval', 'checkin'];
 
 function signingKey(secret: string): Buffer {
   return createHmac('sha256', secret).update(KEY_PURPOSE).digest();

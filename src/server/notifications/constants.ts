@@ -14,6 +14,7 @@ export const NOTIFICATION_TYPES = {
   INVITATION: 'invitation',
   APPROVAL: 'approval',
   STATUS_CHANGED: 'status_changed',
+  BLOCKED: 'blocked',
 } as const;
 
 // Talent Network notices (`talent_*`) are defined with their wording, links

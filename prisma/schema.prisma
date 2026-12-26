@@ -236,6 +236,18 @@ model User {
    * Set when the user clicks the email verification link.
    */
   emailVerifiedAt         DateTime?
+  /**
+   * IANA time zone (e.g. Europe/London), reported by the person's browser.
+   * Lets the morning check-in arrive at 9am where they are. Null = UTC.
+   */
+  timezone                String?
+  /**
+   * True once the person picked a zone in Settings. Their browser then stops
+   * updating `timezone` automatically (useful when travelling, or on a VPN).
+   */
+  timezoneManual          Boolean                 @default(false)
+  /** Daily check-in nudges on (default) or off. */
+  checkInsEnabled         Boolean                 @default(true)
   ownedProjects           Project[]               @relation("ProjectOwner")
   memberships             ProjectMember[]
   workspaces              WorkspaceMember[]
@@ -253,6 +265,8 @@ model User {
   activity                ActivityEntry[]
   notifications           Notification[]
   pushSubscriptions       PushSubscription[]
+  checkIns                CheckIn[]
+  checkInRounds           CheckInRound[]
   savedFilters            SavedFilter[]
   commentMentions         CommentMention[]
   projectStatusUpdates    ProjectStatusUpdate[]
@@ -595,6 +609,7 @@ model Task {
   fileLinks              TaskFile[]
   timeLogs               TimeLog[]
   followers              TaskFollower[]
+  checkIns               CheckIn[]
   activity               ActivityEntry[]
   approvals              ApprovalRequest[]
   customFieldValues      TaskCustomFieldValue[]
@@ -1253,6 +1268,45 @@ model PushSubscription {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/**
+ * One person's answer about one task on one day: on track, blocked or done.
+ * The latest answer is the task's current pulse; "blocked" stays visible to
+ * the project's managers until a newer answer or the task is finished.
+ */
+model CheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  taskId    String
+  /** The person's local calendar day the answer is for. */
+  date      DateTime @db.Date
+  /** 'on_track' | 'blocked' | 'done' (see CHECK_IN_STATUSES). */
+  status    String
+  /** Optional, mainly for "blocked": what is in the way. */
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, taskId, date])
+  @@index([taskId, createdAt])
+}
+
+/**
+ * Marks that a person's morning check-in was sent for a day. The unique key
+ * is the claim: however many servers run the scheduler, each person gets at
+ * most one nudge per day.
+ */
+model CheckInRound {
+  id     String   @id @default(cuid())
+  userId String
+  date   DateTime @db.Date
+  sentAt DateTime @default(now())
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
 }
 
 /**

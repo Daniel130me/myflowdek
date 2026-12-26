@@ -11,6 +11,7 @@ import { WorkspaceProvider } from '@/providers/WorkspaceProvider';
 import { MemberDirectoryProvider, useProjectMembers, ConfirmProvider } from '@/features/core/components/ui';
 import { useAuth } from '@/features/core/components/auth';
 import { useMyTasksBadge } from '@/features/core/hooks/useMyTasksBadge';
+import { useSyncTimeZone } from '@/features/core/hooks/useSyncTimeZone';
 import {
   Sidebar, MobileSidebar, TopBar, MobileSearchRow, BottomNav, MoreMenu,
 } from '@/features/core/components/layout';
@@ -46,6 +47,8 @@ export default function ProductLayout({ children, modal }: { children: React.Rea
   const auth = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  // Keep the person's time zone current so "today" and 9am follow their clock.
+  useSyncTimeZone(auth.ready && auth.isAuthenticated);
 
   useEffect(() => {
     if (auth.ready) {

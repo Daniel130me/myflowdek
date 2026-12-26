@@ -24,6 +24,8 @@ const memberSelect = {
       email: true,
       avatarColor: true,
       jobTitle: true,
+      // Lets teammates see each other's local time (global teams).
+      timezone: true,
     },
   },
 } as const;

@@ -3,7 +3,7 @@
 import {
   LayoutGrid, GanttChartSquare, KanbanSquare, ListChecks, Users, BarChart3,
   ShieldAlert, FolderOpen, BookOpen, Calendar as CalendarIcon, Table2, MoreHorizontal,
-  CheckSquare, Link2, Inbox, Target, Zap, FileText, CheckCircle, DollarSign, Clock, Sparkles, BriefcaseBusiness,
+  CheckSquare, Link2, Inbox, Target, Zap, FileText, CheckCircle, DollarSign, Clock, Sparkles, BriefcaseBusiness, Sun,
   Home, Search, Mail, Handshake, UserRound,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -54,6 +54,7 @@ export function isNavItemActive(item: NavItem, pathname: string, projectId?: str
 }
 
 export const NAV: NavItem[] = [
+  { id: 'today', label: 'Today', icon: Sun, href: () => routes.today() },
   { id: 'mytasks', label: 'My Tasks', icon: CheckSquare, href: () => routes.myTasks() },
   { id: 'talent', label: 'Talent Network', icon: BriefcaseBusiness, href: () => routes.talentDirectory() },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, href: p => (p ? routes.projectOverview(p) : routes.projects()), requiresProject: true },
@@ -80,14 +81,16 @@ export const NAV: NavItem[] = [
 
 /** Primary entries on the mobile bottom bar (a "More" button is appended). */
 export const BOTTOM_NAV: NavItem[] = [
+  { id: 'today', label: 'Today', icon: Sun, href: () => routes.today() },
   { id: 'mytasks', label: 'My Tasks', icon: CheckSquare, href: () => routes.myTasks() },
   { id: 'board', label: 'Board', icon: KanbanSquare, href: p => (p ? routes.projectBoard(p) : routes.projects()), requiresProject: true },
   { id: 'tasks', label: 'Tasks', icon: ListChecks, href: p => (p ? routes.projectTasks(p) : routes.projects()), requiresProject: true },
-  { id: 'calendar', label: 'Calendar', icon: CalendarIcon, href: p => (p ? routes.projectCalendar(p) : routes.projects()), requiresProject: true },
 ];
 
 /** Overflow sections reached through the bottom bar's "More" sheet. */
 export const MORE_NAV: NavItem[] = [
+  // Calendar moved here so Today fits on the bottom bar (four items + More).
+  { id: 'calendar', label: 'Calendar', icon: CalendarIcon, href: p => (p ? routes.projectCalendar(p) : routes.projects()), requiresProject: true },
   { id: 'talent', label: 'Talent Network', icon: BriefcaseBusiness, href: () => routes.talentDirectory() },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid, href: p => (p ? routes.projectOverview(p) : routes.projects()), requiresProject: true },
   { id: 'timeline', label: 'Timeline', icon: GanttChartSquare, href: p => (p ? routes.projectTimeline(p) : routes.projects()), requiresProject: true },
@@ -136,6 +139,7 @@ export function sectionTitleFor(pathname: string, freelancerView: boolean): stri
     const match = [...FREELANCER_NAV, ...FREELANCER_EXTRA_NAV].find((item) => startsWith(item.href()));
     if (match) return match.label;
   }
+  if (startsWith(routes.today())) return 'Today';
   if (startsWith(routes.talentDirectory())) return 'Talent Network';
   if (startsWith(routes.settings())) return 'Settings';
   return 'All Projects';
