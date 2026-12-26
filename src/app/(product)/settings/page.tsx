@@ -306,9 +306,8 @@ export default function WorkspaceSettingsPage() {
             <Settings size={24} className="text-primary" /> Settings
           </h1>
           <AccountSettings />
-
-        {/* Time zone (so dates and nudges follow the person's own clock) and check-ins. */}
-        <TimeAndCheckInSettings />
+          {/* Time zone (so dates and nudges follow the person's own clock) and check-ins. */}
+          <TimeAndCheckInSettings />
         </div>
       </div>
     );
@@ -327,6 +326,9 @@ export default function WorkspaceSettingsPage() {
 
         {/* Personal account: profile + password (workspace settings follow). */}
         <AccountSettings />
+
+        {/* Time zone (so dates and nudges follow the person's own clock) and check-ins. */}
+        <TimeAndCheckInSettings />
 
         {/* Page guides hidden with their × can be brought back here. */}
         <SettingsSection title="Page guides" icon={Lightbulb}>
