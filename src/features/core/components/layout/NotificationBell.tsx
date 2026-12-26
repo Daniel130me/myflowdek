@@ -8,6 +8,7 @@ import { formatDate } from '@/shared/utils/format';
 import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
 import { useViewport } from '../../hooks/useViewport';
+import { PushToggle } from './PushToggle';
 
 interface NotificationItem {
   id: string;
@@ -180,6 +181,8 @@ export function NotificationBell() {
               </button>
             </div>
           </div>
+
+          <PushToggle />
 
           {/* List */}
           {loadingList ? (

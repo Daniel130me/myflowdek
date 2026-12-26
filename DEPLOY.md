@@ -37,6 +37,19 @@ is validated against the current source.
 | `APP_BASE_URL` (or `NEXTAUTH_URL`)             | Same module throws — invitation/verification/reset links would point at localhost.             |
 | `RESEND_API_KEY`                              | Required at runtime to deliver transactional email through Resend. Store it as a server-side secret. |
 
+### Optional: push notifications (approval nudges)
+
+| Variable            | Purpose |
+| ------------------- | ------- |
+| `VAPID_PUBLIC_KEY`  | Public key browsers subscribe with. |
+| `VAPID_PRIVATE_KEY` | **Secret.** Signs each push. Server-side only. |
+| `VAPID_SUBJECT`     | Contact for push services, e.g. `mailto:hello@swiftermanager.com`. |
+
+Generate the pair once with `npx web-push generate-vapid-keys` and keep it
+stable: changing it silently disconnects every device that turned
+notifications on. With any of the three missing, push is simply off — the
+switch is hidden and approvals still arrive in-app and by email.
+
 > **Build-time gotcha:** because the email guards live in module constants,
 > `next build` itself fails (at page-data collection) when `EMAIL_FROM`
 > is absent. Set it in your build environment (CI

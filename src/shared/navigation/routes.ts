@@ -44,6 +44,8 @@ export const routes = {
   automations: () => '/automations',
   forms: () => '/forms',
   approvals: () => '/approvals',
+  /** One-tap page opened from an approval nudge (push or email). Public: the token is the credential. */
+  nudgeAction: (token: string) => `/act/${encodeURIComponent(token)}`,
   budgets: () => '/budgets',
   timesheets: () => '/timesheets',
   ai: () => '/ai',

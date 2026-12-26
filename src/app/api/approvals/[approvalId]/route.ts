@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAuthenticatedUser, authErrorResponse } from '@/server/auth/authorization';
 import { resolveApproval, resolveApprovalSchema, deleteApproval } from '@/server/approvals/approval.service';
+import { nudgeApprovalResolved } from '@/server/nudges/approval-nudges';
 
 /** PATCH /api/approvals/:approvalId — approve or reject. Only the assigned approver. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ approvalId: string }> }) {
@@ -11,6 +12,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ approv
     const parsed = resolveApprovalSchema.safeParse(body);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid' }, { status: 400 });
     const approval = await resolveApproval(approvalId, user.id, parsed.data);
+    void nudgeApprovalResolved(approval.id); // tell the requester; never blocks the answer
     return NextResponse.json({ approval });
   } catch (e) { return authErrorResponse(e); }
 }

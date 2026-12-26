@@ -32,6 +32,7 @@ export const RATE_LIMITS = {
   commentCreate: { maxRequests: 20, windowMs: 60_000 }, // 20 per minute
   fileUpload: { maxRequests: 10, windowMs: 60_000 }, // 10 per minute
   bulkAction: { maxRequests: 10, windowMs: 60_000 }, // 10 per minute
+  nudgeAction: { maxRequests: 20, windowMs: 60_000 }, // 20 per minute per IP — one-tap approve/reject links
   generalMutation: { maxRequests: 60, windowMs: 60_000 }, // 60 per minute (fallback)
 } as const;
 
