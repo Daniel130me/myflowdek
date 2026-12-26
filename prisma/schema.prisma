@@ -252,6 +252,7 @@ model User {
   timeLogs                TimeLog[]
   activity                ActivityEntry[]
   notifications           Notification[]
+  pushSubscriptions       PushSubscription[]
   savedFilters            SavedFilter[]
   commentMentions         CommentMention[]
   projectStatusUpdates    ProjectStatusUpdate[]
@@ -1231,6 +1232,27 @@ model Notification {
   @@index([userId, readAt])
   @@index([userId, createdAt])
   @@index([type])
+}
+
+/**
+ * A browser or phone that agreed to receive push notifications for a user.
+ * Written when the person turns notifications on for that device; removed
+ * when they turn them off or the push service reports the address is gone.
+ * The keys are the browser's public encryption keys — not secrets.
+ */
+model PushSubscription {
+  id         String   @id @default(cuid())
+  userId     String
+  /** Push service URL for this device. Unique: one row per device. */
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 /**

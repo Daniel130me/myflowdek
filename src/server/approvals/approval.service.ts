@@ -76,17 +76,26 @@ export async function createApproval(projectId: string, requesterId: string, inp
   });
 }
 
+/**
+ * Approve or reject. One conditional UPDATE decides the race: of two people
+ * (or a push button and the in-app button) resolving at the same moment,
+ * exactly one write matches the still-PENDING row; the other gets 409.
+ */
 export async function resolveApproval(approvalId: string, userId: string, input: ResolveApprovalInput) {
-  const approval = await db.approvalRequest.findUnique({ where: { id: approvalId }, select: { approverId: true, status: true } });
-  if (!approval) throw new AuthError('Approval not found', 404);
-  if (approval.approverId !== userId) throw new AuthError('Only the assigned approver can resolve this', 403);
-  if (approval.status !== 'PENDING') throw new AuthError('Already resolved', 409);
-
-  return db.approvalRequest.update({
-    where: { id: approvalId },
+  const claimed = await db.approvalRequest.updateMany({
+    where: { id: approvalId, approverId: userId, status: 'PENDING' },
     data: { status: input.status, comment: input.comment, resolvedAt: new Date() },
-    select: approvalSelect,
   });
+
+  if (claimed.count === 0) {
+    // Nothing matched: work out which rule failed, for an honest error.
+    const approval = await db.approvalRequest.findUnique({ where: { id: approvalId }, select: { approverId: true, status: true } });
+    if (!approval) throw new AuthError('Approval not found', 404);
+    if (approval.approverId !== userId) throw new AuthError('Only the assigned approver can resolve this', 403);
+    throw new AuthError('Already resolved', 409);
+  }
+
+  return db.approvalRequest.findUniqueOrThrow({ where: { id: approvalId }, select: approvalSelect });
 }
 
 export async function deleteApproval(approvalId: string, userId: string) {

@@ -10,6 +10,9 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert';
 import { PrismaClient } from '@prisma/client';
 import { completeOnboarding } from '@/server/onboarding/service';
+import { createApproval } from '@/server/approvals/approval.service';
+import { createNudgeToken } from '@/server/nudges/action-token';
+import { actOnNudge } from '@/server/nudges/act.service';
 import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 import {
   requireWorkspaceMember,
@@ -826,5 +829,31 @@ describe('project execution regressions', () => {
     assert.equal(successors[0].assigneeId, owner.id);
     await processRecurringTasks();
     assert.equal(await prisma.task.count({ where: { recurrenceSourceId: source.id } }), 1);
+  });
+});
+
+describe('approval nudges', () => {
+  test('a nudge token approves once, for its own approver only', async () => {
+    const owner = await prisma.user.create({
+      data: { email: testEmail('nudge-owner'), name: 'Nudge Owner', passwordHash: 'hash' },
+    });
+    const { project } = await completeOnboarding(owner.id, { projectName: 'Nudge project' });
+    const task = await prisma.task.create({ data: { projectId: project!.id, createdById: owner.id, name: 'Sign off copy' } });
+    const approval = await createApproval(project!.id, owner.id, { taskId: task.id, approverId: owner.id });
+
+    // A token issued to someone else is refused by the approval rules.
+    const strangerToken = createNudgeToken({ kind: 'approval', id: approval.id, userId: 'someone-else' });
+    await assert.rejects(actOnNudge({ token: strangerToken, decision: 'approve' }), /approver/i);
+
+    const token = createNudgeToken({ kind: 'approval', id: approval.id, userId: owner.id });
+    const result = await actOnNudge({ token, decision: 'approve' });
+    assert.equal(result?.status, 'APPROVED');
+
+    // Replaying the same link cannot flip the decision.
+    await assert.rejects(actOnNudge({ token, decision: 'reject' }), /already resolved/i);
+    const stored = await prisma.approvalRequest.findUniqueOrThrow({ where: { id: approval.id } });
+    assert.equal(stored.status, 'APPROVED');
+
+    await assert.rejects(actOnNudge({ token: 'forged.token', decision: 'approve' }), /expired or is not valid/);
   });
 });
