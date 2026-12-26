@@ -140,9 +140,9 @@ export const BENTO_FEATURES: ReadonlyArray<BentoFeature> = [
 
 /** Steps for the landing "how it works" strip. */
 export const GETTING_STARTED_STEPS: ReadonlyArray<{ title: string; description: string }> = [
-  { title: 'Create your workspace', description: 'Sign up and set up a workspace for your team in a couple of minutes — no card, no plan picker.' },
-  { title: 'Start a project', description: 'Begin from a blank project or a template, then add tasks, dates and owners.' },
-  { title: 'Bring in your team', description: 'Invite teammates, assign work and follow progress from one place.' },
+  { title: 'Sign up', description: 'Use Google or an email. No card, no plan picker, no sales call.' },
+  { title: 'Name your project', description: 'Pick a starting plan and a finish date. Your tasks arrive dated, in order and assigned to you.' },
+  { title: 'Get to work', description: 'Add tasks in one line, tick them off in one click, and invite your team whenever you are ready.' },
 ];
 
 /** Landing FAQ, answered without spin. */

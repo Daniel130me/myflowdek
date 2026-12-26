@@ -10,6 +10,7 @@ import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert';
 import { PrismaClient } from '@prisma/client';
 import { completeOnboarding } from '@/server/onboarding/service';
+import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 import {
   requireWorkspaceMember,
   requireWorkspaceRole,
@@ -117,6 +118,32 @@ describe('project creation persistence', () => {
     assert.ok(dependencies.length > 0, 'template dependency edges must persist');
     assert.equal(tags.length, 3);
     assert.equal(fields.length, 2);
+  });
+
+  test('onboarding with a template seeds a dated plan fitted to the finish date', async () => {
+    const owner = await prisma.user.create({
+      data: { email: testEmail('onboarding-template'), name: 'Plan Owner', passwordHash: 'hash' },
+    });
+    const today = localDateString(new Date());
+    const finishBy = addDateOnlyDays(today, 30);
+    const { workspace, project } = await completeOnboarding(owner.id, {
+      projectName: 'Launch site',
+      templateId: 'tpl-website',
+      startDate: today,
+      finishBy,
+    });
+
+    const [tasks, created, projects] = await Promise.all([
+      prisma.task.findMany({ where: { projectId: project!.id } }),
+      prisma.project.findUniqueOrThrow({ where: { id: project!.id } }),
+      prisma.project.findMany({ where: { workspaceId: workspace.id } }),
+    ]);
+
+    assert.equal(tasks.length, 12);
+    assert.ok(tasks.every((task) => task.assigneeId === owner.id), 'the owner gets the starter plan');
+    assert.ok(tasks.every((task) => task.dueDate && task.dueDate.toISOString().slice(0, 10) <= finishBy));
+    assert.equal(created.endDate?.toISOString().slice(0, 10), finishBy);
+    assert.equal(projects.length, 1, 'no practice project next to a real plan');
   });
 });
 

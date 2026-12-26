@@ -78,8 +78,8 @@ describe('password policy', () => {
     assert.match(result.error!.issues[0].message, /at least/);
   });
 
-  test('rejects passwords with fewer than 3 character classes', () => {
-    const result = passwordSchema.safeParse('alllowercase');
+  test('rejects short passwords with fewer than 3 character classes', () => {
+    const result = passwordSchema.safeParse('lowercase');
     assert.equal(result.success, false);
     assert.match(result.error!.issues[0].message, /lowercase.*uppercase.*digit.*symbol/i);
   });
@@ -87,6 +87,11 @@ describe('password policy', () => {
   test('accepts strong passwords (3+ classes, 8+ chars)', () => {
     const result = passwordSchema.safeParse('Str0ng!Pass');
     assert.equal(result.success, true);
+  });
+
+  test('accepts a long passphrase without a character mix', () => {
+    assert.equal(passwordSchema.safeParse('green mango lagoon').success, true);
+    assert.equal(passwordSchema.safeParse('elevenchars').success, false);
   });
 
   test('PASSWORD_MIN_LENGTH matches the policy', () => {

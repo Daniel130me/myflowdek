@@ -7,3 +7,5 @@ export { CustomFieldsModal } from './CustomFieldsModal';
 export { CloudFilePickerModal } from './CloudFilePickerModal';
 export { ShareFileModal } from './ShareFileModal';
 export { FileAccessModal } from './FileAccessModal';
+export { QuickTaskModal, type QuickTaskDraft } from './QuickTaskModal';
+export { NewTaskFlow } from './NewTaskFlow';

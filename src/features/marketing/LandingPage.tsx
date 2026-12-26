@@ -60,14 +60,14 @@ function Hero() {
           </HeroEnter>
           <HeroEnter step={1}>
             <h1 className="mt-5 text-balance text-4xl font-extrabold leading-[1.08] tracking-[-1.2px] sm:text-5xl lg:text-[3.6rem]">
-              Plan, track and deliver projects <span className="bg-linear-to-r from-primary to-accent-bright bg-clip-text text-transparent">your whole team can follow</span>
+              Less time in the tool. <span className="bg-linear-to-r from-primary to-accent-bright bg-clip-text text-transparent">More time leading the work.</span>
             </h1>
           </HeroEnter>
           <HeroEnter step={2}>
             <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Boards, timelines, sheets and calendars. Budgets, approvals and automations. Plus an AI assistant that
-              answers questions about the work. Everything in one workspace — and your files always stay in your own
-              cloud.
+              Name your project and pick a finish date, and your plan is laid out with dates. Add a task in one line:
+              who, when and how urgent are a tap each. Boards, timelines, budgets and approvals are there when you
+              need them, and your files stay in your own cloud.
             </p>
           </HeroEnter>
           <HeroEnter step={3}>
@@ -229,7 +229,7 @@ function HowItWorks() {
   return (
     <section aria-labelledby="how-heading" className="border-t border-border">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-        <SectionHeading eyebrow="How it works" title="Up and running in minutes" description="No plan picker, no sales call, no card. Three steps and the work is moving." />
+        <SectionHeading eyebrow="How it works" title="Working in under a minute" description="Two short setup steps, then you are looking at a real plan instead of an empty screen." />
         <div className="relative mt-12 grid gap-8 md:grid-cols-3">
           {/* Connector line behind the step numbers (decorative). */}
           <div aria-hidden="true" className="absolute left-8 right-8 top-7 hidden h-px bg-border md:block" />

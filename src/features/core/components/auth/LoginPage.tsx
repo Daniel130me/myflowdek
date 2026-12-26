@@ -35,7 +35,7 @@ const FEATURES = [
   { icon: Layers, title: 'Smart Projects', desc: 'Organize work across portfolios, projects, and tasks with full hierarchy support.' },
   { icon: BarChart3, title: 'Real-time Dashboards', desc: 'Track progress, workloads, and deadlines with live-updating visual reports.' },
   { icon: Users, title: 'Team Collaboration', desc: 'Built-in comments, mentions, file sharing, and activity feeds.' },
-  { icon: Zap, title: 'Every View You Need', desc: 'Timeline, Board, Sheet, Calendar, Gantt, RAID log, and more.' },
+  { icon: Zap, title: 'Every View You Need', desc: 'Board, timeline, sheet and calendar on the same project, plus a RAID log.' },
 ];
 
 /** Shared text-input classes; the focus ring is React-state driven (`focused`),

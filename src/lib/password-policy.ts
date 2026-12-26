@@ -3,13 +3,21 @@ import { z } from 'zod';
 /**
  * Password policy for Swifter Manager.
  *
- * Enforces a minimum length plus at least three of four character classes
- * (lowercase, uppercase, digit, symbol). This balances security with
- * usability — strict "all four classes" rules tend to produce passwords
- * users write down.
+ * Two ways to pass:
+ *   - a passphrase of PASSPHRASE_MIN_LENGTH+ characters, any characters; or
+ *   - PASSWORD_MIN_LENGTH+ characters with at least three of four character
+ *     classes (lowercase, uppercase, digit, symbol).
+ *
+ * Length adds far more guessing work than character mixing (NIST SP 800-63B
+ * recommends length over composition rules), so a long passphrase such as
+ * "green mango by the lagoon" is accepted as-is. Short passwords still need
+ * the mix. Nothing that passed before is rejected now.
  */
 
 export const PASSWORD_MIN_LENGTH = 8;
+
+/** A password at least this long needs no particular mix of characters. */
+export const PASSPHRASE_MIN_LENGTH = 12;
 
 /** Character-class checks used by the policy. */
 const hasLower = /[a-z]/;
@@ -37,10 +45,10 @@ const MIN_CLASSES = 3;
 export const passwordSchema = z
   .string()
   .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
-  .refine((pw) => characterClassCount(pw) >= MIN_CLASSES, {
-    message: `Password must contain at least ${MIN_CLASSES} of: lowercase, uppercase, digit, symbol`,
+  .refine((pw) => pw.length >= PASSPHRASE_MIN_LENGTH || characterClassCount(pw) >= MIN_CLASSES, {
+    message: `Use ${PASSPHRASE_MIN_LENGTH}+ characters, or mix at least ${MIN_CLASSES} of: lowercase, uppercase, digit, symbol`,
   });
 
 /** Human-readable description of the policy (for UI hints). */
 export const PASSWORD_POLICY_HINT =
-  `Use ${PASSWORD_MIN_LENGTH}+ characters with at least ${MIN_CLASSES} of: lowercase, uppercase, digit, symbol.`;
+  `Use ${PASSPHRASE_MIN_LENGTH}+ characters (a short phrase works), or ${PASSWORD_MIN_LENGTH}+ mixing three of: lowercase, uppercase, numbers, symbols.`;

@@ -133,14 +133,50 @@ function json(method: string, body: unknown): RequestInit {
 
 /* ----------------------------- Task mutations ---------------------------- */
 
+/**
+ * Fields whose change can move a task into or out of someone's "open tasks
+ * assigned to me" set. Only these make a PATCH worth announcing.
+ */
+const OPEN_SET_FIELDS = ['status', 'assigneeId'] as const;
+
+type TaskMutationListener = () => void;
+const taskMutationListeners = new Set<TaskMutationListener>();
+
+/**
+ * Subscribe to successful task writes that can change per-user task counts
+ * (create, delete, bulk, and status/assignee edits). Returns an unsubscribe.
+ *
+ * This keeps derived UI such as the My Tasks badge honest without every
+ * store mutation having to remember to refresh it — the old badge only
+ * refreshed from the My Tasks page, so it went stale everywhere else.
+ */
+export function onTaskMutation(listener: TaskMutationListener): () => void {
+  taskMutationListeners.add(listener);
+  return () => { taskMutationListeners.delete(listener); };
+}
+
+function announceTaskMutation(): void {
+  for (const listener of taskMutationListeners) listener();
+}
+
+/** Pass a result through, announcing it when the write succeeded. */
+function announceOnSuccess<R extends { ok: boolean }>(result: Promise<R>): Promise<R> {
+  return result.then((res) => {
+    if (res.ok) announceTaskMutation();
+    return res;
+  });
+}
+
 /** PATCH /api/tasks/:taskId — update a task's fields. */
 export function apiUpdateTask(taskId: string, patch: Record<string, unknown>) {
-  return apiCall(`/api/tasks/${taskId}`, json('PATCH', patch));
+  const request = apiCall(`/api/tasks/${taskId}`, json('PATCH', patch));
+  const touchesOpenSet = OPEN_SET_FIELDS.some((field) => field in patch);
+  return touchesOpenSet ? announceOnSuccess(request) : request;
 }
 
 /** DELETE /api/tasks/:taskId — delete a task. */
 export function apiDeleteTask(taskId: string) {
-  return apiCall(`/api/tasks/${taskId}`, { method: 'DELETE' });
+  return announceOnSuccess(apiCall(`/api/tasks/${taskId}`, { method: 'DELETE' }));
 }
 
 /**
@@ -158,15 +194,15 @@ export function apiCreateTask(
   projectId: string,
   payload: Record<string, unknown>,
 ) {
-  return apiCallWithData<{ task: { id: string; [key: string]: unknown } }>(
+  return announceOnSuccess(apiCallWithData<{ task: { id: string; [key: string]: unknown } }>(
     `/api/projects/${projectId}/tasks`,
     json('POST', payload),
-  );
+  ));
 }
 
 /** POST /api/projects/:projectId/tasks/bulk — bulk operation. */
 export function apiBulkAction(projectId: string, action: string, taskIds: string[], extra?: Record<string, unknown>) {
-  return apiCall(`/api/projects/${projectId}/tasks/bulk`, json('POST', { action, taskIds, ...extra }));
+  return announceOnSuccess(apiCall(`/api/projects/${projectId}/tasks/bulk`, json('POST', { action, taskIds, ...extra })));
 }
 
 /**

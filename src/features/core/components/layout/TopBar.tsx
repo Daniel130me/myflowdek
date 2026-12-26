@@ -11,6 +11,7 @@ import { Avatar, SearchFilterPanel, useProjectMembers } from '../ui';
 import { useAuth } from '../auth';
 import { dataColorStyle } from '@/features/core/model/palette';
 import { routes } from '@/shared/navigation/routes';
+import { OPEN_GLOBAL_SEARCH_EVENT } from '@/shared/navigation/global-search-event';
 import type { Project, Tag } from '@/features/core/model';
 import { cn } from '@/lib/utils';
 
@@ -73,16 +74,13 @@ export const TopBar = forwardRef<TopBarHandle, {
     ? 'You and 1 other person are on this project. Manage who has access.'
     : `You and ${teammates.length} other people are on this project. Manage who has access.`;
 
-  // Keyboard shortcut: Ctrl+K / Cmd+K opens global search.
+  // Ctrl/Cmd+K is owned by the command palette (useKeyboardShortcuts). The
+  // global search opens only when the palette asks for it, so the two
+  // overlays can never stack on top of each other again.
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        setGlobalSearchOpen(true);
-      }
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
+    const open = () => setGlobalSearchOpen(true);
+    window.addEventListener(OPEN_GLOBAL_SEARCH_EVENT, open);
+    return () => window.removeEventListener(OPEN_GLOBAL_SEARCH_EVENT, open);
   }, []);
 
   // Close user menu on outside click

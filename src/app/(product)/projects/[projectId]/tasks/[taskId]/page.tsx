@@ -29,7 +29,7 @@ export default function TaskDetailRoutePage() {
   useProjectFiles(projectId);
 
   // Fetch real tasks + comments from the API and sync into the store.
-  const { tasks: fetchedTasks, loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
+  const { tasks: fetchedTasks, isFetching: tasksLoading, rawError: tasksError, refetch: refetchTasks } = useProjectTasks(projectId);
   useProjectComments(projectId);
   // Real project members for the assignee <select> in the detail panel.
   const { members } = useProjectMembers(projectId);

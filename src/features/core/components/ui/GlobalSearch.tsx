@@ -18,8 +18,8 @@ interface SearchResult {
 const EMPTY_NOTE = 'p-6 text-center text-[13px] text-muted-foreground';
 
 /**
- * Global search component — overlays the page when activated (via the
- * TopBar search input or Ctrl+K). Calls GET /api/search?q=... and shows
+ * Global search component — overlays the page when the command palette's
+ * "Search comments, people and files" entry asks for it. Calls GET /api/search?q=... and shows
  * categorized results (projects, tasks, comments, people, files).
  *
  * Clicking a result navigates to the relevant page.

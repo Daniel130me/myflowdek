@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
-import { useAuth, OnboardingFlow } from '@/features/core/components/auth';
+import { useAuth, OnboardingFlow, type OnboardingData } from '@/features/core/components/auth';
 import { routes } from '@/shared/navigation/routes';
 import { readRedirectParam, withRedirectParam } from '@/shared/navigation/safe-redirect';
 import { homeRouteFor } from '@/shared/navigation/home-route';
@@ -14,10 +14,12 @@ import { AuthPageSkeleton } from '@/components/ui/skeleton';
 /**
  * Where to go once onboarding is done: the validated `?redirect=` target
  * (for example an invitation the user opened before signing up), else the
- * projects list. Read from window.location to avoid a Suspense boundary.
+ * first project's board — where tasks are added one line at a time — else
+ * the projects list. Read from window.location to avoid a Suspense boundary.
  */
-function postOnboardingUrl(): string {
-  return readRedirectParam(window.location.search) ?? routes.projects();
+function postOnboardingUrl(projectId?: string): string {
+  return readRedirectParam(window.location.search)
+    ?? (projectId ? routes.projectBoard(projectId) : routes.projects());
 }
 
 /** The freelancer setup, carrying along any page the person was headed to. */
@@ -32,10 +34,16 @@ export default function AuthOnboardingPage() {
   const { setTheme } = useTheme();
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Set once the server has accepted the setup. From then on the wizard is
+  // never rendered again: refreshing the session briefly re-renders this
+  // page, and the remounted wizard used to flash back to its first step
+  // while the app was loading.
+  const [finished, setFinished] = useState(false);
 
   // Redirect unauthenticated users to login; fully-onboarded users to the app.
+  // Skipped after our own submit, which navigates to the new project itself.
   useEffect(() => {
-    if (auth.ready) {
+    if (auth.ready && !finished) {
       if (!auth.isAuthenticated) {
         router.replace(routes.login());
       } else if (auth.isOnboarded) {
@@ -45,9 +53,9 @@ export default function AuthOnboardingPage() {
         router.replace(freelancerSetupUrl());
       }
     }
-  }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, auth.accountFocus, router]);
+  }, [auth.ready, auth.isAuthenticated, auth.isOnboarded, auth.accountFocus, router, finished]);
 
-  if (!auth.ready || !auth.user || auth.accountFocus === 'FREELANCE') {
+  if (finished || !auth.ready || !auth.user || auth.accountFocus === 'FREELANCE') {
     return <AuthPageSkeleton />;
   }
 
@@ -71,17 +79,19 @@ export default function AuthOnboardingPage() {
 
   // Persist onboarding server-side, then refresh the session so the JWT
   // carries the new onboardedAt timestamp, then navigate to the app.
-  const submitOnboarding = async (data: any) => {
+  const submitOnboarding = async (data: OnboardingData) => {
+    if (submitting) return; // a double click must not post twice (the server would 409)
     setSubmitting(true);
+    setSubmitError(null);
     const result = await auth.completeOnboarding(data);
     if (result.ok) {
-      // Apply the theme picked in the wizard right away (it was only being
-      // stored server-side, so the app kept the old theme).
-      const chosenTheme = data?.preferences?.theme;
+      setFinished(true);
+      // Apply a theme chosen during setup right away.
+      const chosenTheme = data.preferences.theme;
       if (chosenTheme) setTheme(chosenTheme);
       // Refetch the session so `isOnboarded` flips to true before navigate.
       await updateSession();
-      router.push(postOnboardingUrl());
+      router.replace(postOnboardingUrl(result.projectId));
     } else {
       setSubmitting(false);
       // Failures must be visible: the wizard stays mounted, so surface both a
@@ -92,16 +102,14 @@ export default function AuthOnboardingPage() {
     }
   };
 
-  const handleComplete = (data: any) => submitOnboarding(data);
-
+  // Skipping creates no project of the person's own; the practice project
+  // is still added so the app does not open empty.
   const handleSkip = () =>
     submitOnboarding({
       projectName: '',
-      projectColor: '#C2410C',
       projectDesc: '',
       invitedMembers: [],
-      // Skipping keeps the app's default theme (follow the system setting).
-      preferences: { defaultView: 'dashboard', enableNotifications: true, theme: 'system' },
+      preferences: { enableNotifications: true },
     });
 
   return (
@@ -116,9 +124,9 @@ export default function AuthOnboardingPage() {
       )}
       <OnboardingFlow
         user={auth.user}
-        onComplete={handleComplete}
-        onUpdateUser={auth.updateUser}
-        onSkip={handleSkip}
+        onComplete={(data) => void submitOnboarding(data)}
+        onSkip={() => void handleSkip()}
+        submitting={submitting}
         switchPrompt={{
           question: 'Here to find freelance work?',
           actionLabel: 'Set up a freelancer profile',

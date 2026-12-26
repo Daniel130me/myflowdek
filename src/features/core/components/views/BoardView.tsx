@@ -561,9 +561,14 @@ export function BoardView({
                       <div className="mb-2 ml-[26px]"><FileThumbnailGrid files={tFiles} max={3} /></div>
                     )}
 
-                    <div className="ml-[26px] flex items-center justify-between">
-                      <PriorityFlag priority={t.priority} />
-                      <div className="flex min-w-0 items-center gap-1.5"><Avatar id={t.assignee} size={22} /><span className="min-w-0 break-words text-xs text-foreground">{lookupMember(t.assignee)?.name || (t.assignee ? "Unknown member" : "Unassigned")}</span></div>
+                    {/* Names truncate on one line: wrapping split "Unassigned" mid-word
+                        and pushed the avatar into the priority flag on narrow columns. */}
+                    <div className="ml-[26px] flex items-center justify-between gap-2">
+                      <span className="shrink-0"><PriorityFlag priority={t.priority} /></span>
+                      {(() => {
+                        const assigneeName = lookupMember(t.assignee)?.name || (t.assignee ? 'Unknown member' : 'Unassigned');
+                        return <div className="flex min-w-0 items-center gap-1.5"><span className="shrink-0"><Avatar id={t.assignee} size={22} /></span><span className="min-w-0 truncate text-xs text-foreground" title={assigneeName}>{assigneeName}</span></div>;
+                      })()}
                     </div>
 
                     {isMobile && <label className="mt-3 block text-xs font-semibold text-muted-foreground" onClick={e=>e.stopPropagation()} onPointerDown={e=>e.stopPropagation()}>Status<select aria-label={"Status of "+t.name} className="mt-1 min-h-11 w-full rounded-lg border border-border bg-card px-2 text-base text-foreground" value={t.status} onChange={e=>onMove(t.id,e.target.value)}>{STATUS_ORDER.map(s=><option key={s} value={s}>{STATUS_META[s].label}</option>)}</select></label>}
@@ -623,7 +628,7 @@ export function BoardView({
     <div>
       <SectionHeader
         title="Board"
-        subtitle={isMobile?'All status columns are stacked. Change status directly on any card.':'Drag cards within a group to change status; switch to No grouping to quick-add'}
+        subtitle={isMobile?'All status columns are stacked. Change status directly on any card.':(swimlaneBy === 'none' ? 'Drag cards to change status. Add a task at the bottom of any column: type a name and press Enter.' : 'Drag cards within a group to change status. Switch to No grouping to add tasks in a column.')}
         right={
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <select
