@@ -34,7 +34,7 @@ export default function InterceptedTaskDetailPage() {
   // task list has hydrated. Fetch only when the requested task is not already
   // cached, avoiding both a false 404 and a duplicate request on warm opens.
   const cachedTask = getTaskForProject(state.tasksByProject, projectId, taskId);
-  const { tasks: fetchedTasks, loading: tasksLoading, error: tasksError, refetch: refetchTasks } = useProjectTasks(cachedTask ? null : projectId);
+  const { tasks: fetchedTasks, isFetching: tasksLoading, rawError: tasksError, refetch: refetchTasks } = useProjectTasks(cachedTask ? null : projectId);
   useProjectComments(projectId);
   useTaskTimeLogs(projectId || null, taskId || null);
   const { activity: taskActivity } = useTaskActivity(taskId || null);

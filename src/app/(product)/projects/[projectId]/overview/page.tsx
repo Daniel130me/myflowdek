@@ -57,7 +57,22 @@ export default function ProjectOverviewPage() {
   const files = state.filesByProject[projectId!] ?? [];
   const statusUpdates = state.statusUpdatesByProject[projectId!] ?? [];
 
+  // A brand-new project's dashboard is a wall of zeros. Say what to do
+  // next instead, right where the person is looking.
+  const emptyPrompt = tasks.length === 0 && canPost ? (
+    <div className="mx-auto mb-4 flex max-w-5xl flex-wrap items-center gap-3 rounded-2xl border border-primary/30 bg-accent px-5 py-4">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-bold text-foreground">This project has no tasks yet</div>
+        <div className="text-xs text-muted-foreground">Add one now: a name, then who, when and how urgent in a tap each.</div>
+      </div>
+      <button type="button" onClick={() => router.push(routes.newTask(projectId!))} className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Add a task</button>
+      <button type="button" onClick={() => router.push(routes.projectBoard(projectId!))} className="min-h-10 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground">Open the board</button>
+    </div>
+  ) : null;
+
   return (
+    <>
+    {emptyPrompt}
     <DashboardView
       project={project}
       tasks={tasks}
@@ -72,5 +87,6 @@ export default function ProjectOverviewPage() {
       onSaveAsTemplate={canManage ? (name, includeTasks) => state.saveProjectAsTemplate(projectId!, name, includeTasks) : undefined}
       onOpenTask={taskId => router.push(routes.task(projectId!, taskId))}
     />
+    </>
   );
 }

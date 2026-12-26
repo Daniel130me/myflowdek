@@ -20,18 +20,26 @@ export interface UserProfile {
 }
 
 export interface OnboardingData {
-  /** Profile from step 1 (persisted on the user by the onboarding API). */
+  /** Profile name (persisted on the user by the onboarding API). */
   name?: string;
   jobTitle?: string;
   avatarColor?: string;
   projectName: string;
-  projectColor: string;
+  /** Omitted to let the chosen template (or the brand colour) decide. */
+  projectColor?: string;
   projectDesc: string;
+  /** Built-in template the first project starts from. */
+  templateId?: string;
+  /** YYYY-MM-DD — the person's today, so the plan starts on their calendar day. */
+  startDate?: string;
+  /** YYYY-MM-DD — when the first project should be finished. */
+  finishBy?: string;
   invitedMembers: string[];
   preferences: {
-    defaultView: string;
+    defaultView?: string;
     enableNotifications: boolean;
-    theme: 'light' | 'dark' | 'system';
+    /** Omitted to keep whatever theme the person already has. */
+    theme?: 'light' | 'dark' | 'system';
   };
 }
 
@@ -181,7 +189,7 @@ export function useAuth() {
    * The local cache is updated only as a convenience; the session is the
    * source of truth and is refreshed via `update` from next-auth/react.
    */
-  const completeOnboarding = useCallback(async (data: OnboardingData): Promise<{ ok: boolean; error?: string }> => {
+  const completeOnboarding = useCallback(async (data: OnboardingData): Promise<{ ok: boolean; error?: string; projectId?: string }> => {
     try {
       const res = await fetch('/api/onboarding', {
         method: 'POST',
@@ -192,10 +200,13 @@ export function useAuth() {
         const body = await res.json().catch(() => ({}));
         return { ok: false, error: body.error ?? 'Onboarding failed' };
       }
+      const body = await res.json().catch(() => ({}));
       localStorage.setItem(ONBOARDING_STORAGE_KEY, JSON.stringify(data));
       setOnboarding(data);
-      // Force next-auth to refetch the session so onboardedAt is reflected.
-      return { ok: true };
+      // The caller refetches the session so onboardedAt is reflected, then
+      // opens the first project directly.
+      const projectId = typeof body?.project?.id === 'string' ? body.project.id : undefined;
+      return { ok: true, projectId };
     } catch {
       return { ok: false, error: 'Network error during onboarding' };
     }

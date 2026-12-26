@@ -14,26 +14,31 @@ import { MarkdownToolbar, applyMarkdownFormat } from '../ui/MarkdownToolbar';
 import { selectClasses } from '../ui/styles';
 import { TaskWorkspace, TaskWorkspaceSection } from './TaskWorkspace';
 import { localDateString, differenceInDateOnlyDays } from '@/shared/utils/date-only';
+import type { QuickTaskDraft } from './QuickTaskModal';
 
-export function NewTaskModal({ projectStart, projectName, tasks = [], tags = [], members = [], sections = [], defaultParentId, uploadProvider, onClose, onCreate }: {
+export function NewTaskModal({ projectStart, projectName, tasks = [], tags = [], members = [], sections = [], defaultParentId, initial, uploadProvider, onClose, onCreate, onSwitchToQuick }: {
   projectStart: string; projectName?: string; tasks?: Task[]; tags?: Tag[]; members?: MemberInfo[]; sections?: Section[];
   defaultParentId?: string | null;
+  /** Answers already given in the quick task form ("More details"). */
+  initial?: Partial<QuickTaskDraft>;
+  /** When set, offers a way back to the four-question quick form. */
+  onSwitchToQuick?: () => void;
   /** Connected storage for attachments: undefined while checking, null when none. */
   uploadProvider?: string | null;
   onClose: () => void;
   /** Files chosen in the form are uploaded by the caller once the task exists. */
   onCreate: (input: CreateTaskInput, attachments: File[]) => void | Promise<string | null>;
 }) {
-  const [name, setName] = React.useState('');
+  const [name, setName] = React.useState(initial?.name ?? '');
   const [description, setDescription] = React.useState('');
-  const [assignee, setAssignee] = React.useState('');
-  const [priority, setPriority] = React.useState<TaskPriority>('medium');
+  const [assignee, setAssignee] = React.useState(initial?.assignee ?? '');
+  const [priority, setPriority] = React.useState<TaskPriority>(initial?.priority ?? 'medium');
   const [status, setStatus] = React.useState<TaskStatus>('backlog');
   const [progress, setProgress] = React.useState(0);
   const descriptionRef = React.useRef<HTMLTextAreaElement>(null);
   const [duration, setDuration] = React.useState('5');
   const [start, setStart] = React.useState(localDateString());
-  const [dueDate, setDueDate] = React.useState('');
+  const [dueDate, setDueDate] = React.useState(initial?.dueDate ?? '');
   const [parentId, setParentId] = React.useState(defaultParentId || '');
   const [sectionId, setSectionId] = React.useState('');
   const [recurrence, setRecurrence] = React.useState('');
@@ -72,10 +77,10 @@ export function NewTaskModal({ projectStart, projectName, tasks = [], tags = [],
   }
   const field = selectClasses + ' text-foreground';
   const formId = React.useId();
-  const draftChanged = !!(attachments.length || name.trim() || description.trim() || selectedTags.length || assignee || priority !== 'medium' || status !== 'backlog' || progress || dueDate || recurrence || milestone || sectionId || parentId !== (defaultParentId || '') || start !== localDateString() || duration !== '5');
+  const draftChanged = !!(attachments.length || name.trim() || description.trim() || selectedTags.length || assignee !== (initial?.assignee ?? '') || priority !== (initial?.priority ?? 'medium') || status !== 'backlog' || progress || dueDate !== (initial?.dueDate ?? '') || recurrence || milestone || sectionId || parentId !== (defaultParentId || '') || start !== localDateString() || duration !== '5');
   const close = () => { if (!savingRef.current && (!draftChanged || window.confirm('Discard this unsaved task?'))) onClose(); };
   const submitButton = <button type="submit" form={formId} disabled={!valid || saving} className="min-h-11 rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{saving ? (attachments.length ? 'Creating and uploading…' : 'Creating…') : 'Create task'}</button>;
-  return <TaskWorkspace title="New task" subtitle={projectName || 'Task details'} onClose={close} busy={saving} footer={<><p className="mr-auto text-xs text-muted-foreground">Name is required. Changes are saved when you create the task.</p><button type="button" disabled={saving} onClick={close} className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold text-foreground disabled:opacity-50">Cancel</button>{submitButton}</>}>
+  return <TaskWorkspace title="New task" subtitle={projectName || 'Task details'} onClose={close} busy={saving} footer={<>{onSwitchToQuick ? <button type="button" disabled={saving} onClick={onSwitchToQuick} className="mr-auto min-h-11 text-left text-xs font-semibold text-primary disabled:opacity-50">Use the quick form</button> : <p className="mr-auto text-xs text-muted-foreground">Name is required. Changes are saved when you create the task.</p>}<button type="button" disabled={saving} onClick={close} className="min-h-11 rounded-lg border border-border px-4 text-sm font-semibold text-foreground disabled:opacity-50">Cancel</button>{submitButton}</>}>
     <form id={formId} onSubmit={submit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-5">
         <TaskWorkspaceSection title="Task details">

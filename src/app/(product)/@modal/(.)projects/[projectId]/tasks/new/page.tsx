@@ -2,7 +2,8 @@
 
 import React, { Suspense } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { NewTaskModal } from '@/features/core/components/modals';
+import { NewTaskFlow } from '@/features/core/components/modals';
+import { useAuth } from '@/features/core/components/auth';
 import { useAppStore } from '@/features/core/store/useAppStore';
 import { useProjectMembers } from '@/features/core/components/ui';
 import { useCloseOverlay } from '@/shared/navigation/useCloseOverlay';
@@ -29,6 +30,7 @@ function InterceptedNewTaskInner() {
   const tags = state.tagsByProject[projectId] || [];
   const { members } = useProjectMembers(projectId);
   const fileMutations = useConnectedFileMutations(projectId);
+  const currentUserId = useAuth().user?.id ?? '';
 
   // Only honour the param when the referenced task exists in this project;
   // a stale or hand-edited URL falls back to "None (top-level task)".
@@ -36,13 +38,15 @@ function InterceptedNewTaskInner() {
   const defaultParentId = parentParam && tasks.some(t => t.id === parentParam) ? parentParam : null;
 
   return (
-    <NewTaskModal
+    <NewTaskFlow
       projectStart={project?.start || ''}
       projectName={project?.name}
       sections={state.sectionsByProject[projectId] || []}
       tasks={tasks}
       tags={tags}
       members={members}
+      currentUserId={currentUserId}
+      onQuickCreate={input => state.addTask(projectId, input)}
       defaultParentId={defaultParentId}
       onClose={close}
       uploadProvider={fileMutations.uploadProvider}

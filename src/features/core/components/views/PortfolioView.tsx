@@ -397,7 +397,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
         <label className="text-xs">Filter <select className="ml-1 rounded border border-border bg-card p-1.5" value={filter} onChange={e => { setFilter(e.target.value); if (e.target.value === 'archived') setShowArchived(true); }}><option value="all">All</option><option value="active">Active</option><option value="completed">Completed</option><option value="overdue">Overdue</option><option value="risk">At risk</option><option value="favorites">Favorites</option><option value="archived">Archived</option></select></label>
         <label className="text-xs">Sort <select className="ml-1 rounded border border-border bg-card p-1.5" value={sortKey || ''} onChange={e => { setSortKey(e.target.value || null); setSortDir(e.target.value === 'updated' ? 'desc' : 'asc'); }}><option value="">Default</option><option value="updated">Recently updated</option><option value="name">Name</option><option value="due">Deadline</option><option value="progress">Progress</option><option value="members">Members</option><option value="tasks">Tasks</option><option value="overdue">Overdue tasks</option></select></label>
         {sortKey && <button className="rounded border border-border p-1.5 text-xs" onClick={() => setSortDir(d => d === 'asc' ? 'desc' : 'asc')}>{sortDir === 'asc' ? 'Ascending' : 'Descending'}</button>}
-        {canCreate && <button onClick={onNew} className="ml-auto rounded border border-border bg-card px-3 py-2 text-xs font-semibold">+ New project</button>}
+        {/* No third "New project" button here: the top bar and the dashed card below already offer it. */}
       </div>
       {filter !== 'archived' && (viewMode === 'card' ? (
         <>

@@ -2,6 +2,8 @@ import { db } from '@/server/db/client';
 import { Prisma } from '@prisma/client';
 import { AuthError } from '@/server/auth/authorization';
 import { PROJECT_TEMPLATES } from '@/features/core/model/templates';
+import { scheduleTemplateTasks } from '@/features/core/model/template-schedule';
+import type { ProjectTemplate } from '@/features/core/model/types';
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_PROJECT_COLOR } from './constants';
 import type {
@@ -78,21 +80,112 @@ export async function createProject(
   return { ...project, role: 'OWNER' as const, isFavorite: false };
 }
 
+/** Look up a built-in template by id, or fail with a 404. */
+export function findProjectTemplate(templateId: string): ProjectTemplate {
+  const template = PROJECT_TEMPLATES.find((candidate) => candidate.id === templateId);
+  if (!template) throw new AuthError('Project template not found', 404);
+  return template;
+}
+
+export interface SeedTemplateOptions {
+  projectId: string;
+  /** Recorded as the creator of every seeded task. */
+  createdById: string;
+  /** YYYY-MM-DD — the plan's day 0. */
+  startDate: string;
+  /** YYYY-MM-DD — when given, the plan is fitted to end on this day. */
+  finishBy?: string | null;
+  /**
+   * Who the seeded tasks are assigned to. Template data carries demo ids
+   * (`u1`, `u5`…) that are not real memberships, so they are never used;
+   * callers pass a real member id or null.
+   */
+  assigneeId: string | null;
+}
+
 /**
- * Create a project and all template-owned records atomically.
+ * Write a template's tags, custom fields, tasks and dependencies into an
+ * existing project, inside the caller's transaction.
  *
  * Template task IDs only describe dependency edges. The database receives
  * fresh server-generated IDs, and dependency rows are remapped after every
- * new task ID is known. Legacy demo assignees are deliberately omitted
- * because IDs such as `u1`/`u5` are not real project memberships.
+ * new task ID is known. Four createMany calls in total, whatever the size.
+ *
+ * Returns the YYYY-MM-DD day the scheduled plan ends.
+ */
+export async function seedTemplateIntoProject(
+  tx: Prisma.TransactionClient,
+  template: ProjectTemplate,
+  options: SeedTemplateOptions,
+): Promise<string> {
+  const { projectId, createdById, startDate, finishBy, assigneeId } = options;
+
+  if (template.tags.length > 0) {
+    await tx.tag.createMany({
+      data: template.tags.map((tag) => ({ projectId, name: tag.name, color: tag.color })),
+    });
+  }
+
+  if (template.customCols.length > 0) {
+    await tx.customField.createMany({
+      data: template.customCols.map((field) => ({
+        projectId,
+        key: field.key,
+        label: field.label,
+        type: field.type,
+        options: field.options ?? undefined,
+      })),
+    });
+  }
+
+  const schedule = scheduleTemplateTasks(template.generateTasks(projectId, startDate), startDate, finishBy);
+  const taskIds = new Map(schedule.tasks.map((task) => [task.templateTaskId, randomUUID()]));
+
+  if (schedule.tasks.length > 0) {
+    await tx.task.createMany({
+      data: schedule.tasks.map((task, index) => ({
+        id: taskIds.get(task.templateTaskId)!,
+        projectId,
+        name: task.name,
+        status: 'backlog',
+        priority: task.priority,
+        startDate: new Date(task.start),
+        dueDate: new Date(task.dueDate),
+        duration: task.duration,
+        progress: 0,
+        sortOrder: index,
+        isMilestone: task.milestone,
+        createdById,
+        assigneeId,
+      })),
+    });
+
+    const dependencies = schedule.tasks.flatMap((task) =>
+      task.deps
+        .filter((dependencyId) => taskIds.has(dependencyId))
+        .map((dependencyId) => ({
+          taskId: taskIds.get(task.templateTaskId)!,
+          dependsOnId: taskIds.get(dependencyId)!,
+        })),
+    );
+    if (dependencies.length > 0) {
+      await tx.taskDependency.createMany({ data: dependencies });
+    }
+  }
+
+  return schedule.end;
+}
+
+/**
+ * Create a project and all template-owned records atomically. The plan is
+ * fitted between the chosen start and end dates.
  */
 export async function createProjectFromTemplate(
   workspaceId: string,
   ownerId: string,
   input: CreateProjectFromTemplateInput,
 ) {
-  const template = PROJECT_TEMPLATES.find((candidate) => candidate.id === input.templateId);
-  if (!template) throw new AuthError('Project template not found', 404);
+  const template = findProjectTemplate(input.templateId);
 
   const project = await db.$transaction(async (tx) => {
     const createdProject = await tx.project.create({
@@ -112,61 +205,13 @@ export async function createProjectFromTemplate(
       data: { projectId: createdProject.id, userId: ownerId, role: 'OWNER' },
     });
 
-    if (template.tags.length > 0) {
-      await tx.tag.createMany({
-        data: template.tags.map((tag) => ({
-          projectId: createdProject.id,
-          name: tag.name,
-          color: tag.color,
-        })),
-      });
-    }
-
-    if (template.customCols.length > 0) {
-      await tx.customField.createMany({
-        data: template.customCols.map((field) => ({
-          projectId: createdProject.id,
-          key: field.key,
-          label: field.label,
-          type: field.type,
-          options: field.options ?? undefined,
-        })),
-      });
-    }
-
-    const templateTasks = template.generateTasks(createdProject.id, input.startDate);
-    const taskIds = new Map(templateTasks.map((task) => [task.id, randomUUID()]));
-
-    if (templateTasks.length > 0) {
-      await tx.task.createMany({
-        data: templateTasks.map((task, index) => ({
-          id: taskIds.get(task.id)!,
-          projectId: createdProject.id,
-          name: task.name,
-          description: task.description ?? null,
-          status: task.status,
-          priority: task.priority,
-          startDate: task.start ? new Date(task.start) : null,
-          dueDate: task.dueDate ? new Date(task.dueDate) : null,
-          duration: task.duration,
-          progress: task.progress,
-          sortOrder: index,
-          isMilestone: task.milestone ?? false,
-          createdById: ownerId,
-          assigneeId: null,
-        })),
-      });
-
-      const dependencies = templateTasks.flatMap((task) =>
-        task.deps.map((dependencyId) => ({
-          taskId: taskIds.get(task.id)!,
-          dependsOnId: taskIds.get(dependencyId)!,
-        })),
-      );
-      if (dependencies.length > 0) {
-        await tx.taskDependency.createMany({ data: dependencies });
-      }
-    }
+    await seedTemplateIntoProject(tx, template, {
+      projectId: createdProject.id,
+      createdById: ownerId,
+      startDate: input.startDate.slice(0, 10),
+      finishBy: input.endDate.slice(0, 10),
+      assigneeId: null,
+    });
 
     return createdProject;
   });

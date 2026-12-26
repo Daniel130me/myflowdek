@@ -52,7 +52,10 @@ test('new task entry points use the canonical intercepted task workspace', () =>
   assert.ok(layout.includes('if (!state.showNewTask) return;'));
   assert.ok(commandPalette.includes('router.replace(routes.newTask(pid))'));
   const intercepted = readFileSync(join(process.cwd(), 'src/app/(product)/@modal/(.)projects/[projectId]/tasks/new/page.tsx'), 'utf8');
-  assert.ok(intercepted.includes('<NewTaskModal'));
+  // The route opens the quick form first; the full form stays one click away.
+  assert.ok(intercepted.includes('<NewTaskFlow'));
+  const flow = readFileSync(join(process.cwd(), 'src/features/core/components/modals/NewTaskFlow.tsx'), 'utf8');
+  assert.ok(flow.includes('<NewTaskModal') && flow.includes('<QuickTaskModal'));
 
   const modal = readFileSync(join(process.cwd(), 'src/features/core/components/modals/NewTaskModal.tsx'), 'utf8');
   assert.ok(modal.includes('Cancel'));

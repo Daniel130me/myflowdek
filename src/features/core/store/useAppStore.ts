@@ -21,6 +21,7 @@ import { mapApiTask } from '@/features/core/hooks/useTasks';
 import { loadPersistedState, savePersistedState, clearPersistedState, loadCustomTemplates, saveCustomTemplates, STORAGE_KEY } from '@/data/local-storage/storageAdapter';
 import { defaultIdGenerator } from '@/shared/utils/id';
 import { localDateString, toDateInputValue } from '@/shared/utils/date-only';
+import { DEFAULT_TASK_DURATION_DAYS } from '@/features/core/model/quick-task';
 import {
   apiUpdateTask, apiDeleteTask, apiCreateTask, apiBulkAction,
   apiAddComment, apiEditComment, apiDeleteComment, apiLinkFile,
@@ -968,7 +969,7 @@ export function useAppStoreState(): AppStoreState {
       status: (input.status || 'backlog') as TaskStatus,
       assignee: input.assignee ?? '',
       start: input.start ?? '',
-      duration: input.duration ?? 3,
+      duration: input.duration ?? DEFAULT_TASK_DURATION_DAYS,
       dueDate: input.dueDate,
       progress: input.status === 'done' ? 100 : Math.min(input.progress ?? 0, 99),
       priority: (input.priority || 'medium') as TaskPriority,
@@ -1823,7 +1824,7 @@ export function useAppStoreState(): AppStoreState {
       status: (opts?.status || 'backlog') as TaskStatus,
       assignee: userIdRef.current,
       start: opts?.startOverride || todayStr,
-      duration: 3,
+      duration: DEFAULT_TASK_DURATION_DAYS,
       progress: opts?.status === 'done' ? 100 : 0,
       priority: 'medium',
       deps: [],

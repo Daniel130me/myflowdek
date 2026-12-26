@@ -1,16 +1,20 @@
 'use client';
 
-import React, { useEffect, useMemo, useCallback } from 'react';
+import React, { useMemo, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup,
   CommandItem, CommandSeparator, CommandShortcut,
 } from '@/components/ui/command';
-import { Plus, Briefcase } from 'lucide-react';
+import { Plus, Briefcase, Search } from 'lucide-react';
 import { type Task, type Project } from '@/features/core/model';
 import { NAV, isNavItemActive } from '@/features/core/components/layout/navItems';
 import { getProjectIdFromPathname } from '@/shared/navigation/routes';
 import { dataColorStyle } from '@/features/core/model/palette';
+import { requestGlobalSearch } from '@/shared/navigation/global-search-event';
+
+/** How many task matches the palette lists at once — enough to scan, short enough to stay fast. */
+const MAX_TASK_RESULTS = 8;
 
 interface CommandPaletteProps {
   open: boolean;
@@ -40,18 +44,33 @@ export function CommandPalette({
   const pathname = usePathname();
   const projectId = getProjectIdFromPathname(pathname);
 
-  /* Flatten all tasks across projects for search */
-  const allTasks = useMemo(() => {
-    const list: (Task & { _projectId: string })[] = [];
+  // The palette's own query. cmdk filters only the items that are rendered,
+  // so slicing to the first few tasks BEFORE filtering made every task past
+  // the eighth unfindable. We match against all tasks first, then cap.
+  const [query, setQuery] = useState('');
+
+  const taskMatches = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const matches: (Task & { _projectId: string })[] = [];
     for (const [pid, tasks] of Object.entries(tasksByProject)) {
-      for (const t of tasks) list.push({ ...t, _projectId: pid });
+      for (const t of tasks) {
+        if (needle && !t.name.toLowerCase().includes(needle)) continue;
+        matches.push({ ...t, _projectId: pid });
+        if (matches.length >= MAX_TASK_RESULTS) return matches;
+      }
     }
-    return list;
-  }, [tasksByProject]);
+    return matches;
+  }, [tasksByProject, query]);
+
+  /** Close the palette first, then hand over to the deeper server search. */
+  const openDeepSearch = () => {
+    onOpenChange(false);
+    requestGlobalSearch();
+  };
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Type a command or search..." />
+      <CommandInput placeholder="Type a command or search..." value={query} onValueChange={setQuery} />
       <CommandList className="max-h-[420px]">
         <CommandEmpty>No results found.</CommandEmpty>
 
@@ -65,6 +84,12 @@ export function CommandPalette({
           <CommandItem onSelect={() => onNewProject()}>
             <Briefcase className="h-4 w-4" />
             <span>New Project</span>
+          </CommandItem>
+          {/* Always offered (even when nothing else matches) so a search for a
+              comment, person or file is never a dead end. */}
+          <CommandItem value={`search everything ${query}`} onSelect={openDeepSearch}>
+            <Search className="h-4 w-4" />
+            <span>Search comments, people and files</span>
           </CommandItem>
         </CommandGroup>
 
@@ -98,12 +123,12 @@ export function CommandPalette({
         </CommandGroup>
 
         {/* ---- Tasks ---- */}
-        {allTasks.length > 0 && (
+        {taskMatches.length > 0 && (
           <CommandGroup heading="Tasks">
-            {allTasks.slice(0, 8).map(t => {
+            {taskMatches.map(t => {
               const proj = projects[t._projectId];
               return (
-                <CommandItem key={t.id} onSelect={() => onOpenTask(t._projectId, t.id)}>
+                <CommandItem key={t.id} value={`${t.name} ${t.id}`} onSelect={() => onOpenTask(t._projectId, t.id)}>
                   <span className="flex-1 truncate">{t.name}</span>
                   {proj && (
                     <span className="shrink-0 text-[11px] text-ink-faint">

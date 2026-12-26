@@ -1,6 +1,14 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
+import { onTaskMutation } from '@/lib/api-client';
+
+/**
+ * Task writes arrive in bursts (bulk create, CSV import, duplicate with
+ * subtasks). Wait this long after the last one so a burst costs a single
+ * count request instead of one per task.
+ */
+const MUTATION_REFRESH_DELAY_MS = 400;
 
 /**
  * Server-driven "open tasks assigned to me" count for the My Tasks
@@ -15,9 +23,9 @@ import { useEffect, useSyncExternalStore } from 'react';
  * renders from, so the badge now agrees with what the page shows.
  *
  * One fetch is shared across every consumer (mini external store via
- * useSyncExternalStore), refetched on window focus so it self-heals
- * after task mutations in other tabs. Call `invalidateMyTasksBadge()`
- * after any mutation that changes the user's open-task set.
+ * useSyncExternalStore), refetched after any successful task write in
+ * this tab (via the api-client's `onTaskMutation`) and on window focus for
+ * changes made in other tabs.
  */
 
 interface BadgeStore {
@@ -62,11 +70,32 @@ export function invalidateMyTasksBadge(): void {
   void fetchMyTasksBadge(true);
 }
 
+// One api-client listener for the whole app, attached while at least one
+// badge is mounted. The previous count stays visible until the refetch
+// lands, so the badge never blinks to nothing mid-update.
+let stopListening: (() => void) | null = null;
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleRefresh(): void {
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    void fetchMyTasksBadge(true);
+  }, MUTATION_REFRESH_DELAY_MS);
+}
+
 function subscribe(cb: () => void): () => void {
   store.subscribers.add(cb);
+  if (!stopListening) stopListening = onTaskMutation(scheduleRefresh);
   void fetchMyTasksBadge();
   return () => {
     store.subscribers.delete(cb);
+    if (store.subscribers.size === 0 && stopListening) {
+      stopListening();
+      stopListening = null;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = null;
+    }
   };
 }
 
