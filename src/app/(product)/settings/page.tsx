@@ -14,6 +14,8 @@ import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
 import { SettingsSection } from '@/features/core/components/settings/SettingsSection';
 import { AccountSettings } from '@/features/core/components/settings/AccountSettings';
+import { TimeAndCheckInSettings } from '@/features/core/components/settings/TimeAndCheckInSettings';
+import { describeLocalTime } from '@/shared/time/time-zone';
 import { extractErrorMessage } from '@/lib/api-client';
 import { TableSkeleton } from '@/components/ui/skeleton';
 import { showAllPageGuides } from '@/features/core/components/ui/PageExample';
@@ -22,7 +24,7 @@ interface WorkspaceMember {
   userId: string;
   role: string;
   joinedAt: string;
-  user: { id: string; name: string | null; email: string; avatarColor: string | null; jobTitle: string | null };
+  user: { id: string; name: string | null; email: string; avatarColor: string | null; jobTitle: string | null; timezone?: string | null };
 }
 
 interface Invitation {
@@ -304,6 +306,9 @@ export default function WorkspaceSettingsPage() {
             <Settings size={24} className="text-primary" /> Settings
           </h1>
           <AccountSettings />
+
+        {/* Time zone (so dates and nudges follow the person's own clock) and check-ins. */}
+        <TimeAndCheckInSettings />
         </div>
       </div>
     );
@@ -415,6 +420,9 @@ export default function WorkspaceSettingsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="text-[13px] font-semibold">{m.user.name ?? m.user.email}</div>
                   <div className="text-[11px] text-muted-foreground">{m.user.email}</div>
+                  {m.user.timezone && (
+                    <div className="text-[11px] text-muted-foreground">Local time: {describeLocalTime(m.user.timezone)}</div>
+                  )}
                 </div>
                 {m.userId === auth.user?.email ? (
                   <span className={BADGE_MUTED}>You</span>

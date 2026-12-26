@@ -85,6 +85,7 @@ interface ApiProjectMember {
     email: string;
     avatarColor: string | null;
     jobTitle: string | null;
+    timezone?: string | null;
   };
 }
 
@@ -94,6 +95,7 @@ function mapMember(api: ApiProjectMember): MemberInfo {
     name: api.user.name ?? api.user.email,
     role: api.user.jobTitle ?? undefined,
     color: api.user.avatarColor ?? undefined,
+    timezone: api.user.timezone ?? undefined,
   };
 }
 

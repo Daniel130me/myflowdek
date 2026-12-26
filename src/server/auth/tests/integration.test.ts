@@ -13,6 +13,9 @@ import { completeOnboarding } from '@/server/onboarding/service';
 import { createApproval } from '@/server/approvals/approval.service';
 import { createNudgeToken } from '@/server/nudges/action-token';
 import { actOnNudge } from '@/server/nudges/act.service';
+import { recordCheckIn, recordCheckInWithToken } from '@/server/check-ins/check-in.service';
+import { getToday } from '@/server/check-ins/today.service';
+import { dispatchDueCheckIns } from '@/server/check-ins/dispatch';
 import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 import {
   requireWorkspaceMember,
@@ -855,5 +858,47 @@ describe('approval nudges', () => {
     assert.equal(stored.status, 'APPROVED');
 
     await assert.rejects(actOnNudge({ token: 'forged.token', decision: 'approve' }), /expired or is not valid/);
+  });
+});
+
+describe('check-ins and the Today page', () => {
+  test('a blocked check-in reaches the manager, done finishes the task, and others cannot answer', async () => {
+    const manager = await prisma.user.create({ data: { email: testEmail('ci-manager'), name: 'Manager', passwordHash: 'hash', timezone: 'Asia/Tokyo' } });
+    const member = await prisma.user.create({ data: { email: testEmail('ci-member'), name: 'Ada', passwordHash: 'hash', timezone: 'Africa/Lagos' } });
+    const { project } = await completeOnboarding(manager.id, { projectName: 'Global launch' });
+    await prisma.projectMember.create({ data: { projectId: project!.id, userId: member.id, role: 'MEMBER' } });
+    const [stuck, quick] = await Promise.all([
+      prisma.task.create({ data: { projectId: project!.id, createdById: manager.id, assigneeId: member.id, name: 'Homepage copy' } }),
+      prisma.task.create({ data: { projectId: project!.id, createdById: manager.id, assigneeId: member.id, name: 'Logo files' } }),
+    ]);
+
+    const result = await recordCheckIn(member.id, '2027-01-06', [
+      { taskId: stuck.id, status: 'blocked', note: 'Waiting for brand guide' },
+      { taskId: quick.id, status: 'done' },
+    ]);
+    assert.deepEqual(result, { saved: 2, finished: 1, blocked: 1 });
+    assert.equal((await prisma.task.findUniqueOrThrow({ where: { id: quick.id } })).status, 'done');
+
+    // The manager cannot check in on someone else's task.
+    await assert.rejects(recordCheckIn(manager.id, '2027-01-06', [{ taskId: stuck.id, status: 'on_track' }]), /assigned to you/);
+    // A token for another kind of nudge is refused.
+    await assert.rejects(recordCheckInWithToken({ kind: 'approval', id: '2027-01-06', userId: member.id }, { token: 'x', allOnTrack: true }), /not valid/);
+
+    const today = await getToday(manager.id);
+    assert.ok(today.blocked.some((b) => b.taskId === stuck.id && b.note === 'Waiting for brand guide'));
+  });
+
+  test('the dispatcher nudges each person at most once per day', async () => {
+    const person = await prisma.user.create({ data: { email: testEmail('ci-dispatch'), name: 'Kenji', passwordHash: 'hash', timezone: 'Asia/Tokyo' } });
+    const { project } = await completeOnboarding(person.id, { projectName: 'Tokyo work' });
+    await prisma.task.create({ data: { projectId: project!.id, createdById: person.id, assigneeId: person.id, name: 'Draft plan' } });
+
+    // Wednesday 6 Jan 2027, 00:30 UTC = 09:30 in Tokyo.
+    const morningInTokyo = new Date('2027-01-06T00:30:00.000Z');
+    await dispatchDueCheckIns(morningInTokyo);
+    await dispatchDueCheckIns(morningInTokyo);
+    const rounds = await prisma.checkInRound.findMany({ where: { userId: person.id } });
+    assert.equal(rounds.length, 1);
+    assert.equal(rounds[0].date.toISOString().slice(0, 10), '2027-01-06');
   });
 });

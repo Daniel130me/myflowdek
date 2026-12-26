@@ -46,6 +46,10 @@ export const routes = {
   approvals: () => '/approvals',
   /** One-tap page opened from an approval nudge (push or email). Public: the token is the credential. */
   nudgeAction: (token: string) => `/act/${encodeURIComponent(token)}`,
+  /** One-tap daily check-in page from a push or email. Public: the token is the credential. */
+  checkIn: (token: string) => `/check-in/${encodeURIComponent(token)}`,
+  /** The "needs you" home: what needs the signed-in person today. */
+  today: () => '/today',
   budgets: () => '/budgets',
   timesheets: () => '/timesheets',
   ai: () => '/ai',

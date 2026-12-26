@@ -5,6 +5,7 @@ import { AuthError } from '@/server/auth/authorization';
 import { BCRYPT_ROUNDS, NAME_MAX_LENGTH } from '@/lib/auth.constants';
 import { passwordSchema } from '@/lib/password-policy';
 import { audit } from '@/server/audit/log';
+import { isValidTimeZone } from '@/shared/time/time-zone';
 
 /** Maximum length of a free-text job title (matches onboarding). */
 const JOB_TITLE_MAX_LENGTH = 80;
@@ -17,6 +18,17 @@ export const updateProfileSchema = z
     name: z.string().trim().min(1, 'Name is required').max(NAME_MAX_LENGTH, 'Name is too long').optional(),
     jobTitle: z.string().trim().max(JOB_TITLE_MAX_LENGTH, 'Job title is too long').optional(),
     avatarColor: z.string().regex(HEX_COLOR, 'Invalid avatar colour').optional(),
+    /** IANA zone such as "Asia/Tokyo". */
+    timezone: z.string().max(64).refine(isValidTimeZone, 'Unknown time zone').optional(),
+    /**
+     * How `timezone` was chosen:
+     *  - 'auto'   reported by the browser in the background; ignored once the
+     *             person has picked a zone by hand
+     *  - 'manual' picked in Settings; stops the automatic updates
+     *  - 'device' "use my device's time zone" in Settings; resumes them
+     */
+    timezoneSource: z.enum(['auto', 'manual', 'device']).optional(),
+    checkInsEnabled: z.boolean().optional(),
   })
   .refine(input => Object.keys(input).length > 0, { message: 'Nothing to update' });
 
@@ -28,19 +40,37 @@ export const changePasswordSchema = z.object({
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
-const profileSelect = { id: true, name: true, email: true, jobTitle: true, avatarColor: true } as const;
+const profileSelect = { id: true, name: true, email: true, jobTitle: true, avatarColor: true, timezone: true, timezoneManual: true, checkInsEnabled: true } as const;
 
 /** Update the caller's own profile. Email changes are deliberately not allowed here. */
-export function updateOwnProfile(userId: string, input: UpdateProfileInput) {
+export async function updateOwnProfile(userId: string, input: UpdateProfileInput) {
+  const { timezone, timezoneSource = 'manual' } = input;
+  const timezoneData = timezone === undefined || timezoneSource === 'auto'
+    ? {}
+    : { timezone, timezoneManual: timezoneSource === 'manual' };
+
+  // A browser report never overrides a zone picked by hand. One conditional
+  // write keeps it race-free (no read-then-write).
+  if (timezone !== undefined && timezoneSource === 'auto') {
+    await db.user.updateMany({ where: { id: userId, timezoneManual: false }, data: { timezone } });
+  }
+
   return db.user.update({
     where: { id: userId },
     data: {
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.jobTitle !== undefined ? { jobTitle: input.jobTitle || null } : {}),
       ...(input.avatarColor !== undefined ? { avatarColor: input.avatarColor } : {}),
+      ...(input.checkInsEnabled !== undefined ? { checkInsEnabled: input.checkInsEnabled } : {}),
+      ...timezoneData,
     },
     select: profileSelect,
   });
+}
+
+/** The caller's own settings, for the Settings page. */
+export function getOwnProfile(userId: string) {
+  return db.user.findUniqueOrThrow({ where: { id: userId }, select: profileSelect });
 }
 
 /**

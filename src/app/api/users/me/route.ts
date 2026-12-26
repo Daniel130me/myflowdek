@@ -1,10 +1,20 @@
 import { NextResponse } from 'next/server';
 import { requireAuthenticatedUser, authErrorResponse } from '@/server/auth/authorization';
-import { updateProfileSchema, updateOwnProfile } from '@/server/users/profile.service';
+import { updateProfileSchema, updateOwnProfile, getOwnProfile } from '@/server/users/profile.service';
+
+/** GET /api/users/me — the signed-in user's own profile settings (incl. time zone). */
+export async function GET() {
+  try {
+    const user = await requireAuthenticatedUser();
+    return NextResponse.json({ profile: await getOwnProfile(user.id) });
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+}
 
 /**
- * PATCH /api/users/me — update the signed-in user's own name, job title or
- * avatar colour. The client refreshes its session afterwards so the new
+ * PATCH /api/users/me — update the signed-in user's own name, job title,
+ * avatar colour, time zone or check-in setting. The client refreshes its session afterwards so the new
  * values show everywhere.
  */
 export async function PATCH(request: Request) {

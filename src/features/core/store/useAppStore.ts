@@ -3078,7 +3078,9 @@ export function useAppStoreState(): AppStoreState {
     fetch(`/api/approvals/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ approved, comment }),
+      // The API takes the decision as status (resolveApprovalSchema). Sending
+      // { approved } was rejected with 400, so every answer here rolled back.
+      body: JSON.stringify({ status: approved ? 'APPROVED' : 'REJECTED', comment }),
     }).then(res => {
       if (res.ok) return;
       setApprovals(snapshot);

@@ -4,6 +4,7 @@ import React from 'react';
 import { teamById, initials } from '@/features/core/model';
 import { dataColorStyle } from '@/features/core/model/palette';
 import { useMemberDirectory } from './MemberDirectory';
+import { describeLocalTime } from '@/shared/time/time-zone';
 
 /**
  * Deterministic hash → colour so unknown user ids still render a stable
@@ -51,10 +52,14 @@ export function Avatar({ id, size = 26 }: { id: string; size?: number }) {
   const name = person?.name ?? '';
   const color = person?.color ?? hashColor(id);
   const label = name ? initials(name) : hashInitials(id);
+  // Global teams: hovering a teammate shows their local time, so nobody
+  // pings a colleague at 3am without knowing it.
+  const timezone = person && 'timezone' in person ? person.timezone : undefined;
+  const title = name ? (timezone ? `${name} · ${describeLocalTime(timezone)}` : name) : 'Team member';
   return (
     <div
       // Never surface a raw database id as a tooltip.
-      title={name || 'Team member'}
+      title={title}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.4), ...dataColorStyle(color) /* dynamic: prop-driven size + data color */ }}
       className="flex shrink-0 items-center justify-center rounded-full bg-(--data-color) font-bold text-white shadow-sm"
     >

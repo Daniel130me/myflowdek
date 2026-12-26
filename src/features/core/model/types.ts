@@ -19,6 +19,8 @@ export interface MemberInfo {
   role?: string;
   /** Optional avatar colour (hex). */
   color?: string;
+  /** IANA time zone, for showing the teammate's local time. */
+  timezone?: string;
 }
 
 /* ---------------------------------- Project ---------------------------------- */

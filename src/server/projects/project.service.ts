@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { AuthError } from '@/server/auth/authorization';
 import { PROJECT_TEMPLATES } from '@/features/core/model/templates';
 import { scheduleTemplateTasks } from '@/features/core/model/template-schedule';
+import { todayIn } from '@/shared/time/time-zone';
 import type { ProjectTemplate } from '@/features/core/model/types';
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_PROJECT_COLOR } from './constants';
@@ -264,9 +265,11 @@ export async function listProjectsForUser(
   // These grouped queries have constant query count and return aggregate rows
   // only; task bodies never cross the database boundary for portfolio cards.
   // Calendar deadlines are inclusive: tasks dated today are not overdue.
-  // Use the UTC calendar boundary consistently for persisted date-only values.
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
+  // "Today" is the VIEWER's own calendar day (their time zone), compared with
+  // due dates stored as calendar dates at UTC midnight — so a task due today
+  // is not counted overdue in Tokyo while it is still yesterday in UTC.
+  const viewer = await db.user.findUnique({ where: { id: userId }, select: { timezone: true } });
+  const today = new Date(`${todayIn(viewer?.timezone)}T00:00:00.000Z`);
   const [taskTotals, completedTotals, overdueTotals] = await Promise.all([
     db.task.groupBy({
       by: ['projectId'],

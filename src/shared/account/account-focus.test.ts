@@ -38,5 +38,5 @@ test('freelancers and teams have their own setup and home', () => {
   assert.equal(onboardingRouteFor('FREELANCE'), routes.freelancerOnboarding());
   assert.equal(onboardingRouteFor('TEAM'), routes.onboarding());
   assert.equal(homeRouteFor('FREELANCE'), routes.freelancerHome());
-  assert.equal(homeRouteFor('TEAM'), routes.projects());
+  assert.equal(homeRouteFor('TEAM'), routes.today());
 });
