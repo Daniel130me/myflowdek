@@ -11,9 +11,9 @@ import { routes } from '@/shared/navigation/routes';
 import { cn } from '@/lib/utils';
 import { CheckInList, type CheckInStatus } from './CheckInList';
 
-const SECTION = 'mb-6';
+const SECTION = 'mb-5';
 const HEADING = 'mb-2.5 flex items-center gap-2 text-sm font-bold text-foreground';
-const ROW = 'flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3';
+const ROW = 'flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 sm:px-4 sm:py-3';
 const SMALL_BUTTON = 'flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-3 text-[13px] font-semibold disabled:opacity-50';
 
 /**
@@ -86,9 +86,11 @@ export function TodayView() {
   const nothing = data.waitingOnYou.length + data.blocked.length + data.slipping.length + data.yourDue.length === 0 && !unansweredCheckIn;
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
+    // No side/top padding here: the product layout's <main> already pads every
+    // page (px-3 on phones, px-8 on desktop). Adding more doubled the margins.
+    <div className="mx-auto w-full max-w-3xl pb-6">
       <h1 className="mb-1 text-2xl font-extrabold tracking-[-0.3px] text-foreground">Today</h1>
-      <p className="mb-6 text-sm text-muted-foreground">{formatDateOnly(data.today)} · what needs you, and nothing else.</p>
+      <p className="mb-5 text-sm text-muted-foreground">{formatDateOnly(data.today)} · what needs you, and nothing else.</p>
 
       {nothing && (
         <div className="mb-6 rounded-2xl border border-border bg-card p-6 text-center">

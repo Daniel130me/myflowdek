@@ -62,18 +62,18 @@ export function CheckInList({ tasks, onAnswer }: {
 
   return (
     <div>
-      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {tasks.map((task) => {
           const current = answers[task.id]?.status;
           return (
-            <li key={task.id} className="rounded-xl border border-border bg-card p-3.5">
-              <div className="mb-2.5 min-w-0">
+            <li key={task.id} className="rounded-xl border border-border bg-card p-3">
+              <div className="mb-2 min-w-0">
                 <div className="truncate text-sm font-semibold text-foreground" title={task.name}>{task.name}</div>
                 <div className="text-xs text-muted-foreground">
                   {task.projectName}{task.dueDate ? ` · due ${formatDateOnly(task.dueDate)}` : ''}
                 </div>
               </div>
-              <div className="flex gap-2" role="radiogroup" aria-label={`How is "${task.name}" going?`}>
+              <div className="flex gap-1.5 sm:gap-2" role="radiogroup" aria-label={`How is "${task.name}" going?`}>
                 {CHOICES.map(({ status, label, icon: Icon, on }) => (
                   <button
                     key={status}
@@ -83,11 +83,11 @@ export function CheckInList({ tasks, onAnswer }: {
                     disabled={saving === task.id}
                     onClick={() => void answer(task.id, status, status === 'blocked' ? notes[task.id] || undefined : undefined)}
                     className={cn(
-                      'flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-[13px] font-semibold transition-colors',
+                      'flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1.5 text-[13px] font-semibold transition-colors sm:gap-1.5 sm:px-2',
                       current === status ? on : 'border-border bg-card text-muted-foreground hover:bg-secondary',
                     )}
                   >
-                    <Icon size={15} aria-hidden /> {label}
+                    <Icon size={15} aria-hidden className="shrink-0" /> {label}
                   </button>
                 ))}
               </div>
