@@ -68,7 +68,7 @@ function ProfileSection() {
 
   return (
     <SettingsSection title="Your profile" icon={UserRound}>
-      <form onSubmit={save} className="grid gap-4">
+      <form onSubmit={save} className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <div className="flex items-center gap-3">
           <div style={dataColorStyle(avatarColor)} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-(--data-color) text-base font-bold text-white" aria-hidden="true">
             {(name.trim() || '?').split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase()}
@@ -95,8 +95,8 @@ function ProfileSection() {
           <label htmlFor={ids.jobTitle} className={LABEL}>Role or job title</label>
           <input id={ids.jobTitle} value={jobTitle} onChange={e => setJobTitle(e.target.value)} className={INPUT} placeholder="e.g. Project Manager" autoComplete="organization-title" />
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="min-w-0 truncate text-xs text-muted-foreground">Signed in as {user?.email}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="min-w-0 break-all text-xs text-muted-foreground">Signed in as {user?.email}</span>
           <button type="submit" disabled={saving || unchanged} className={BUTTON}>{saving ? 'Saving…' : 'Save profile'}</button>
         </div>
       </form>
@@ -131,7 +131,7 @@ function PasswordSection() {
 
   return (
     <SettingsSection title="Password" icon={KeyRound}>
-      <form onSubmit={submit} className="grid gap-4">
+      <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <div>
           <label htmlFor={ids.current} className={LABEL}>Current password</label>
           <input id={ids.current} type="password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className={INPUT} autoComplete="current-password" required />
@@ -145,7 +145,7 @@ function PasswordSection() {
           <label htmlFor={ids.confirm} className={LABEL}>Confirm new password</label>
           <input id={ids.confirm} type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className={INPUT} autoComplete="new-password" required />
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">You will be signed out on all devices.</span>
           <button type="submit" disabled={saving || !currentPassword || !newPassword || !confirmPassword} className={BUTTON}>{saving ? 'Saving…' : 'Change password'}</button>
         </div>

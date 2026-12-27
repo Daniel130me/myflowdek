@@ -113,7 +113,7 @@ export function QuickTaskModal({ projectName, members, currentUserId, onCreate, 
   const canCreate = name.trim().length > 0;
 
   return (
-    <Modal open onClose={close} label="New task" className="w-[min(520px,94vw)] p-6">
+    <Modal open onClose={close} label="New task" className="w-[min(520px,94vw)] p-5 sm:p-6">
       <form onSubmit={(e) => { e.preventDefault(); create(false); }}>
         <div className="mb-5 flex items-baseline justify-between gap-3">
           <h2 className="m-0 text-lg font-extrabold tracking-[-0.2px] text-foreground">New task</h2>
@@ -187,18 +187,27 @@ export function QuickTaskModal({ projectName, members, currentUserId, onCreate, 
           <p role="status" className="mb-4 text-xs text-muted-foreground">{createdCount} task{createdCount > 1 ? 's' : ''} added. Keep going, or press Esc when you&apos;re done.</p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Two rows: secondary links, then the two create buttons side by side
+            (they share the width on phones instead of stacking unevenly). */}
+        <div className="mb-3 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => onMoreOptions({ name, assignee, dueDate, priority })}
-            className="mr-auto flex min-h-11 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-1 text-[13px] font-semibold text-muted-foreground"
+            className="flex min-h-11 cursor-pointer items-center gap-1.5 border-0 bg-transparent px-1 text-[13px] font-semibold text-muted-foreground"
           >
             <SlidersHorizontal size={14} aria-hidden /> More details
           </button>
-          <button type="button" disabled={!canCreate} onClick={() => create(true)} className="min-h-11 cursor-pointer rounded-lg border border-border px-4 text-sm font-semibold text-foreground disabled:cursor-not-allowed disabled:opacity-50">
-            Create and add another
+          <button type="button" onClick={close} className="min-h-11 cursor-pointer border-0 bg-transparent px-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
+            Cancel
           </button>
-          <button type="submit" disabled={!canCreate} className="min-h-11 cursor-pointer rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+        </div>
+        <div className="flex gap-2 sm:justify-end">
+          <button type="button" disabled={!canCreate} onClick={() => create(true)} className="min-h-11 flex-1 cursor-pointer whitespace-nowrap rounded-lg border border-border px-3 text-sm font-semibold text-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-4">
+            {/* The full label does not fit half a phone screen. */}
+            <span className="sm:hidden">Add another</span>
+            <span className="hidden sm:inline">Create and add another</span>
+          </button>
+          <button type="submit" disabled={!canCreate} className="min-h-11 flex-1 cursor-pointer whitespace-nowrap rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-5">
             Create task
           </button>
         </div>

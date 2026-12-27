@@ -60,13 +60,16 @@ export default function ProjectOverviewPage() {
   // A brand-new project's dashboard is a wall of zeros. Say what to do
   // next instead, right where the person is looking.
   const emptyPrompt = tasks.length === 0 && canPost ? (
-    <div className="mx-auto mb-4 flex max-w-5xl flex-wrap items-center gap-3 rounded-2xl border border-primary/30 bg-accent px-5 py-4">
-      <div className="min-w-0 flex-1">
-        <div className="text-sm font-bold text-foreground">This project has no tasks yet</div>
-        <div className="text-xs text-muted-foreground">Add one now: a name, then who, when and how urgent in a tap each.</div>
+    // A quiet hint, not a hero banner: one line of text and a small action.
+    <div className="mx-auto mb-4 flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-primary/30 bg-accent px-4 py-3">
+      <div className="min-w-0 flex-1 basis-[220px]">
+        <div className="text-sm font-semibold text-foreground">No tasks yet</div>
+        <div className="text-xs text-muted-foreground">Add one in a few taps: a name, then who, when and how urgent.</div>
       </div>
-      <button type="button" onClick={() => router.push(routes.newTask(projectId!))} className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground">Add a task</button>
-      <button type="button" onClick={() => router.push(routes.projectBoard(projectId!))} className="min-h-10 rounded-lg border border-border bg-card px-4 text-sm font-semibold text-foreground">Open the board</button>
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => router.push(routes.projectBoard(projectId!))} className="min-h-9 cursor-pointer border-0 bg-transparent px-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground">Open board</button>
+        <button type="button" onClick={() => router.push(routes.newTask(projectId!))} className="min-h-9 cursor-pointer rounded-lg bg-primary px-3 text-[13px] font-semibold text-primary-foreground">Add a task</button>
+      </div>
     </div>
   ) : null;
 
