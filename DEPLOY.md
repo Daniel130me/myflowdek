@@ -158,16 +158,22 @@ every anonymous visitor shares one rate-limit bucket, so the whole site gets
 
 ## 5.1 Scheduled jobs
 
-Recurring tasks only get their next copy when something calls
-`POST /api/cron/recurrence` with the header `x-cron-secret: <CRON_SECRET>`.
-Set `CRON_SECRET` and add an hourly cron job on your host (Render Cron Job,
-Northflank job, or any external scheduler). In production the endpoint
-refuses to run without the secret.
+Nothing to set up. The app runs its own background jobs on the server it is
+already on (`src/instrumentation.ts` → `src/server/scheduler/jobs.ts`), every
+five minutes, at no extra cost:
 
-"Due date approaching" automation rules run from
-`POST /api/cron/automations` (same header). Call it **once a day**: each run
-fires a rule for tasks due exactly `daysBefore` days later, so a daily
-schedule fires each task once.
+| Job | How often | Why it is safe with several servers |
+| --- | --- | --- |
+| Morning check-ins | 9am in each person's time zone, weekdays | one claim per person per day (`CheckInRound`) |
+| Recurring tasks (next copy) | about hourly | the job locks each task and skips ones that already have a successor |
+| "Due date approaching" automations | once per UTC day | one claim per day (`ScheduledJobRun`) |
+
+Turn the built-in scheduler off with `SCHEDULER=off` (for example on a
+serverless host). Then call the same jobs from an external scheduler with
+the header `x-cron-secret: <CRON_SECRET>`: `POST /api/cron/check-ins` every
+few minutes, `POST /api/cron/recurrence` hourly and `POST /api/cron/automations`
+**once a day**. In production those endpoints refuse to run without
+`CRON_SECRET`.
 
 ---
 

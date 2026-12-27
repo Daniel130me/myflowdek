@@ -1310,6 +1310,21 @@ model CheckInRound {
 }
 
 /**
+ * Records that a once-per-period background job ran (e.g. the daily
+ * due-date automations for 2027-01-06). The composite key is the claim:
+ * with several servers running the scheduler, exactly one runs each period.
+ */
+model ScheduledJobRun {
+  /** Job name, e.g. "due-date-automations". */
+  job   String
+  /** Period the run covers, e.g. a UTC day "2027-01-06". */
+  slot  String
+  ranAt DateTime @default(now())
+
+  @@id([job, slot])
+}
+
+/**
  * ------------------------- advanced features ---------------------------
  */
 

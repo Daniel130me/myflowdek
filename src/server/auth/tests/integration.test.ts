@@ -16,6 +16,7 @@ import { actOnNudge } from '@/server/nudges/act.service';
 import { recordCheckIn, recordCheckInWithToken } from '@/server/check-ins/check-in.service';
 import { getToday } from '@/server/check-ins/today.service';
 import { dispatchDueCheckIns } from '@/server/check-ins/dispatch';
+import { claimScheduledRun } from '@/server/scheduler/jobs';
 import { addDateOnlyDays, localDateString } from '@/shared/utils/date-only';
 import {
   requireWorkspaceMember,
@@ -900,5 +901,15 @@ describe('check-ins and the Today page', () => {
     const rounds = await prisma.checkInRound.findMany({ where: { userId: person.id } });
     assert.equal(rounds.length, 1);
     assert.equal(rounds[0].date.toISOString().slice(0, 10), '2027-01-06');
+  });
+});
+
+describe('built-in scheduler', () => {
+  test('a once-per-day job can be claimed only once per day', async () => {
+    const slot = `test-${Date.now()}`;
+    assert.equal(await claimScheduledRun('integration-test-job', slot), true);
+    assert.equal(await claimScheduledRun('integration-test-job', slot), false);
+    assert.equal(await claimScheduledRun('integration-test-job', `${slot}-next`), true);
+    await prisma.scheduledJobRun.deleteMany({ where: { job: 'integration-test-job' } });
   });
 });
