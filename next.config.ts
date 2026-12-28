@@ -40,7 +40,12 @@ const nextConfig: NextConfig = {
     'ais-pre-tddx5gz5mxc7hf55ed5r3h-524341738694.europe-west2.run.app',
   ],
   async headers() {
-    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+    return [
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      // The service worker must never be served from a cache, or a fixed
+      // version could take days to reach people.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] },
+    ];
   },
   async redirects() {
     return SIGN_UP_ALIASES.map((source) => ({

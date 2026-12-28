@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-
-/** Served from /public; push-only, it caches nothing (see public/sw.js). */
-const SERVICE_WORKER_URL = '/sw.js';
+// The one service worker (public/sw.js), also registered on every page by ServiceWorkerRegistrar.
+import { SERVICE_WORKER_URL } from '@/shared/pwa/pwa-constants';
 
 /**
  * - unsupported: this browser cannot do web push (or iPhone Safari outside a Home Screen app)

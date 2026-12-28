@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
+import { clearOutbox } from '@/features/pwa/outbox';
 import { toAccountFocus, DEFAULT_ACCOUNT_FOCUS, type AccountFocus } from '@/shared/account/account-focus';
 import { TWO_FACTOR_SIGN_IN_ERRORS } from '@/shared/auth/two-factor';
 import {
@@ -180,7 +181,8 @@ export function useAuth() {
   }, []);
 
   const logout = useCallback(() => {
-    signOut({ redirect: false });
+    // Offline changes are tied to this account; don't leave them on a shared device.
+    void clearOutbox().finally(() => signOut({ redirect: false }));
   }, []);
 
   const updateUser = useCallback((patch: Partial<UserProfile>) => {
