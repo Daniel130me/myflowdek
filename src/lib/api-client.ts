@@ -12,6 +12,7 @@
  */
 
 import type { Task } from '@/features/core/model';
+import { canQueueOffline, queueTaskPatch, takeWaitingTaskPatch } from '@/features/pwa/outbox';
 
 /**
  * Translate the frontend Task shape into the field names the backend
@@ -85,6 +86,9 @@ export function extractErrorMessage(data: unknown, status: number): string {
   return `Request failed (HTTP ${status})`;
 }
 
+/** The error a request gets when it never reached the server. */
+const NETWORK_ERROR = 'Network error';
+
 /** Generic fetch wrapper that returns { ok, error } instead of throwing. */
 async function apiCall(
   url: string,
@@ -98,7 +102,7 @@ async function apiCall(
     }
     return { ok: true };
   } catch {
-    return { ok: false, error: 'Network error' };
+    return { ok: false, error: NETWORK_ERROR };
   }
 }
 
@@ -167,11 +171,35 @@ function announceOnSuccess<R extends { ok: boolean }>(result: Promise<R>): Promi
   });
 }
 
-/** PATCH /api/tasks/:taskId — update a task's fields. */
+/**
+ * PATCH /api/tasks/:taskId — update a task's fields.
+ *
+ * Works offline: when there is no connection the change is kept on this
+ * device and sent later (see features/pwa/outbox.ts), and the result says
+ * `queued: true` so the screen keeps showing the change. A change to the
+ * same task still waiting from earlier is sent along with this one.
+ */
 export function apiUpdateTask(taskId: string, patch: Record<string, unknown>) {
-  const request = apiCall(`/api/tasks/${taskId}`, json('PATCH', patch));
   const touchesOpenSet = OPEN_SET_FIELDS.some((field) => field in patch);
+  const request = sendTaskPatch(taskId, patch);
   return touchesOpenSet ? announceOnSuccess(request) : request;
+}
+
+async function sendTaskPatch(taskId: string, patch: Record<string, unknown>): Promise<{ ok: boolean; error?: string; queued?: boolean }> {
+  const queue = async () => (await queueTaskPatch(taskId, patch))
+    ? { ok: true, queued: true }
+    : { ok: false, error: NETWORK_ERROR };
+
+  if (canQueueOffline() && typeof navigator !== 'undefined' && !navigator.onLine) return queue();
+
+  const waiting = await takeWaitingTaskPatch(taskId, patch);
+  const result = await apiCall(`/api/tasks/${taskId}`, json('PATCH', waiting.patch));
+  if (result.ok) {
+    await waiting.settled();
+    return result;
+  }
+  // Only a failed connection is queued; a refusal from the server is reported as before.
+  return result.error === NETWORK_ERROR && canQueueOffline() ? queue() : result;
 }
 
 /** DELETE /api/tasks/:taskId — delete a task. */

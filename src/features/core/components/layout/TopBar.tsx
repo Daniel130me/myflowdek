@@ -3,8 +3,10 @@
 import React, { forwardRef, useImperativeHandle, useRef, useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Menu, Search, Plus, ChevronDown, SlidersHorizontal, LogOut, Settings, UserPlus, LifeBuoy, MessageSquarePlus } from 'lucide-react';
+import { Menu, Search, Plus, ChevronDown, SlidersHorizontal, LogOut, Settings, UserPlus, LifeBuoy, MessageSquarePlus, MonitorDown } from 'lucide-react';
 import { FeedbackDialog } from '@/features/support/FeedbackDialog';
+import { InstallAppDialog } from '@/features/pwa/InstallAppDialog';
+import { useInstallState } from '@/features/pwa/useInstallState';
 import { NotificationBell } from './NotificationBell';
 import { GlobalSearch } from '../ui/GlobalSearch';
 import { type SearchFilters } from '@/features/core/model';
@@ -53,6 +55,8 @@ export const TopBar = forwardRef<TopBarHandle, {
   const [filterOpen, setFilterOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const installState = useInstallState();
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => ({ focusSearch: () => searchRef.current?.focus() }), []);
@@ -262,6 +266,17 @@ export const TopBar = forwardRef<TopBarHandle, {
                 <MessageSquarePlus size={15} strokeWidth={1.8} className="text-primary" />
                 Send feedback
               </button>
+              {/* Only where this device can install it (or needs the iPhone steps). */}
+              {(installState === 'available' || installState === 'ios') && (
+                <button
+                  type="button"
+                  onClick={() => { setUserMenuOpen(false); setInstallOpen(true); }}
+                  className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-3 py-2.5 text-left text-[13px] font-medium text-foreground"
+                >
+                  <MonitorDown size={15} strokeWidth={1.8} className="text-primary" />
+                  Install app
+                </button>
+              )}
               {onLogout && (
                 <>
                   <div className="my-1 h-px bg-border" />
@@ -282,6 +297,7 @@ export const TopBar = forwardRef<TopBarHandle, {
       {/* Global search overlay */}
       <GlobalSearch open={globalSearchOpen} onClose={() => setGlobalSearchOpen(false)} />
       <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+      <InstallAppDialog open={installOpen} onClose={() => setInstallOpen(false)} />
     </header>
   );
 });

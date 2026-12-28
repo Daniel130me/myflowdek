@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import React from "react";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/SessionProvider";
@@ -13,6 +13,8 @@ import {
   SITE_TAGLINE,
   getSiteUrl,
 } from "@/features/marketing/seo";
+import { APP_THEME_COLOR } from "@/shared/pwa/pwa-constants";
+import { ServiceWorkerRegistrar } from "@/features/pwa/ServiceWorkerRegistrar";
 
 /**
  * Root metadata: the site-level defaults every public page inherits, plus
@@ -66,11 +68,20 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: [OG_IMAGE_PATH],
   },
+  // Installed app on iPhone/iPad: full screen, its own name and icon (the
+  // manifest at /manifest.webmanifest covers Android and computers).
+  appleWebApp: { capable: true, title: 'Swifter', statusBarStyle: 'default' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
   robots: {
     index: true,
     follow: true,
     googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
   },
+};
+
+/** Browser bar colour on phones, and the installed app's title bar. */
+export const viewport: Viewport = {
+  themeColor: APP_THEME_COLOR,
 };
 
 export default function RootLayout({
@@ -88,6 +99,8 @@ export default function RootLayout({
         <AppThemeProvider>
           <SessionProvider>
             {children}
+            {/* Installable app: offline page, update prompt, offline task changes, push. */}
+            <ServiceWorkerRegistrar />
           </SessionProvider>
         </AppThemeProvider>
       </body>

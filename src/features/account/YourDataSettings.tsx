@@ -6,6 +6,7 @@ import { signOut } from 'next-auth/react';
 import { toast } from 'sonner';
 import { fetchJson } from '@/lib/fetch-json';
 import { routes } from '@/shared/navigation/routes';
+import { clearOutbox } from '@/features/pwa/outbox';
 import { EMPTY_IDENTITY, IdentityFields, identityBody, identityComplete, type IdentityValues } from './IdentityFields';
 import { identityRequirementsOf, type AccountSecurity } from './useAccountSecurity';
 import { DANGER_BUTTON, HELP, INPUT, LABEL, ROW, SECONDARY_BUTTON } from './styles';
@@ -48,6 +49,7 @@ export function YourDataSettings({ account }: { account: AccountSecurity }) {
     });
     if (!res.ok) { setBusy(false); toast.error(res.error); return; }
     // The session is already invalid on the server; this clears the cookie and leaves.
+    await clearOutbox();
     await signOut({ callbackUrl: routes.home() });
   };
 

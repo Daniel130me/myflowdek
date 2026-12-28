@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { signOut } from 'next-auth/react';
 import { readApiMessage } from '@/features/talent/types';
 import { routes } from '@/shared/navigation/routes';
+import { clearOutbox } from '@/features/pwa/outbox';
 
 /**
  * Opened from the link sent to a new email address. Confirms the change,
@@ -30,6 +31,7 @@ export default function ConfirmEmailChangePage() {
         if (!res.ok) throw new Error(await readApiMessage(res));
         const { email } = await res.json();
         // Old sessions no longer work; clear this one quietly.
+        await clearOutbox();
         await signOut({ redirect: false }).catch(() => undefined);
         setState({ status: 'done', email });
       } catch (reason) {

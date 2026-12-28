@@ -28,6 +28,7 @@ import { onboardingRouteFor } from '@/shared/navigation/home-route';
 import { getSingleParam } from '@/shared/utils/routeParams';
 import type { TopBarHandle } from '@/features/core/components/layout/TopBar';
 import { Toaster } from '@/components/ui/sonner';
+import { OfflineBanner } from '@/features/pwa/OfflineBanner';
 import { ProductShellSkeleton } from '@/components/ui/skeleton';
 import { skeletonForPath } from '@/components/ui/route-skeleton';
 
@@ -262,6 +263,9 @@ function ProductShellInner({ children, modal, onLogout, freelancerView }: { chil
             members={routeProjectMembers}
           />
         )}
+
+        {/* Offline, or offline task changes still being sent. */}
+        <OfflineBanner />
 
         <main
           id="main-content"

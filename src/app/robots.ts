@@ -14,7 +14,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', '/projects', '/my-tasks', '/inbox', '/goals', '/automations', '/forms', '/approvals', '/budgets', '/timesheets', '/ai', '/settings', '/admin', '/talent', '/onboarding', '/login', '/forgot-password', '/reset-password', '/confirm-email', '/unsubscribe', '/act/', '/check-in/', '/today'],
+        disallow: ['/api/', '/projects', '/my-tasks', '/inbox', '/goals', '/automations', '/forms', '/approvals', '/budgets', '/timesheets', '/ai', '/settings', '/admin', '/talent', '/onboarding', '/login', '/forgot-password', '/reset-password', '/confirm-email', '/unsubscribe', '/offline', '/act/', '/check-in/', '/today'],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

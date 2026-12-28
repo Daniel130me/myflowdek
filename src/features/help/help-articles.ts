@@ -216,6 +216,13 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
         paragraphs: ['Choose "Forgot password" on the sign-in page and we email you a link to set a new one. The link expires after an hour.'],
       },
       {
+        heading: 'Install the app',
+        paragraphs: [
+          'On Android, or in Chrome or Edge on a computer, open your account menu (your picture at the top right) and choose Install app. On iPhone or iPad, tap Share in Safari, then Add to Home Screen.',
+          'The installed app opens full screen and can show notifications. If you lose your connection, pages you have open keep working, and changes you make to tasks (status, dates, owner and so on) are kept on your device and sent as soon as you are back online. Creating or deleting things needs a connection.',
+        ],
+      },
+      {
         heading: 'Two-step sign-in',
         paragraphs: [
           'In Settings, under Account and security, turn on two-step sign-in and scan the code with an authenticator app such as Google Authenticator or 1Password. After that, signing in with your password also asks for the 6-digit code the app shows.',
