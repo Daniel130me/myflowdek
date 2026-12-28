@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { usePathname, useRouter, useParams } from 'next/navigation';
+import { usePathname, useRouter, useParams, useSelectedLayoutSegments } from 'next/navigation';
 import { type TaskPriority } from '@/features/core/model';
 import { useViewport } from '@/features/core/hooks/useViewport';
 import { useWorkspaces } from '@/features/core/hooks/useWorkspaces';
@@ -29,6 +29,7 @@ import { getSingleParam } from '@/shared/utils/routeParams';
 import type { TopBarHandle } from '@/features/core/components/layout/TopBar';
 import { Toaster } from '@/components/ui/sonner';
 import { OfflineBanner } from '@/features/pwa/OfflineBanner';
+import { useFadeOnChange } from '@/shared/motion/useFadeOnChange';
 import { ProductShellSkeleton } from '@/components/ui/skeleton';
 import { skeletonForPath } from '@/components/ui/route-skeleton';
 
@@ -99,6 +100,13 @@ function ProductShellInner({ children, modal, onLogout, freelancerView }: { chil
   const wsHook = useWorkspaces();
 
   const topBarRef = useRef<TopBarHandle>(null);
+
+  // Fade the page in when the page itself changes. The segments come from the
+  // `children` slot only, so opening a task, file or dialog in the @modal
+  // slot leaves the page behind it still.
+  const mainRef = useRef<HTMLElement>(null);
+  const pageSegments = useSelectedLayoutSegments();
+  useFadeOnChange(mainRef, pageSegments.join('/'));
 
   const state = useAppStore();
   const myTasksBadge = useMyTasksBadge();
@@ -268,6 +276,7 @@ function ProductShellInner({ children, modal, onLogout, freelancerView }: { chil
         <OfflineBanner />
 
         <main
+          ref={mainRef}
           id="main-content"
           className={
             'flex min-w-0 max-w-full flex-1 flex-col overflow-y-auto overflow-x-auto min-h-0 ' +
@@ -290,8 +299,9 @@ function ProductShellInner({ children, modal, onLogout, freelancerView }: { chil
         {isMobile && !freelancerView && (
           <BottomNav project={project} onOpenMore={() => state.setMoreMenuOpen(o => !o)} />
         )}
-        {isMobile && !freelancerView && moreMenuOpen && (
-          <MoreMenu onClose={() => state.setMoreMenuOpen(false)} project={project} />
+        {/* Stays mounted while closed so the sheet can slide away. */}
+        {isMobile && !freelancerView && (
+          <MoreMenu open={moreMenuOpen} onClose={() => state.setMoreMenuOpen(false)} project={project} />
         )}
       </div>
 

@@ -75,7 +75,7 @@ const TAG_CREATE_COLORS = ['#FE8029', '#0891B2', '#D97706', '#DC2626', '#16A34A'
 
 /* Shared class strings for the pickers/popovers below. */
 const CLICK_OFF = 'fixed inset-0 z-[49]';
-const POPOVER_PANEL = 'absolute inset-x-0 top-full z-50 mt-1 max-h-[200px] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-lg';
+const POPOVER_PANEL = 'absolute inset-x-0 top-full z-50 mt-1 origin-top animate-motion-pop-in max-h-[200px] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-lg';
 const POPOVER_ROW = 'flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent px-2.5 py-[7px] text-left text-xs';
 const OUTLINE_ROW_BTN = 'flex w-full cursor-pointer items-center gap-2 rounded-btn border-[1.5px] border-border bg-card px-3.5 py-2.5 text-left text-[13px]';
 const HEADER_GHOST_BTN = 'flex cursor-pointer items-center rounded-lg border-0 bg-transparent p-1.5 text-muted-foreground';
@@ -121,7 +121,7 @@ function TagPicker({ tags, taskTags, onToggle, onAddTag, onRemoveTag }: { tags: 
         {open && (
           <>
             <div onClick={() => { setOpen(false); setShowCreate(false); }} className={CLICK_OFF} />
-            <div className="absolute inset-x-0 top-full z-50 mt-1 max-h-[280px] overflow-y-auto rounded-btn border border-border bg-card p-1.5 shadow-card-lg">
+            <div className="absolute inset-x-0 top-full z-50 mt-1 origin-top animate-motion-pop-in max-h-[280px] overflow-y-auto rounded-btn border border-border bg-card p-1.5 shadow-card-lg">
               {tags.map(tag => (
                 <div key={tag.id} className={cn('flex items-center gap-2 rounded-lg px-2 py-1.5', taskTags.includes(tag.id) ? 'bg-accent' : 'bg-transparent')}>
                   <div onClick={() => onToggle(tag.id)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
@@ -472,7 +472,7 @@ export function TaskDetailPanel({ task, projectName, allTasks, files = [], tags 
       {showMoveProject && onMoveToProject && otherProjects.length > 0 && (
         <>
           <div onClick={() => setShowMoveProject(false)} className={CLICK_OFF} />
-          <div className="fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 min-w-[220px] rounded-xl border border-border bg-card p-1.5 shadow-card-lg">
+          <div className="fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 animate-motion-pop-in min-w-[220px] rounded-xl border border-border bg-card p-1.5 shadow-card-lg">
             <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-bold tracking-[0.5px] text-muted-foreground">MOVE TO PROJECT</div>
             {otherProjects.map(p => (
               <button key={p.id} onClick={() => { onMoveToProject(task.id, p.id); setShowMoveProject(false); }} className={cn(POPOVER_ROW, 'text-foreground')}>

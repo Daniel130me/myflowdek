@@ -13,7 +13,7 @@ import { FilterSheet } from './FilterSheet';
 /* Shared panel idioms (each used by several sections below). */
 const PANEL_CLASSES =
   'absolute top-full right-0 z-30 mt-2 w-[min(380px,calc(100vw-48px))] max-h-[calc(100dvh-110px)] ' +
-  'overflow-y-auto rounded-2xl border border-border bg-card shadow-card-lg';
+  'origin-top-right animate-motion-pop-in overflow-y-auto rounded-2xl border border-border bg-card shadow-card-lg';
 const SECTION_CLASSES = 'border-b border-line-soft px-4 py-3.5';
 const LABEL_CLASSES = 'mb-2 text-[11px] font-bold tracking-[0.5px] text-muted-foreground uppercase';
 const PILL_CLASSES =

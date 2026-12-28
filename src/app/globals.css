@@ -331,12 +331,102 @@ body {
   scrollbar-color: #D1D5DB transparent;
 }
 
+/*
+ * ---------------------------------------------------------------------------
+ * Motion: one set of timings and animations for the whole app.
+ * ---------------------------------------------------------------------------
+ * The values are mirrored in src/shared/motion/motion-tokens.ts for the few
+ * animations started from code; motion-tokens.test.ts keeps them in sync.
+ *
+ * Only `opacity` and `transform` are animated, so phones can run every
+ * animation on the GPU without re-laying out the page.
+ *
+ * Enter animations use `backwards` fill: the start state holds before the
+ * first frame and nothing stays applied afterwards. A leftover transform
+ * would turn the element into the containing block for its position: fixed
+ * children (menus, click-off layers) and misplace them.
+ * Exit animations use `forwards` so the element stays hidden until Radix
+ * removes it, with no one-frame flash.
+ */
+:root {
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 280ms;
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+}
+
+@theme {
+  /* Overlays and pages */
+  --animate-motion-fade-in: motion-fade-in var(--motion-base) var(--motion-ease-out) backwards;
+  --animate-motion-fade-out: motion-fade-out var(--motion-fast) var(--motion-ease-in) forwards;
+  /* Dialogs, menus and popovers: a small scale from where they open */
+  --animate-motion-pop-in: motion-pop-in var(--motion-base) var(--motion-ease-out) backwards;
+  --animate-motion-pop-out: motion-pop-out var(--motion-fast) var(--motion-ease-in) forwards;
+  /* Full-screen surfaces, new list items and banners: rise a few pixels */
+  --animate-motion-rise-in: motion-rise-in var(--motion-base) var(--motion-ease-out) backwards;
+  /* Search palette: drops in from above */
+  --animate-motion-drop-in: motion-drop-in var(--motion-base) var(--motion-ease-out) backwards;
+  /* Bottom sheets */
+  --animate-motion-sheet-in: motion-sheet-in var(--motion-slow) var(--motion-ease-out) backwards;
+  --animate-motion-sheet-out: motion-sheet-out var(--motion-base) var(--motion-ease-in) forwards;
+  /* Side drawers */
+  --animate-motion-slide-in-left: motion-slide-in-left var(--motion-slow) var(--motion-ease-out) backwards;
+  --animate-motion-slide-out-left: motion-slide-out-left var(--motion-base) var(--motion-ease-in) forwards;
+  --animate-motion-slide-in-right: motion-slide-in-right var(--motion-slow) var(--motion-ease-out) backwards;
+  --animate-motion-slide-out-right: motion-slide-out-right var(--motion-base) var(--motion-ease-in) forwards;
+  /* Loading placeholders */
+  --animate-motion-pulse: motion-pulse 1.5s ease-in-out infinite;
+
+  --ease-motion-out: var(--motion-ease-out);
+  --ease-motion-in: var(--motion-ease-in);
+
+  @keyframes motion-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes motion-fade-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes motion-pop-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+  @keyframes motion-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
+  @keyframes motion-rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes motion-drop-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes motion-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes motion-sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+  @keyframes motion-slide-in-left { from { transform: translateX(-100%); } to { transform: none; } }
+  @keyframes motion-slide-out-left { from { transform: none; } to { transform: translateX(-100%); } }
+  @keyframes motion-slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+  @keyframes motion-slide-out-right { from { transform: none; } to { transform: translateX(100%); } }
+  @keyframes motion-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+  }
+
+  /*
+   * Hover, focus and press feedback for every control, at zero specificity
+   * (:where) and in the base layer, so any utility class on an element still
+   * overrides it. Theme switches skip this: next-themes turns transitions off
+   * while the theme changes.
+   */
+  :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"]) {
+    transition-property: color, background-color, border-color, outline-color, box-shadow, opacity;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease-out);
+  }
+
+  /*
+   * Buttons sink by one pixel while pressed: the same feel on a small icon
+   * button and a full-width row (a scale would shrink wide rows noticeably).
+   * Only real <button>s: drag-and-drop cards (role="button") move by inline
+   * transforms that must not be smoothed or offset.
+   */
+  :where(button) {
+    transition-property: color, background-color, border-color, outline-color, box-shadow, opacity, transform;
+  }
+  :where(button:not(:disabled):active) {
+    transform: translateY(1px);
   }
 }
 
@@ -421,6 +511,8 @@ body {
     background: var(--popover);
     color: var(--popover-foreground);
     box-shadow: 0 12px 28px rgba(31, 33, 36, 0.16);
+    transform-origin: top;
+    animation: var(--animate-motion-pop-in);
   }
 
   .platformDropdownSearch {
@@ -612,4 +704,22 @@ body {
   .sheet-print__level-1 { padding-left: 6mm !important; font-weight: 400; }
   .sheet-print__level-2 { padding-left: 10mm !important; font-weight: 400; }
   .sheet-print__level-3 { padding-left: 14mm !important; font-weight: 400; }
+}
+
+/*
+ * People who ask their device for less motion get none: animations and
+ * transitions finish at once (the element still reaches its end state).
+ * Spinners keep turning, since a frozen spinner reads as a stuck page.
+ * Unlayered and !important on purpose: it must beat every utility class and
+ * inline animation in the app.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

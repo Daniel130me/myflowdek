@@ -53,7 +53,7 @@ export function FollowersSection({ followerIds, onToggle, currentUserId, members
           {showPicker && (
             <>
               <div onClick={() => setShowPicker(false)} className="fixed inset-0 z-[49]" />
-              <div className="absolute top-full left-0 z-50 mt-1 max-h-[200px] min-w-[200px] overflow-y-auto rounded-btn border border-border bg-card p-1 shadow-[0_10px_15px_-3px_rgba(0,0,0,0.08)]">
+              <div className="absolute top-full left-0 z-50 mt-1 origin-top-left animate-motion-pop-in max-h-[200px] min-w-[200px] overflow-y-auto rounded-btn border border-border bg-card p-1 shadow-[0_10px_15px_-3px_rgba(0,0,0,0.08)]">
                 {/* Follow/Unfollow self first */}
                 <button onClick={() => { onToggle(currentUserId); setShowPicker(false); }} className={cn('flex w-full cursor-pointer items-center gap-2 rounded-lg border-0 px-2.5 py-[7px] text-left', isFollowing ? 'bg-accent' : 'bg-transparent')}>
                   <div className={cn('flex size-4 shrink-0 items-center justify-center rounded border-2', isFollowing ? 'border-primary bg-primary' : 'border-border bg-transparent')}>

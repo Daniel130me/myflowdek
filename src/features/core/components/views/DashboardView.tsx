@@ -164,7 +164,7 @@ export function DashboardView({ project, tasks, files = [], statusUpdates = [], 
             {showMemberPicker && (
               <>
                 <div onClick={() => setShowMemberPicker(false)} className="fixed inset-0 z-[49]" />
-                <div className="absolute top-full left-0 z-50 mt-1 max-h-[300px] min-w-[220px] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-lg">
+                <div className="absolute top-full left-0 z-50 mt-1 origin-top-left animate-motion-pop-in max-h-[300px] min-w-[220px] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-card-lg">
                   {projectMembers.map(m => {
                     const isMember = members.includes(m.id);
                     return (
