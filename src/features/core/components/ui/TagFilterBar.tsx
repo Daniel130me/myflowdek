@@ -100,7 +100,7 @@ export function TagFilterBar({ tags, selectedTagIds, onToggleTag, onClearAll }: 
         </FilterSheet>
       )}
       {open && !isMobile && (
-        <div className="absolute top-full right-0 z-30 mt-1 max-h-[50dvh] min-h-0 min-w-[200px] overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-card-lg">
+        <div className="absolute top-full right-0 z-30 mt-1 origin-top-right animate-motion-pop-in max-h-[50dvh] min-h-0 min-w-[200px] overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-card-lg">
           {tagList}
           {tags.length > 1 && (
             <div className="mt-1 border-t border-border pt-1">

@@ -36,7 +36,7 @@ const STATUS_DOT_CLASSES: Record<string, string> = {
 };
 
 /** Same-column reorder insertion line (static part; no dynamic values). */
-const INSERT_LINE_CLASSES = 'mx-0.5 -mt-[3px] -mb-[3px] h-[2.5px] shrink-0 rounded-[1px] bg-blue-600';
+const INSERT_LINE_CLASSES = 'mx-0.5 -mt-[3px] -mb-[3px] h-[2.5px] shrink-0 animate-motion-fade-in rounded-[1px] bg-blue-600';
 
 /* Helper: compute next occurrence date for recurring badge tooltip */
 function computeNextBoardDate(dateStr: string, recurrence: string): string {
@@ -128,8 +128,15 @@ function DraggableCard({
       aria-label={`${taskName}. Press Space to lift and arrow keys to move, then Space to drop. Press Enter to open.`}
       onClick={() => { if (!isDragged) onOpenTask(taskId); }}
       className={cn(
-        'cursor-grab rounded-xl border border-border bg-card shadow-card outline-none touch-pan-y focus:border-primary',
-        isDragged ? 'opacity-40' : 'opacity-100',
+        // Enters with a short rise, so a card dropped in another column
+        // lands visibly. Shadow, scale and tilt ease in when it is lifted.
+        // Only scale/rotate/box-shadow/opacity transition: dnd-kit moves the card
+        // by an inline transform that must follow the pointer with no lag.
+        'animate-motion-rise-in cursor-grab rounded-xl border border-border bg-card outline-none touch-pan-y focus:border-primary',
+        'transition-[scale,rotate,box-shadow,opacity] duration-(--motion-fast) ease-motion-out',
+        isDragged
+          ? 'relative z-20 scale-[1.03] rotate-1 cursor-grabbing opacity-95 shadow-card-lg'
+          : 'shadow-card hover:shadow-card-lg',
       )}
       style={{ padding, transform: CSS.Translate.toString(transform) }} // dynamic: padding prop + dnd-kit transform
     >
@@ -457,7 +464,7 @@ export function BoardView({
         key={columnKey + '-' + status}
         columnKey={columnKey} status={status} col={col}
         className={cn(
-          'min-h-[200px] rounded-xl p-2.5',
+          'min-h-[200px] rounded-xl p-2.5 transition-colors duration-(--motion-base) ease-motion-out',
           isColumnHighlighted && !isReordering
             ? 'border-[1.5px] border-dashed border-primary bg-accent'
             : isOverWip

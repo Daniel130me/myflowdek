@@ -16,12 +16,12 @@ import { cn } from '@/lib/utils';
  * Real `<Link>` entries; active state derives from the pathname. The overlay
  * closes itself on navigation (`onClose`) and on backdrop click.
  */
-export function MoreMenu({ project, onClose }: { project: Project | null; onClose: () => void }) {
+export function MoreMenu({ open, project, onClose }: { open: boolean; project: Project | null; onClose: () => void }) {
   const pathname = usePathname();
   const projectId = project?.id;
 
   return (
-    <Modal open onClose={onClose} label="More navigation" variant="bottom-sheet" zIndex={60} className="max-h-[85dvh] px-3 pt-2 pb-[calc(16px+env(safe-area-inset-bottom,0px))] text-card-foreground">
+    <Modal open={open} onClose={onClose} label="More navigation" variant="bottom-sheet" zIndex={60} className="max-h-[85dvh] px-3 pt-2 pb-[calc(16px+env(safe-area-inset-bottom,0px))] text-card-foreground">
       <div className="sticky top-0 z-10 mb-2 flex items-center justify-between bg-card px-2 py-2"><h2 className="text-base font-bold">More navigation</h2><button type="button" onClick={onClose} aria-label="Close navigation" className="flex size-11 items-center justify-center rounded-lg text-foreground"><X size={20}/></button></div>
       <div className="grid grid-cols-1 gap-1 min-[400px]:grid-cols-2">
         {MORE_NAV.map(item => {

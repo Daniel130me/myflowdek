@@ -32,7 +32,7 @@ export function OfflineBanner() {
 
   const changes = waiting === 1 ? '1 change' : `${waiting} changes`;
   return (
-    <div role="status" className="flex items-center gap-2 border-b border-amber bg-amber-soft px-4 py-2 text-[13px] text-foreground">
+    <div role="status" className="flex animate-motion-fade-in items-center gap-2 border-b border-amber bg-amber-soft px-4 py-2 text-[13px] text-foreground">
       {online ? <RefreshCw size={15} className="shrink-0 text-amber" aria-hidden="true" /> : <CloudOff size={15} className="shrink-0 text-amber" aria-hidden="true" />}
       <span>
         {online

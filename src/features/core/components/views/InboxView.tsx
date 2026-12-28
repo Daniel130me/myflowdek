@@ -145,7 +145,7 @@ export function InboxView({
                 if (destination) onOpenNotification?.(entry, destination);
               }}
               className={cn(
-                'flex rounded-xl border border-border transition-shadow duration-150',
+                'flex animate-motion-rise-in rounded-xl border border-border transition-shadow duration-150',
                 isMobile ? 'px-3.5 py-3' : 'px-4 py-3.5',
                 entry.read ? 'bg-card' : 'bg-accent-bright/[0.04]',
                 destination && onOpenNotification ? 'cursor-pointer' : 'cursor-default',

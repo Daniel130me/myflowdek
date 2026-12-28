@@ -165,7 +165,7 @@ export function PortfolioView({ projects, searchQuery, onOpen, onDelete, onNew, 
     if (!canManage(p)) return null;
     return <details className="relative" onClick={e => e.stopPropagation()}>
       <summary aria-label={`Actions for ${p.name}`} className="cursor-pointer list-none rounded px-2 py-1 text-lg leading-none">⋯</summary>
-      <div className="absolute right-0 z-10 mt-1 min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg">
+      <div className="absolute right-0 z-10 mt-1 origin-top-right animate-motion-pop-in min-w-[140px] rounded-lg border border-border bg-card p-1 shadow-lg">
         {onEdit && !archived && <button disabled={isPending(p)} className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); onEdit(p.id); }}>Edit details</button>}
         {!archived && onArchive && <button disabled={isPending(p)} className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); onArchive(p.id); }}>Archive</button>}
         {archived && onRestore && <button disabled={isPending(p)} className="block w-full rounded px-2 py-1.5 text-left text-xs hover:bg-muted" onClick={e => { e.currentTarget.closest('details')?.removeAttribute('open'); onRestore(p.id); }}>Restore</button>}
