@@ -23,7 +23,7 @@
 /* ------------------------------ Settings -------------------------------- */
 
 /** Bump when the precached files or caching rules change; old caches are deleted. */
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3'; // v3: new logo, so cached icons are replaced
 const STATIC_CACHE = `swifter-static-${CACHE_VERSION}`;
 const PRECACHE_CACHE = `swifter-precache-${CACHE_VERSION}`;
 

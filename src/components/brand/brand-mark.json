@@ -1,0 +1,11 @@
+{
+  "$comment": "The Swifter Manager mark ('Moving tasks'): three task bars stepping right on an orange tile. Single source for BrandMark.tsx and scripts/generate-brand-assets.mjs (favicon, logo.svg, app icons, link-preview image). Units are a 32x32 grid.",
+  "viewBox": 32,
+  "tile": { "radius": 9, "from": "#FE8029", "to": "#FF9F5A" },
+  "bars": [
+    { "x": 7, "y": 8.6, "width": 11, "height": 3.6 },
+    { "x": 10.5, "y": 14.2, "width": 11, "height": 3.6 },
+    { "x": 14, "y": 19.8, "width": 11, "height": 3.6 }
+  ],
+  "barColor": "#FFFFFF"
+}

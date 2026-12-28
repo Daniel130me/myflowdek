@@ -10,6 +10,7 @@ import { passwordSchema, PASSWORD_POLICY_HINT } from '@/lib/password-policy';
 import { cn } from '@/lib/utils';
 import { DEFAULT_ACCOUNT_FOCUS, type AccountFocus } from '@/shared/account/account-focus';
 import { TWO_FACTOR_SIGN_IN_ERRORS } from '@/shared/auth/two-factor';
+import { BrandMark as LogoMark } from '@/components/brand/BrandMark';
 
 export type AuthMode = 'signin' | 'signup';
 
@@ -117,13 +118,11 @@ function useWindowSize() {
   return w;
 }
 
-/** Brand mark used on light backgrounds. */
+/** The logo with the product name, on light or dark backgrounds. */
 function BrandMark({ size = 'md', onDark = false }: { size?: 'md' | 'lg'; onDark?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className={cn('flex items-center justify-center bg-primary', size === 'lg' ? 'h-9 w-9 rounded-btn' : 'h-8 w-8 rounded-lg')}>
-        <Layers size={size === 'lg' ? 20 : 16} color="#FFFFFF" aria-hidden="true" />
-      </div>
+      <LogoMark size={size} />
       <span className={cn('font-extrabold tracking-[-0.3px]', size === 'lg' ? 'text-[22px]' : 'text-lg', onDark ? 'text-white' : 'text-foreground')}>
         Swifter Manager
       </span>
