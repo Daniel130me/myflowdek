@@ -24,6 +24,8 @@ const EXACT_PUBLIC_PATHS: ReadonlySet<string> = new Set([
   routes.forgotPassword(),
   routes.resetPassword(),
   routes.verifyEmail(),
+  routes.confirmEmailChange(),
+  routes.unsubscribe(),
 ]);
 
 /** Sections whose every sub-page is public. */

@@ -15,7 +15,7 @@ interface Bucket {
   expiresAt: number;
 }
 
-interface RateLimitConfig {
+export interface RateLimitConfig {
   /** Maximum requests allowed within the window. */
   maxRequests: number;
   /** Window duration in milliseconds. */
@@ -37,6 +37,8 @@ export const RATE_LIMITS = {
   supportMessage: { maxRequests: 5, windowMs: 10 * 60_000 }, // 5 contact/feedback messages per 10 minutes per sender
   errorReport: { maxRequests: 20, windowMs: 60_000 }, // 20 browser error reports per minute per IP
   usagePing: { maxRequests: 60, windowMs: 60_000 }, // 60 usage pings per minute per person (one per area per day is normal)
+  accountSecurity: { maxRequests: 5, windowMs: 60_000 }, // 5 per minute per person for password/code checks on sensitive account changes
+  dataExport: { maxRequests: 3, windowMs: 60 * 60_000 }, // 3 data exports per hour per person (each reads a lot)
 } as const;
 
 const buckets = new Map<string, Bucket>();

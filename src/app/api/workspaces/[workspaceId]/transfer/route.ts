@@ -6,6 +6,7 @@ import {
 } from '@/server/auth/authorization';
 import { transferOwnership } from '@/server/workspaces/member-service';
 import { transferOwnershipSchema } from '@/server/workspaces/schemas';
+import { audit } from '@/server/audit/log';
 
 /**
  * POST /api/workspaces/:workspaceId/transfer
@@ -37,6 +38,8 @@ export async function POST(
     }
 
     const member = await transferOwnership(workspaceId, user.id, parsed.data.newOwnerId);
+    // Shown in the workspace's activity log.
+    await audit({ userId: user.id, action: 'workspace_ownership_transferred', meta: { workspaceId, targetUserId: parsed.data.newOwnerId } });
     return NextResponse.json({ member });
   } catch (error) {
     return authErrorResponse(error);

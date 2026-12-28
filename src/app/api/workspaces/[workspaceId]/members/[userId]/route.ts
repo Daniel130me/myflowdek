@@ -9,6 +9,7 @@ import {
   removeWorkspaceMember,
 } from '@/server/workspaces/member-service';
 import { updateMemberRoleSchema } from '@/server/workspaces/member-schemas';
+import { audit } from '@/server/audit/log';
 
 /**
  * PATCH /api/workspaces/:workspaceId/members/:userId
@@ -38,6 +39,8 @@ export async function PATCH(
     }
 
     const member = await updateMemberRole(workspaceId, targetUserId, parsed.data, user.id);
+    // Shown in the workspace's activity log.
+    await audit({ userId: user.id, action: 'workspace_member_role_changed', meta: { workspaceId, targetUserId, role: parsed.data.role } });
     return NextResponse.json({ member });
   } catch (error) {
     return authErrorResponse(error);
@@ -71,6 +74,8 @@ export async function DELETE(
     }
 
     await removeWorkspaceMember(workspaceId, targetUserId);
+    // Shown in the workspace's activity log.
+    await audit({ userId: user.id, action: isSelf ? 'workspace_member_left' : 'workspace_member_removed', meta: { workspaceId, targetUserId } });
     return NextResponse.json({ ok: true });
   } catch (error) {
     return authErrorResponse(error);

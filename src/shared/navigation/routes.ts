@@ -19,6 +19,10 @@ export const routes = {
   /** First-run setup for freelancers: a guided profile instead of a workspace. */
   freelancerOnboarding: () => '/onboarding/freelancer',
   verifyEmail: () => '/verify-email',
+  /** Opened from the link sent to a new email address. */
+  confirmEmailChange: () => '/confirm-email',
+  /** Opened from the unsubscribe link in an optional email. */
+  unsubscribe: () => '/unsubscribe',
   /** Prefix of invitation links (/invitations/:token). */
   invitations: () => '/invitations',
 

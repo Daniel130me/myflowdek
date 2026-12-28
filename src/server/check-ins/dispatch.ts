@@ -3,6 +3,7 @@ import { db } from '@/server/db/client';
 import { APP_BASE_URL, EMAIL_BRAND_COLOR } from '@/server/email/constants';
 import { escapeHtml } from '@/server/email/escape-html';
 import { sendEmail } from '@/server/email/service';
+import { withUnsubscribe } from '@/server/email/email-preferences';
 import { createNudgeToken } from '@/server/nudges/action-token';
 import { sendPushToUser } from '@/server/nudges/push.service';
 import { routes } from '@/shared/navigation/routes';
@@ -105,7 +106,7 @@ async function sendCheckInNudge(
   // No device with notifications on: email instead (never both — one nudge a day).
   const link = `${APP_BASE_URL}${path}`;
   const list = tasks.map((task) => `<li>${escapeHtml(task.name)} <span style="color:#6B7280;">· ${escapeHtml(task.project.name)}</span></li>`).join('');
-  await sendEmail({
+  await sendEmail(withUnsubscribe({
     to: person.email,
     subject: 'Your morning check-in',
     text: `Good morning${person.name ? ` ${person.name}` : ''}. How are these going?\n\n${names.map((n) => `- ${n}`).join('\n')}\n\nAnswer in a few taps (on track, blocked or done):\n${link}`,
@@ -117,8 +118,8 @@ async function sendCheckInNudge(
         <p style="margin: 24px 0;">
           <a href="${link}" style="background: ${EMAIL_BRAND_COLOR}; color: #fff; padding: 12px 24px; border-radius: 8px; text-decoration: none; display: inline-block;">Check in</a>
         </p>
-        <p style="color: #6B7280; font-size: 13px;">On track, blocked or done — a few taps, no sign-in. Turn these off in Settings.</p>
+        <p style="color: #6B7280; font-size: 13px;">On track, blocked or done — a few taps, no sign-in.</p>
       </div>
     `,
-  });
+  }, person.id, 'checkIns'));
 }

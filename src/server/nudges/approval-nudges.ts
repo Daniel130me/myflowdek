@@ -2,6 +2,7 @@ import { db } from '@/server/db/client';
 import { APP_BASE_URL, EMAIL_BRAND_COLOR } from '@/server/email/constants';
 import { escapeHtml } from '@/server/email/escape-html';
 import { sendEmail } from '@/server/email/service';
+import { withUnsubscribe } from '@/server/email/email-preferences';
 import { createNotification } from '@/server/notifications/notification.service';
 import { NOTIFICATION_TYPES } from '@/server/notifications/constants';
 import { routes } from '@/shared/navigation/routes';
@@ -40,7 +41,7 @@ const approvalContext = {
   task: { select: { name: true } },
   project: { select: { name: true } },
   requester: { select: { id: true, name: true, email: true } },
-  approver: { select: { id: true, name: true, email: true } },
+  approver: { select: { id: true, name: true, email: true, emailApprovalReminders: true } },
 } as const;
 
 /** Tell the approver they have something to approve. */
@@ -75,7 +76,9 @@ export async function nudgeApprovalRequested(approvalId: string): Promise<void> 
           ],
         },
       }),
-      sendApprovalEmail({
+      // In-app and push always; the email respects their setting.
+      approver.emailApprovalReminders && sendApprovalEmail({
+        userId: approver.id,
         to: approver.email,
         requesterName,
         taskName: approval.task.name,
@@ -120,11 +123,11 @@ export async function nudgeApprovalResolved(approvalId: string): Promise<void> {
 }
 
 async function sendApprovalEmail(input: {
-  to: string; requesterName: string; taskName: string; projectName: string; note: string | null; link: string;
+  userId: string; to: string; requesterName: string; taskName: string; projectName: string; note: string | null; link: string;
 }): Promise<void> {
-  const { to, requesterName, taskName, projectName, note, link } = input;
+  const { userId, to, requesterName, taskName, projectName, note, link } = input;
   const noteText = note ? `\n\nTheir note: "${note}"` : '';
-  const ok = await sendEmail({
+  const ok = await sendEmail(withUnsubscribe({
     to,
     subject: `Approval needed: ${shorten(taskName, MAX_TASK_NAME_IN_TITLE)}`,
     text: `${requesterName} asked you to approve "${taskName}" in ${projectName}.${noteText}\n\nApprove or reject in one tap:\n${link}\n\nThe link works for ${LINK_VALID_DAYS} days and only for you.`,
@@ -139,6 +142,6 @@ async function sendApprovalEmail(input: {
         <p style="color: #6B7280; font-size: 13px;">One tap, no sign-in. The link works for ${LINK_VALID_DAYS} days and only for you.</p>
       </div>
     `,
-  });
+  }, userId, 'approvals'));
   if (!ok) console.error('[nudges] approval email was not sent');
 }

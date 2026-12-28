@@ -18,6 +18,8 @@ export interface EmailParams {
   html?: string;
   /** Optional reply-to address, e.g. the sender of a contact message. */
   replyTo?: string;
+  /** Extra headers, e.g. List-Unsubscribe on optional emails. */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -53,6 +55,7 @@ export async function sendEmail(params: EmailParams): Promise<boolean> {
       text: params.text,
       ...(params.html ? { html: params.html } : {}),
       ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+      ...(params.headers ? { headers: params.headers } : {}),
     }, apiKey);
     return true;
   } catch (error) {

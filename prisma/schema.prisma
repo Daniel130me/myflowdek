@@ -248,6 +248,23 @@ model User {
   timezoneManual          Boolean                 @default(false)
   /** Daily check-in nudges on (default) or off. */
   checkInsEnabled         Boolean                 @default(true)
+  /** Emails about Talent network work (invitations, proposals, contracts, payments). */
+  emailTalentUpdates      Boolean                 @default(true)
+  /** Reminder emails about approvals waiting for this person. */
+  emailApprovalReminders  Boolean                 @default(true)
+  /**
+   * A new address waiting to be confirmed from its own inbox. The email
+   * column only changes once the link sent there is opened.
+   */
+  pendingEmail            String?
+  /**
+   * Authenticator-app secret, encrypted with the credential key. Set while
+   * setting up; two-step sign-in is on only once twoFactorEnabledAt is set.
+   */
+  twoFactorSecret         String?
+  twoFactorEnabledAt      DateTime?
+  /** Last accepted 30-second code step, so a code can't be used twice. */
+  twoFactorLastStep       Int?
   ownedProjects           Project[]               @relation("ProjectOwner")
   memberships             ProjectMember[]
   workspaces              WorkspaceMember[]
@@ -291,6 +308,7 @@ model User {
   clientReviewsReceived   ClientReview[]          @relation("ReviewedClient")
   platformSettingsChanged PlatformSetting[]       @relation("PlatformSettingEditor")
   supportMessages         SupportMessage[]
+  twoFactorBackupCodes    TwoFactorBackupCode[]
   activeDays              ActiveUserDay[]
   createdAt               DateTime                @default(now())
   updatedAt               DateTime                @updatedAt
@@ -1945,4 +1963,20 @@ model ActiveUserDay {
 
   @@id([userId, day])
   @@index([day])
+}
+
+/**
+ * One-time backup codes for two-step sign-in, for when the authenticator
+ * app isn't at hand. Only a SHA-256 hash is stored (the codes are random,
+ * so a fast hash is enough); each code works once.
+ */
+model TwoFactorBackupCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

@@ -10,6 +10,7 @@ import {
   deleteWorkspace,
 } from '@/server/workspaces/service';
 import { updateWorkspaceSchema } from '@/server/workspaces/schemas';
+import { audit } from '@/server/audit/log';
 
 /**
  * GET /api/workspaces/:workspaceId
@@ -60,6 +61,8 @@ export async function PATCH(
     }
 
     const workspace = await updateWorkspace(workspaceId, parsed.data);
+    // Shown in the workspace's activity log.
+    await audit({ userId: user.id, action: 'workspace_renamed', meta: { workspaceId, name: workspace.name } });
     return NextResponse.json({ workspace });
   } catch (error) {
     return authErrorResponse(error);
