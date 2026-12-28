@@ -1,6 +1,14 @@
 'use client';
-import React from 'react';
 
+import React, { useEffect } from 'react';
+import { reportClientError } from '@/shared/errors/report-client-error';
+
+/**
+ * Last-resort screen when the root layout itself crashes (every other crash
+ * is caught by a section's error.tsx and keeps the app around it). It
+ * replaces the whole document, so it carries its own <html> and <body>.
+ * The technical message is reported, never shown.
+ */
 export default function GlobalError({
   error,
   reset,
@@ -8,13 +16,18 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    reportClientError(error);
+  }, [error]);
+
   return (
-    <html>
+    <html lang="en">
       <body>
-        <div className="flex h-dvh flex-col items-center justify-center bg-background text-center text-foreground">
-          <h1 className="mb-4 text-5xl">Error</h1>
-          <h2 className="mb-6 text-2xl font-medium">Something went wrong!</h2>
-          <p className="mb-8 text-base text-muted-foreground">{error?.message || 'An unexpected error occurred.'}</p>
+        <div className="flex h-dvh flex-col items-center justify-center bg-background px-6 text-center text-foreground">
+          <h1 className="mb-4 text-3xl font-bold">Something went wrong</h1>
+          <p className="mb-8 max-w-md text-base text-muted-foreground">
+            We have been told about it automatically. Please try again in a moment.
+          </p>
           {/* WCAG AA on white (see COLORS.accent) — fixed #C2410C on purpose:
               bg-primary would flip to #FE8029 in dark mode and fail AA. */}
           <button

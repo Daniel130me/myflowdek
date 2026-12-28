@@ -11,6 +11,9 @@ import { routes } from '@/shared/navigation/routes';
 import { withRedirectParam } from '@/shared/navigation/safe-redirect';
 import { DisputesPanel } from '@/features/admin/DisputesPanel';
 import { PlatformSettingsPanel } from '@/features/admin/PlatformSettingsPanel';
+import { SupportMessagesPanel } from '@/features/admin/SupportMessagesPanel';
+import { ErrorReportsPanel } from '@/features/admin/ErrorReportsPanel';
+import { UsagePanel } from '@/features/admin/UsagePanel';
 
 /**
  * Internal Swifter Manager Admin Dashboard.
@@ -28,6 +31,9 @@ import { PlatformSettingsPanel } from '@/features/admin/PlatformSettingsPanel';
  *   - Platform settings: payment provider, keys and fee; Google sign-in client
  *     (secrets stored encrypted)
  *   - Talent disputes over money held in escrow, with the decision buttons
+ *   - Contact messages and in-app feedback
+ *   - Grouped error reports from browsers and the server
+ *   - Usage: active people and the most-used areas (first-party counts)
  */
 
 interface Overview {
@@ -218,6 +224,15 @@ export default function AdminDashboardPage() {
               ))}
             </div>
           </div>
+        </div>
+
+        {/* Messages, errors and usage (each loads its own data) */}
+        <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <SupportMessagesPanel cardClassName={CARD_CLASSES} />
+          <ErrorReportsPanel cardClassName={CARD_CLASSES} />
+        </div>
+        <div className="mb-8">
+          <UsagePanel cardClassName={CARD_CLASSES} />
         </div>
 
         {/* Platform settings and Talent disputes (each loads its own data) */}

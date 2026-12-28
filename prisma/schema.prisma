@@ -290,6 +290,8 @@ model User {
   clientReviewsGiven      ProfessionalReview[]    @relation("ReviewerClient")
   clientReviewsReceived   ClientReview[]          @relation("ReviewedClient")
   platformSettingsChanged PlatformSetting[]       @relation("PlatformSettingEditor")
+  supportMessages         SupportMessage[]
+  activeDays              ActiveUserDay[]
   createdAt               DateTime                @default(now())
   updatedAt               DateTime                @updatedAt
 }
@@ -1846,4 +1848,101 @@ model PlatformSetting {
   updatedBy   User?    @relation("PlatformSettingEditor", fields: [updatedById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+/**
+ * ------------------------ support, errors, usage ------------------------
+ */
+
+/**
+ * Where a message to the Swifter Manager team came from.
+ */
+enum SupportMessageKind {
+  /// The public contact form.
+  CONTACT
+  /// An idea or general feedback sent from inside the app.
+  FEEDBACK
+  /// A problem report sent from inside the app.
+  BUG
+}
+
+enum SupportMessageStatus {
+  NEW
+  RESOLVED
+}
+
+/**
+ * A message to the team: the contact form or in-app feedback. Shown on the
+ * admin page and emailed to the support address.
+ */
+model SupportMessage {
+  id         String               @id @default(cuid())
+  kind       SupportMessageKind
+  status     SupportMessageStatus @default(NEW)
+  /// The signed-in sender, if any. The email below is kept either way.
+  userId     String?
+  user       User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name       String?
+  email      String
+  message    String
+  /// In-app page the sender was on (path only, never a query string).
+  pagePath   String?
+  resolvedAt DateTime?
+  createdAt  DateTime             @default(now())
+
+  @@index([status, createdAt])
+}
+
+enum ErrorSource {
+  CLIENT
+  SERVER
+}
+
+/**
+ * One kind of error, grouped by fingerprint so a crash that hits many people
+ * is one row with a count. Messages are scrubbed of emails and paths carry
+ * no query strings, so tokens in links never land here.
+ */
+model ErrorReport {
+  id          String      @id @default(cuid())
+  fingerprint String      @unique
+  source      ErrorSource
+  message     String
+  stack       String?
+  path        String?
+  occurrences Int         @default(1)
+  firstSeenAt DateTime    @default(now())
+  lastSeenAt  DateTime    @default(now())
+  /// Set when an admin marks it fixed; a new occurrence clears it again.
+  resolvedAt  DateTime?
+  /// Last time an alert email went out for it.
+  alertedAt   DateTime?
+
+  @@index([resolvedAt, lastSeenAt])
+  @@index([alertedAt])
+}
+
+/**
+ * First-party usage counts: how many sessions opened each area of the app
+ * per day. No page addresses, devices or third parties are involved.
+ */
+model UsageDaily {
+  day    DateTime @db.Date
+  /// A known area key (see shared/usage/usage-areas.ts).
+  area   String
+  visits Int      @default(0)
+
+  @@id([day, area])
+}
+
+/**
+ * One row per person per day they used the app: daily and weekly active people.
+ */
+model ActiveUserDay {
+  userId String
+  day    DateTime @db.Date
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@index([day])
 }

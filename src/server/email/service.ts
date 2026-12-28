@@ -16,6 +16,8 @@ export interface EmailParams {
   text: string;
   /** Optional HTML body. If omitted, the text version is sent. */
   html?: string;
+  /** Optional reply-to address, e.g. the sender of a contact message. */
+  replyTo?: string;
 }
 
 /**
@@ -50,6 +52,7 @@ export async function sendEmail(params: EmailParams): Promise<boolean> {
       subject: params.subject,
       text: params.text,
       ...(params.html ? { html: params.html } : {}),
+      ...(params.replyTo ? { reply_to: params.replyTo } : {}),
     }, apiKey);
     return true;
   } catch (error) {

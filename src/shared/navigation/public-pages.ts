@@ -19,6 +19,7 @@ const EXACT_PUBLIC_PATHS: ReadonlySet<string> = new Set([
   routes.pricing(),
   routes.security(),
   routes.freelancers(),
+  routes.contact(),
   routes.login(),
   routes.forgotPassword(),
   routes.resetPassword(),
@@ -26,7 +27,7 @@ const EXACT_PUBLIC_PATHS: ReadonlySet<string> = new Set([
 ]);
 
 /** Sections whose every sub-page is public. */
-const PUBLIC_PATH_PREFIXES: ReadonlyArray<string> = [routes.legal(), routes.invitations()];
+const PUBLIC_PATH_PREFIXES: ReadonlyArray<string> = [routes.legal(), routes.invitations(), routes.help()];
 
 function normalise(pathname: string): string {
   const path = pathname.split(/[?#]/, 1)[0];

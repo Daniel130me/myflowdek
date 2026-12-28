@@ -6,6 +6,8 @@ export interface ResendEmailPayload {
   subject: string;
   text: string;
   html?: string;
+  /** Where replies go (Resend's `reply_to`), e.g. the person who wrote in. */
+  reply_to?: string;
 }
 
 export type ResendFetch = (

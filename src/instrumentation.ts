@@ -48,3 +48,15 @@ export async function register() {
     setInterval(() => void tick(), TICK_MS).unref();
   }, FIRST_TICK_DELAY_MS).unref();
 }
+
+/**
+ * Server errors Next.js catches itself (a page or route that throws) are
+ * kept for the admin page and alert the team. Route handlers that return a
+ * 500 through apiError/authErrorResponse record theirs there instead.
+ * Only the path is kept: request.path can carry a query string with tokens.
+ */
+export async function onRequestError(error: unknown, request: { path: string }) {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  const { recordServerError } = await import('@/server/errors/error-report.service');
+  await recordServerError(error, request.path);
+}

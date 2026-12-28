@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 
 import { ServiceError } from "./errors";
 import { AuthError } from "@/server/auth/authorization";
+import { recordServerError } from "@/server/errors/error-report.service";
 
 export function validationError(error: ZodError) {
   return NextResponse.json(
@@ -36,6 +37,8 @@ export function apiError(error: unknown, context: string) {
   }
 
   console.error(`${context}:`, error);
+  // Unexpected: keep it for the admin page and alert the team (never throws).
+  void recordServerError(error);
   return NextResponse.json(
     { message: "An unexpected server error occurred." },
     { status: 500 },
