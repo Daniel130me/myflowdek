@@ -19,6 +19,8 @@ import { rateLimit, recordAuthFailure, clearAuthFailures, authBackoffWindowMs, R
 import { audit } from '@/server/audit/log';
 import { googleProvider, loadGoogleCredentials, type GoogleSignInUser } from '@/server/auth/google-provider';
 import { GOOGLE_PROVIDER_ID } from '@/shared/auth/google-sign-in';
+import { TWO_FACTOR_SIGN_IN_ERRORS } from '@/shared/auth/two-factor';
+import { verifySecondFactor } from '@/server/auth/two-factor/two-factor.service';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -109,6 +111,8 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
+        // Sent on the second try when two-step sign-in is on.
+        code: { label: 'Code', type: 'text' },
       },
       async authorize(credentials, req) {
         const email = credentials?.email?.trim().toLowerCase();
@@ -256,6 +260,19 @@ export const authOptions: NextAuthOptions = {
             throw new Error('EMAIL_NOT_VERIFIED');
           }
 
+          // Two-step sign-in: the password was right, now a code is needed.
+          // No code yet: tell the login page to ask for one (not a failure).
+          // A wrong code counts as a failed attempt for the email's backoff.
+          if (user.twoFactorEnabledAt) {
+            const code = credentials?.code?.trim();
+            if (!code) throw new Error(TWO_FACTOR_SIGN_IN_ERRORS.REQUIRED);
+            if (!(await verifySecondFactor(user.id, code))) {
+              recordAuthFailure(email, RATE_LIMITS.login.windowMs);
+              await audit({ userId: user.id, action: 'login_failed', ip, userAgent, meta: { reason: 'two_factor_invalid' } });
+              throw new Error(TWO_FACTOR_SIGN_IN_ERRORS.INVALID);
+            }
+          }
+
           clearAuthFailures(email);
           await audit({ userId: user.id, action: 'login', ip, userAgent });
           return {
@@ -271,7 +288,7 @@ export const authOptions: NextAuthOptions = {
         } catch (err) {
           // Verification gate must reach the client — don't let the generic
           // handler flatten it into "invalid credentials".
-          if (err instanceof Error && err.message === 'EMAIL_NOT_VERIFIED') throw err;
+          if (err instanceof Error && ['EMAIL_NOT_VERIFIED', ...Object.values(TWO_FACTOR_SIGN_IN_ERRORS)].includes(err.message)) throw err;
           console.error('[auth] authorize error:', err);
           await audit({ action: 'login_failed', ip, userAgent, meta: { reason: 'internal_error', email } });
           return null;

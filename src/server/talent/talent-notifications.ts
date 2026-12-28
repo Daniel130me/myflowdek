@@ -2,7 +2,8 @@ import type { Prisma } from '@prisma/client';
 import { db } from '@/server/db/client';
 import { APP_BASE_URL, EMAIL_BRAND_COLOR } from '@/server/email/constants';
 import { escapeHtml } from '@/server/email/escape-html';
-import { sendEmail } from '@/server/email/service';
+import { sendEmail, type EmailParams } from '@/server/email/service';
+import { withUnsubscribe } from '@/server/email/email-preferences';
 import { toSafeRedirect } from '@/shared/navigation/safe-redirect';
 
 /**
@@ -181,12 +182,8 @@ export interface TalentNotice {
   taskId?: string | null;
 }
 
-export interface PendingTalentEmail {
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-}
+/** An email waiting for the change to commit (see deliverTalentEmails). */
+export type PendingTalentEmail = EmailParams;
 
 function trimDetail(detail: string | null | undefined): string | null {
   const value = detail?.trim();
@@ -216,7 +213,7 @@ export async function recordTalentNotice(tx: Prisma.TransactionClient, notice: T
 
   const people = await tx.user.findMany({
     where: { id: { in: notice.actorId ? [notice.recipientId, notice.actorId] : [notice.recipientId] } },
-    select: { id: true, name: true, email: true, status: true },
+    select: { id: true, name: true, email: true, status: true, emailTalentUpdates: true },
   });
   const recipient = people.find(({ id }) => id === notice.recipientId);
   const actor = notice.actorId ? people.find(({ id }) => id === notice.actorId) : null;
@@ -234,8 +231,9 @@ export async function recordTalentNotice(tx: Prisma.TransactionClient, notice: T
     },
   });
 
-  if (!sendsEmail || !recipient || recipient.status !== 'ACTIVE') return null;
-  return buildEmail(recipient.email, message, action, link);
+  // The in-app notice above always stays; the email respects their setting.
+  if (!sendsEmail || !recipient || recipient.status !== 'ACTIVE' || !recipient.emailTalentUpdates) return null;
+  return withUnsubscribe(buildEmail(recipient.email, message, action, link), recipient.id, 'talent');
 }
 
 /** Mail subjects must be one line; long ones are cut. */

@@ -80,8 +80,8 @@ function AuthLoginPageInner() {
   // the new session and routes by its onboarding state and account focus
   // (freelancers and teams land in different places). Navigating here too
   // would race it with a stale, signed-out view of the session.
-  const handleLogin = (email: string, password: string, name?: string, focus?: AccountFocus) =>
-    auth.login(email, password, name, focus);
+  const handleLogin = (email: string, password: string, name?: string, focus?: AccountFocus, twoFactorCode?: string) =>
+    auth.login(email, password, name, focus, twoFactorCode);
 
   const handleDemoLogin = () => auth.demoLogin();
 

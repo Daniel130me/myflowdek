@@ -179,20 +179,20 @@ export function privacyDoc(contact: LegalContact): LegalDocumentData {
     {
       heading: '6. Retention',
       paragraphs: [
-        'Account data is retained while your account is active. If you delete your account, we remove or de-identify your personal data within a reasonable period, except where we must keep it longer for legal, accounting, or security purposes. Content you delete may persist in encrypted backups for a limited window before being purged.',
+        'Account data is retained while your account is active. You can delete your account yourself in Settings. When you do, we remove your personal details straight away and keep only de-identified records your team still needs (for example, a task you completed shows as done by "Deleted user"), and anything we must keep for legal, accounting, or security purposes. Content you delete may persist in encrypted backups for a limited window before being purged.',
       ],
     },
     {
       heading: '7. Your rights',
       paragraphs: [
-        'Subject to applicable law, you may request access to, correction of, deletion of, and a portable copy of your personal data, and you may object to or restrict certain processing. Workspace members should first contact their workspace owner for Content-related requests, since the owner controls that workspace; you can always reach us directly using the contact details below.',
+        'You can download a copy of your data, change your details and delete your account yourself in Settings. Subject to applicable law, you may also request access to, correction of, deletion of, and a portable copy of your personal data, and you may object to or restrict certain processing. Workspace members should first contact their workspace owner for Content-related requests, since the owner controls that workspace; you can always reach us directly using the contact details below.',
         'EEA/UK residents may lodge a complaint with their local data-protection authority. We respond to verified requests within the timeframes required by applicable law.',
       ],
     },
     {
       heading: '8. Security',
       paragraphs: [
-        'We protect personal data with measures proportionate to the risk, including TLS in transit, passwords stored only as salted hashes, scoped database credentials, rate limiting on authentication endpoints, and least-privilege access controls for our operators. No method of storage or transmission is perfectly secure; if a breach affecting your data occurs, we will notify you and the relevant authorities as required by law.',
+        'We protect personal data with measures proportionate to the risk, including TLS in transit, passwords stored only as salted hashes, optional two-step sign-in with an authenticator app, scoped database credentials, rate limiting on authentication endpoints, and least-privilege access controls for our operators. No method of storage or transmission is perfectly secure; if a breach affecting your data occurs, we will notify you and the relevant authorities as required by law.',
       ],
     },
     {

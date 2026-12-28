@@ -43,11 +43,13 @@ function devFallback(message: string): string {
 /** Token TTLs in hours. */
 export const VERIFICATION_TOKEN_TTL_HOURS = 24;
 export const PASSWORD_RESET_TOKEN_TTL_HOURS = 1;
+export const EMAIL_CHANGE_TOKEN_TTL_HOURS = 24;
 
 /** Token types stored in the VerificationToken.type column. */
 export const TOKEN_TYPES = {
   EMAIL_VERIFICATION: 'email_verification',
   PASSWORD_RESET: 'password_reset',
+  EMAIL_CHANGE: 'email_change',
 } as const;
 
 /** Email subject lines. */

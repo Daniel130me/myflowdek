@@ -196,7 +196,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     slug: 'account-and-security',
     title: 'Your account and security',
-    summary: 'Change your name or password, sign in with Google, and stay secure.',
+    summary: 'Change your details and email, turn on two-step sign-in, choose your emails, or download and delete your data.',
     category: 'Your account',
     sections: [
       {
@@ -214,6 +214,32 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       {
         heading: 'Forgot your password?',
         paragraphs: ['Choose "Forgot password" on the sign-in page and we email you a link to set a new one. The link expires after an hour.'],
+      },
+      {
+        heading: 'Two-step sign-in',
+        paragraphs: [
+          'In Settings, under Account and security, turn on two-step sign-in and scan the code with an authenticator app such as Google Authenticator or 1Password. After that, signing in with your password also asks for the 6-digit code the app shows.',
+          'You get 10 backup codes when you turn it on. Keep them somewhere safe: each one signs you in once if you lose your phone. You can make a new set at any time.',
+        ],
+      },
+      {
+        heading: 'Change your email',
+        paragraphs: [
+          'Choose Change email in Settings and enter the new address. We send a link to the new address, and the change happens when you open it. We also tell your old address, so nobody can change it without you knowing.',
+        ],
+      },
+      {
+        heading: 'Choose which emails you get',
+        paragraphs: [
+          'Approval requests and Talent network updates can be turned off in Settings, or with the Unsubscribe link at the bottom of those emails. Sign-in, password and invitation emails always arrive.',
+        ],
+      },
+      {
+        heading: 'Download or delete your data',
+        paragraphs: [
+          'Download gives you a file with your account, your work, comments, time and Talent details.',
+          'Delete account removes your account and personal details. If you own a workspace that has other members, or you have an open Talent contract or money still held, settle that first and Settings tells you what is left.',
+        ],
       },
     ],
   },

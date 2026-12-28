@@ -9,12 +9,13 @@ import { IS_DEMO_ENV } from '@/lib/auth.constants';
 import { passwordSchema, PASSWORD_POLICY_HINT } from '@/lib/password-policy';
 import { cn } from '@/lib/utils';
 import { DEFAULT_ACCOUNT_FOCUS, type AccountFocus } from '@/shared/account/account-focus';
+import { TWO_FACTOR_SIGN_IN_ERRORS } from '@/shared/auth/two-factor';
 
 export type AuthMode = 'signin' | 'signup';
 
 interface LoginPageProps {
-  /** `name` (and `focus`) are only sent on sign-up. */
-  onLogin: (email: string, password: string, name?: string, focus?: AccountFocus) => Promise<{ ok: boolean; error?: string }>;
+  /** `name` (and `focus`) are only sent on sign-up; `twoFactorCode` on the second sign-in step. */
+  onLogin: (email: string, password: string, name?: string, focus?: AccountFocus, twoFactorCode?: string) => Promise<{ ok: boolean; error?: string }>;
   onDemoLogin: () => Promise<{ ok: boolean; error?: string }>;
   onLogout?: () => void;
   hasExistingSession?: boolean;
@@ -175,6 +176,8 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
     email: `${fieldId}-email`,
     password: `${fieldId}-password`,
     passwordHint: `${fieldId}-password-hint`,
+    code: `${fieldId}-code`,
+    codeHint: `${fieldId}-code-hint`,
     error: `${fieldId}-error`,
   };
 
@@ -188,6 +191,9 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(initialError ?? '');
   const [googleStarting, setGoogleStarting] = useState(false);
+  // Two-step sign-in: shown once the server says the password was right and a code is needed.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [twoFactorCode, setTwoFactorCode] = useState('');
   // Set when the server enforces email verification: shows a resend action
   // instead of a dead-end message.
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
@@ -217,12 +223,13 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
     if (mode === 'signup' && !name.trim()) return 'Name is required';
     if (!email.trim()) return 'Email is required';
     if (!password) return 'Password is required';
+    if (needsCode && !twoFactorCode.trim()) return 'Enter the code from your authenticator app';
     if (mode === 'signup') {
       const parsed = passwordSchema.safeParse(password);
       if (!parsed.success) return parsed.error.issues[0]?.message ?? PASSWORD_POLICY_HINT;
     }
     return null;
-  }, [mode, name, email, password]);
+  }, [mode, name, email, password, needsCode, twoFactorCode]);
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -235,9 +242,14 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
     try {
       const result = mode === 'signup'
         ? await onLogin(email.trim(), password, name.trim(), focus)
-        : await onLogin(email.trim(), password);
+        : await onLogin(email.trim(), password, undefined, undefined, needsCode ? twoFactorCode.trim() : undefined);
       if (!result?.ok) {
-        if (result?.error === 'EMAIL_NOT_VERIFIED') {
+        if (result?.error === TWO_FACTOR_SIGN_IN_ERRORS.REQUIRED) {
+          setNeedsCode(true);
+        } else if (result?.error === TWO_FACTOR_SIGN_IN_ERRORS.INVALID) {
+          setTwoFactorCode('');
+          setError("That code didn't work. Use the newest code from your app, or one of your backup codes.");
+        } else if (result?.error === 'EMAIL_NOT_VERIFIED') {
           setUnverifiedEmail(email.trim());
           setError('Please verify your email address before signing in.');
         } else {
@@ -249,7 +261,7 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
     } finally {
       setLoading(false);
     }
-  }, [validate, email, password, name, mode, focus, onLogin]);
+  }, [validate, email, password, name, mode, focus, onLogin, needsCode, twoFactorCode]);
 
   const handleDemo = useCallback(async () => {
     setLoading(true);
@@ -274,6 +286,8 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
   const toggleMode = () => {
     setMode(m => (m === 'signin' ? 'signup' : 'signin'));
     setError('');
+    setNeedsCode(false);
+    setTwoFactorCode('');
     setUnverifiedEmail(null);
   };
 
@@ -375,7 +389,8 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
             inputMode="email"
             placeholder="you@company.com"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            // A different account may not use two-step sign-in: ask the server again.
+            onChange={e => { setEmail(e.target.value); setNeedsCode(false); setTwoFactorCode(''); }}
             onFocus={() => setFocused('email')}
             onBlur={() => setFocused(null)}
             className={cn(INPUT_BASE, focused === 'email' && INPUT_FOCUS)}
@@ -400,7 +415,7 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
               type={showPw ? 'text' : 'password'}
               placeholder={mode === 'signup' ? 'Create a password' : 'Enter your password'}
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={e => { setPassword(e.target.value); setNeedsCode(false); setTwoFactorCode(''); }}
               onFocus={() => setFocused('password')}
               onBlur={() => setFocused(null)}
               className={cn(INPUT_BASE, 'pr-11', focused === 'password' && INPUT_FOCUS)}
@@ -419,6 +434,28 @@ function AuthFormPanel({ density, showBrand, onLogin, onDemoLogin, initialMode, 
           </div>
           {mode === 'signup' && <p id={ids.passwordHint} className={FIELD_HINT}>{PASSWORD_POLICY_HINT}</p>}
         </div>
+
+        {mode === 'signin' && needsCode && (
+          <div>
+            <label htmlFor={ids.code} className={cn(LABEL_BLOCK, d.labelGap)}>Code from your authenticator app</label>
+            <input
+              id={ids.code}
+              type="text"
+              inputMode="text"
+              autoComplete="one-time-code"
+              autoFocus
+              placeholder="123456"
+              maxLength={32}
+              value={twoFactorCode}
+              onChange={e => setTwoFactorCode(e.target.value)}
+              onFocus={() => setFocused('code')}
+              onBlur={() => setFocused(null)}
+              className={cn(INPUT_BASE, focused === 'code' && INPUT_FOCUS)}
+              aria-describedby={ids.codeHint}
+            />
+            <p id={ids.codeHint} className={FIELD_HINT}>Two-step sign-in is on for this account. No phone? Enter one of your backup codes.</p>
+          </div>
+        )}
 
         {error && (
           <div id={ids.error} role="alert" className={ERROR_BOX}>

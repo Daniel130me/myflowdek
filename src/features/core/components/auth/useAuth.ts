@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { toAccountFocus, DEFAULT_ACCOUNT_FOCUS, type AccountFocus } from '@/shared/account/account-focus';
+import { TWO_FACTOR_SIGN_IN_ERRORS } from '@/shared/auth/two-factor';
 import {
   ONBOARDING_STORAGE_KEY,
   DEFAULT_JOB_TITLE_FALLBACK,
@@ -102,7 +103,7 @@ export function useAuth() {
    * Returns { ok, error } so callers can handle failures without redirecting.
    */
   const login = useCallback(
-    async (email: string, password: string, name?: string, focus: AccountFocus = DEFAULT_ACCOUNT_FOCUS): Promise<LoginResult> => {
+    async (email: string, password: string, name?: string, focus: AccountFocus = DEFAULT_ACCOUNT_FOCUS, twoFactorCode?: string): Promise<LoginResult> => {
       const cleanEmail = email.trim().toLowerCase();
 
       // If a name is supplied, treat this as a registration request first.
@@ -125,6 +126,8 @@ export function useAuth() {
       const result = await signIn('credentials', {
         email: cleanEmail,
         password,
+        // Second try for accounts with two-step sign-in on.
+        ...(twoFactorCode ? { code: twoFactorCode } : {}),
         redirect: false,
       });
 
@@ -134,6 +137,10 @@ export function useAuth() {
         // verify notice with a resend action.
         if (result.error === 'EMAIL_NOT_VERIFIED') {
           return { ok: false, error: 'EMAIL_NOT_VERIFIED' };
+        }
+        // Two-step sign-in: the login page asks for (or re-asks for) a code.
+        if ((Object.values(TWO_FACTOR_SIGN_IN_ERRORS) as string[]).includes(result.error)) {
+          return { ok: false, error: result.error };
         }
         // Registration path: the account WAS created, but the immediate
         // sign-in failed (e.g. the register attempt already consumed part of

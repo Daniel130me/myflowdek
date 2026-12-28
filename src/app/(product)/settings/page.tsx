@@ -14,6 +14,8 @@ import { dataColorStyle } from '@/features/core/model/palette';
 import { cn } from '@/lib/utils';
 import { SettingsSection } from '@/features/core/components/settings/SettingsSection';
 import { AccountSettings } from '@/features/core/components/settings/AccountSettings';
+import { AccountSecuritySettings } from '@/features/account/AccountSecuritySettings';
+import { WorkspaceActivityLog } from '@/features/workspaces/WorkspaceActivityLog';
 import { TimeAndCheckInSettings } from '@/features/core/components/settings/TimeAndCheckInSettings';
 import { describeLocalTime } from '@/shared/time/time-zone';
 import { extractErrorMessage } from '@/lib/api-client';
@@ -308,6 +310,8 @@ export default function WorkspaceSettingsPage() {
           <AccountSettings />
           {/* Time zone (so dates and nudges follow the person's own clock) and check-ins. */}
           <TimeAndCheckInSettings />
+          {/* Sign-in email, two-step sign-in, optional emails, export and delete. */}
+          <AccountSecuritySettings />
         </div>
       </div>
     );
@@ -329,6 +333,9 @@ export default function WorkspaceSettingsPage() {
 
         {/* Time zone (so dates and nudges follow the person's own clock) and check-ins. */}
         <TimeAndCheckInSettings />
+
+        {/* Sign-in email, two-step sign-in, optional emails, export and delete. */}
+        <AccountSecuritySettings />
 
         {/* Page guides hidden with their × can be brought back here. */}
         <SettingsSection title="Page guides" icon={Lightbulb}>
@@ -520,6 +527,9 @@ export default function WorkspaceSettingsPage() {
             <div className="text-[13px] text-muted-foreground">No pending invitations.</div>
           )}
         </SettingsSection>
+
+        {/* Who changed what across the workspace (owners and admins). */}
+        {canManageInvitations && <WorkspaceActivityLog workspaceId={workspaceId} />}
 
         {/* Danger Zone */}
         {isOwner && (

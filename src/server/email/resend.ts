@@ -8,6 +8,8 @@ export interface ResendEmailPayload {
   html?: string;
   /** Where replies go (Resend's `reply_to`), e.g. the person who wrote in. */
   reply_to?: string;
+  /** Extra headers, e.g. List-Unsubscribe. */
+  headers?: Record<string, string>;
 }
 
 export type ResendFetch = (
