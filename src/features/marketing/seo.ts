@@ -107,7 +107,8 @@ export function landingJsonLd(): Record<string, unknown> {
         '@id': `${siteUrl}/#organization`,
         name: SITE_NAME,
         url: siteUrl,
-        logo: `${siteUrl}/icon.svg`,
+        // Search engines want a raster logo of at least 112px, not an SVG.
+        logo: `${siteUrl}/icons/icon-512.png`,
       },
       {
         '@type': 'WebSite',

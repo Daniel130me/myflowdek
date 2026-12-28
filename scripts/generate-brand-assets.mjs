@@ -5,14 +5,21 @@
  *
  * Run after changing the mark:  node scripts/generate-brand-assets.mjs
  * The outputs are committed, so the build does not depend on this script.
+ * The three src/app files are Next.js file-based icons: Next.js adds their
+ * <link> tags to every page with a content hash, so browsers fetch the new
+ * file when the mark changes. Don't also set `icons` in the root layout's
+ * metadata: that replaces these links.
  *
- *   src/app/icon.svg              browser tab icon (favicon)
+ *   src/app/icon.svg              browser tab icon for current browsers
+ *   src/app/favicon.ico           16/32/48px tab icon for browsers, bookmarks
+ *                                 and search results that only ask /favicon.ico
+ *   src/app/apple-icon.png        iPhone/iPad home-screen icon: opaque square,
+ *                                 iOS rounds the corners itself
  *   public/logo.svg               the mark as a file (emails, notifications)
  *   public/icons/icon-192.png     installed-app icons ("any")
  *   public/icons/icon-512.png
  *   public/icons/maskable-512.png full-bleed square; bars kept inside the 80%
  *                                 safe zone Android may crop to a circle
- *   public/icons/apple-touch-icon.png  opaque square, iOS rounds it itself
  *   public/icons/badge-96.png     white bars on transparent: the Android
  *                                 status bar shows badges as a silhouette
  *   public/og-image.jpg           link preview: the new mark is drawn over
@@ -30,6 +37,8 @@ const GRID = mark.viewBox;
 const OG_MARK = { x: 72, y: 56, size: 64 };
 /** Maskable icons: shrink the bars about the centre to stay in the safe zone. */
 const MASKABLE_SCALE = 0.8;
+/** Sizes packed into favicon.ico: tab (16), high-density tab (32), Windows shortcuts (48). */
+const FAVICON_SIZES = [16, 32, 48];
 
 function bars({ scale = 1, color = mark.barColor } = {}) {
   const centre = GRID / 2;
@@ -59,13 +68,47 @@ function badgeSvg(size) {
 
 const png = (svg, file) => sharp(Buffer.from(svg)).png().toFile(path.join(ROOT, file));
 
+/**
+ * Packs PNG images into one .ico file. Every browser since IE Vista reads
+ * PNG-encoded ICO entries, so no BMP conversion is needed.
+ * Layout: 6-byte header, one 16-byte directory entry per image, then the PNGs.
+ */
+function packIco(images) {
+  const HEADER_BYTES = 6;
+  const ENTRY_BYTES = 16;
+  const header = Buffer.alloc(HEADER_BYTES);
+  header.writeUInt16LE(0, 0); // reserved
+  header.writeUInt16LE(1, 2); // type 1 = icon
+  header.writeUInt16LE(images.length, 4);
+
+  let offset = HEADER_BYTES + ENTRY_BYTES * images.length;
+  const entries = images.map(({ size, data }) => {
+    const entry = Buffer.alloc(ENTRY_BYTES);
+    entry.writeUInt8(size >= 256 ? 0 : size, 0); // width (0 means 256)
+    entry.writeUInt8(size >= 256 ? 0 : size, 1); // height
+    entry.writeUInt8(0, 2); // no palette
+    entry.writeUInt8(0, 3); // reserved
+    entry.writeUInt16LE(1, 4); // colour planes
+    entry.writeUInt16LE(32, 6); // bits per pixel
+    entry.writeUInt32LE(data.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    offset += data.length;
+    return entry;
+  });
+  return Buffer.concat([header, ...entries, ...images.map((image) => image.data)]);
+}
+
 await mkdir(path.join(ROOT, 'public/icons'), { recursive: true });
 await writeFile(path.join(ROOT, 'src/app/icon.svg'), markSvg());
 await writeFile(path.join(ROOT, 'public/logo.svg'), markSvg());
 await png(markSvg({ size: 192 }), 'public/icons/icon-192.png');
 await png(markSvg({ size: 512 }), 'public/icons/icon-512.png');
 await png(markSvg({ size: 512, tileRadius: 0, scale: MASKABLE_SCALE }), 'public/icons/maskable-512.png');
-await png(markSvg({ size: 180, tileRadius: 0 }), 'public/icons/apple-touch-icon.png');
+await png(markSvg({ size: 180, tileRadius: 0 }), 'src/app/apple-icon.png');
+const faviconImages = await Promise.all(
+  FAVICON_SIZES.map(async (size) => ({ size, data: await sharp(Buffer.from(markSvg({ size }))).png().toBuffer() })),
+);
+await writeFile(path.join(ROOT, 'src/app/favicon.ico'), packIco(faviconImages));
 await png(badgeSvg(96), 'public/icons/badge-96.png');
 
 const ogPath = path.join(ROOT, 'public/og-image.jpg');
@@ -73,4 +116,4 @@ const ogMark = await sharp(Buffer.from(markSvg({ size: OG_MARK.size }))).png().t
 const og = await sharp(ogPath).composite([{ input: ogMark, left: OG_MARK.x, top: OG_MARK.y }]).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
 await writeFile(ogPath, og);
 
-console.log('Brand assets written: icon.svg, logo.svg, app icons, og-image.jpg');
+console.log('Brand assets written: icon.svg, favicon.ico, apple-icon.png, logo.svg, app icons, og-image.jpg');

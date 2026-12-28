@@ -22,3 +22,28 @@ for (const file of ['src/app/icon.svg', 'public/logo.svg']) {
     }
   });
 }
+
+/**
+ * favicon.ico serves browsers, bookmarks and search results that only ask for
+ * /favicon.ico. Read its directory to check the expected sizes are packed.
+ */
+test('src/app/favicon.ico holds the 16, 32 and 48px icons', () => {
+  const ico = readFileSync(path.join(process.cwd(), 'src/app/favicon.ico'));
+  const ICON_TYPE = 1;
+  const HEADER_BYTES = 6;
+  const ENTRY_BYTES = 16;
+  assert.equal(ico.readUInt16LE(2), ICON_TYPE, 'ICO header type');
+  const count = ico.readUInt16LE(4);
+  const sizes = Array.from({ length: count }, (_, i) => ico.readUInt8(HEADER_BYTES + i * ENTRY_BYTES));
+  assert.deepEqual(sizes, [16, 32, 48]);
+});
+
+/**
+ * Setting `icons` in the root layout's metadata replaces Next.js's file-based
+ * icons (favicon.ico, icon.svg, apple-icon.png), which removed the tab icon
+ * link from every page and left browsers showing the old logo.
+ */
+test('root layout leaves icons to the files in src/app', () => {
+  const layout = readFileSync(path.join(process.cwd(), 'src/app/layout.tsx'), 'utf8');
+  assert.doesNotMatch(layout, /^\s*icons\s*:/m, 'remove `icons` from the root metadata');
+});

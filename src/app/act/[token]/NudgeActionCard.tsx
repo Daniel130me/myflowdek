@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Check, X, Layers } from 'lucide-react';
+import { Check, X } from 'lucide-react';
+import { BrandMark } from '@/components/brand/BrandMark';
 import type { NudgeSummary } from '@/server/nudges/nudge-summary';
 import { routes } from '@/shared/navigation/routes';
 import { cn } from '@/lib/utils';
@@ -16,7 +17,7 @@ const BUTTON = 'flex min-h-12 flex-1 cursor-pointer items-center justify-center 
 function Brand() {
   return (
     <div className="mb-5 flex items-center gap-2">
-      <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary"><Layers size={13} color="#FFFFFF" /></div>
+      <BrandMark size="xs" />
       <span className="text-sm font-extrabold tracking-[-0.2px]">Swifter Manager</span>
     </div>
   );

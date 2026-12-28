@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Layers } from 'lucide-react';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { verifyNudgeToken } from '@/server/nudges/action-token';
 import { loadTokenCheckIn } from '@/server/check-ins/check-in.service';
 import { routes } from '@/shared/navigation/routes';
@@ -26,7 +26,7 @@ export default async function CheckInPage({ params }: { params: Promise<{ token:
     <main className="flex min-h-dvh justify-center bg-background px-4 py-10 text-foreground">
       <div className="w-full max-w-[520px]">
         <div className="mb-5 flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary"><Layers size={13} color="#FFFFFF" /></div>
+          <BrandMark size="xs" />
           <span className="text-sm font-extrabold tracking-[-0.2px]">Swifter Manager</span>
         </div>
         {!checkIn ? (
