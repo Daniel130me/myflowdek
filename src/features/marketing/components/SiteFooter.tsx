@@ -6,7 +6,7 @@ import { routes } from '@/shared/navigation/routes';
 import { MARKETING_NAV_LINKS } from '../landing-content';
 
 /**
- * Public site footer: brand note, product links, legal links. A Server
+ * Public site footer: brand note, product links, support links, legal links. A Server
  * Component — it ships no JavaScript to the browser.
  */
 export function SiteFooter() {
@@ -14,7 +14,7 @@ export function SiteFooter() {
 
   return (
     <footer className="border-t border-border bg-card">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2.5">
             <BrandMark size="sm" />
@@ -40,6 +40,22 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+          </ul>
+        </nav>
+
+        <nav aria-label="Support">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-faint">Support</h2>
+          <ul className="mt-4 flex flex-col gap-2.5 text-sm">
+            <li>
+              <Link href={routes.help()} className="text-muted-foreground no-underline transition-colors hover:text-foreground">
+                Help centre
+              </Link>
+            </li>
+            <li>
+              <Link href={routes.contact()} className="text-muted-foreground no-underline transition-colors hover:text-foreground">
+                Contact us
+              </Link>
+            </li>
           </ul>
         </nav>
 

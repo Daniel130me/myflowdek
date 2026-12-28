@@ -72,6 +72,9 @@ export function LegalDocument({ doc }: { doc: LegalDocumentData }) {
           <Link href={routes.privacy()} className="font-semibold text-primary no-underline">
             Privacy Policy
           </Link>
+          <Link href={routes.contact()} className="font-semibold text-primary no-underline">
+            Contact us
+          </Link>
           <Link href={routes.login()} className="text-muted-foreground no-underline">
             Back to Swifter Manager
           </Link>

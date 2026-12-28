@@ -6,15 +6,30 @@
  * LegalDocument renders both documents with one shared presentation.
  *
  * Operators: review this copy with counsel before launch and update
- * LEGAL_CONTACT_EMAIL / LEGAL_LAST_UPDATED to match how you actually
- * operate the service.
+ * LEGAL_LAST_UPDATED whenever the wording changes.
+ *
+ * The contact details come from the support address platform setting (see
+ * server/support/support-contact.ts), so the documents are built per request
+ * by termsDoc() / privacyDoc() rather than being fixed strings.
  */
 
-/** Published contact address used inside both documents (single source). */
-export const LEGAL_CONTACT_EMAIL = 'kosokodaniel@gmail.com';
-
 /** ISO date shown as "Last updated" on both documents. */
-export const LEGAL_LAST_UPDATED = '2026-09-09';
+export const LEGAL_LAST_UPDATED = '2026-12-28';
+
+/** How people reach us, as the legal pages state it. */
+export interface LegalContact {
+  /** The support address, or null when none is published yet. */
+  email: string | null;
+  /** Absolute address of the contact page, e.g. https://swiftermanager.com/contact. */
+  contactPageUrl: string;
+}
+
+/** One sentence naming every way to reach us. */
+function contactSentence(contact: LegalContact): string {
+  return contact.email
+    ? `email us at ${contact.email} or use the contact page at ${contact.contactPageUrl}`
+    : `use the contact page at ${contact.contactPageUrl}`;
+}
 
 export interface LegalSection {
   heading: string;
@@ -28,7 +43,8 @@ export interface LegalDocumentData {
   sections: LegalSection[];
 }
 
-export const TERMS_DOC: LegalDocumentData = {
+export function termsDoc(contact: LegalContact): LegalDocumentData {
+  return {
   title: 'Terms of Service',
   intro:
     'These Terms of Service ("Terms") govern your access to and use of Swifter Manager, a workflow and project management service. By creating an account, accessing, or using Swifter Manager, you agree to be bound by these Terms. If you do not agree, do not use the service.',
@@ -62,56 +78,64 @@ export const TERMS_DOC: LegalDocumentData = {
       ],
     },
     {
-      heading: '5. Subscriptions, billing and cancellation',
+      heading: '5. Fees and paid plans',
       paragraphs: [
-        'Some Swifter Manager features may be offered on a paid subscription basis. If you purchase a subscription, you agree to pay the fees stated at checkout, which are processed by our third-party payment providers. Subscriptions renew automatically for successive billing periods unless cancelled before the renewal date.',
-        'You may cancel a paid subscription at any time from your billing settings; cancellation stops future charges. Except where required by law, fees already paid are non-refundable. If we make a material adverse change to a paid feature, we will give you reasonable advance notice so you can cancel before the change takes effect.',
+        'Swifter Manager is currently free to use. If we introduce paid plans, we will tell you in advance, show the price before you agree to pay, and you will not be charged unless you choose a paid plan.',
       ],
     },
     {
-      heading: '6. Service availability and support',
+      heading: '6. Talent network payments',
+      paragraphs: [
+        'Clients and freelancers can agree work through the Talent network. Payments for that work are processed by our third-party payment provider. A client pays for a milestone before work on it starts; the money is held and released to the freelancer when the client approves the milestone. Any platform fee is shown to the client before they pay.',
+        'Freelancers are independent and are not employed by Swifter Manager. Swifter Manager is not a party to the agreement between a client and a freelancer, but if either side raises a dispute about held money, we review it and, based on what both sides provide, release the held money to the freelancer, return it to the client, or let the contract continue with the money still held.',
+      ],
+    },
+    {
+      heading: '7. Service availability and support',
       paragraphs: [
         'We aim to keep Swifter Manager available and performant, and we maintain backups of workspace data. The service is nonetheless provided "as is" and "as available"; we do not promise that it will be uninterrupted or error-free. We may make functional changes, and may discontinue features that are demonstrably unused, with notice where practical.',
         'Scheduled maintenance and urgent security fixes may temporarily limit availability. Where an incident materially affects the service, we will communicate status through the product or the channels we publish.',
       ],
     },
     {
-      heading: '7. Intellectual property',
+      heading: '8. Intellectual property',
       paragraphs: [
         'Swifter Manager, including its software, design, branding, and documentation, is protected by intellectual-property laws. Except for the limited rights expressly granted in these Terms, we retain all rights in the service. You may not copy, modify, or create derivative works of Swifter Manager, or reverse-engineer it except where such restriction is prohibited by law.',
       ],
     },
     {
-      heading: '8. Disclaimers and limitation of liability',
+      heading: '9. Disclaimers and limitation of liability',
       paragraphs: [
         'To the maximum extent permitted by law, we disclaim all implied warranties, including merchantability, fitness for a particular purpose, and non-infringement. We are not responsible for the accuracy of Content submitted by users, or for decisions you make based on that Content.',
         'To the maximum extent permitted by law, our aggregate liability arising out of or relating to the service is limited to the amounts you paid us for the service in the twelve months before the event giving rise to the claim. We are not liable for indirect, incidental, special, consequential, or punitive damages, or for lost profits, revenue, or data, even if advised of the possibility of such damages.',
       ],
     },
     {
-      heading: '9. Termination',
+      heading: '10. Termination',
       paragraphs: [
         'You may stop using Swifter Manager and delete your account at any time. We may suspend or terminate your access with notice where practical if you materially breach these Terms, create legal or security exposure for us or others, or fail to pay fees when due.',
         'On termination, your workspace and Content may be permanently deleted after any retention window we publish in the Privacy Policy. It is your responsibility to export Content you wish to keep before termination.',
       ],
     },
     {
-      heading: '10. Changes to these Terms',
+      heading: '11. Changes to these Terms',
       paragraphs: [
         'We may update these Terms as the service evolves. If a change materially reduces your rights, we will notify you through the service or by email before it takes effect. Continuing to use Swifter Manager after the effective date of an update means you accept the updated Terms.',
       ],
     },
     {
-      heading: '11. Contact and governing terms',
+      heading: '12. Contact and governing terms',
       paragraphs: [
-        'Questions, complaints, and legal notices about these Terms can be sent to us. We will acknowledge and work to resolve any good-faith complaint promptly.',
+        `For questions, complaints and legal notices about these Terms, ${contactSentence(contact)}. We will acknowledge and work to resolve any good-faith complaint promptly.`,
         'These Terms are governed by the laws applicable at our principal place of business, without regard to conflict-of-law rules. If any provision of these Terms is found unenforceable, the remaining provisions stay in force.',
       ],
     },
   ],
-};
+  };
+}
 
-export const PRIVACY_DOC: LegalDocumentData = {
+export function privacyDoc(contact: LegalContact): LegalDocumentData {
+  return {
   title: 'Privacy Policy',
   intro:
     'This Privacy Policy explains how Swifter Manager collects, uses, shares, and protects personal data when you use the Swifter Manager service, and the choices you have. Swifter Manager is the data controller for account and billing data, and processes workspace Content on behalf of the workspace owner.',
@@ -120,13 +144,16 @@ export const PRIVACY_DOC: LegalDocumentData = {
       heading: '1. Data we collect',
       paragraphs: [
         'Account data: when you register we collect your name, email address, and a securely hashed password. If you are invited to a workspace, we process the email address the invitation was sent to, plus any profile details you later add.',
+        'Sign in with Google: if you choose to sign in with Google, Google shares your name, email address and Google account identifier with us. We never receive your Google password.',
         'Content and usage data: you and your workspace members submit projects, tasks, comments, files, time logs and similar records, which we store and process to operate the service for you. We also keep security-relevant logs (for example sign-in events and rate-limit counters) and basic device/browser information needed to render the application.',
+        'Talent network data: if you create a freelancer profile, the details you add (such as your title, skills, rate, availability and portfolio) are shown to clients on the Talent network. Bank details you add for payouts are stored encrypted and used only to send you payouts. Clients\' card and bank payments are handled by our payment provider; we do not receive or store full card numbers. We keep records of payments, held amounts, payouts, refunds and disputes.',
+        'Support and diagnostics: when you contact us or send feedback, we keep your message, name, email address and, for in-app feedback, the page you were on. When something breaks, we keep an error report with the error text (with email addresses removed) and the page path, without the rest of the address. We also count which areas of the app are used each day and on which days each person used the app, to understand what to improve. This is done by Swifter Manager itself; we use no third-party analytics or advertising tools.',
       ],
     },
     {
       heading: '2. How we use data',
       paragraphs: [
-        'We use personal data to: provide and secure the service (authentication, sessions, preventing abuse, enforcing rate limits); operate workspace features you interact with; send transactional email such as invitations, email verification, and password resets; and, where a plan is paid, handle billing through our payment providers.',
+        'We use personal data to: provide and secure the service (authentication, sessions, preventing abuse, enforcing rate limits); operate workspace features you interact with; send transactional email such as invitations, email verification, and password resets; handle Talent network payments and payouts; answer support messages; and find and fix errors.',
         'We do not sell personal data, and we do not use your workspace Content to advertise to you or to train third-party AI models.',
       ],
     },
@@ -139,7 +166,7 @@ export const PRIVACY_DOC: LegalDocumentData = {
     {
       heading: '4. Sharing and processors',
       paragraphs: [
-        'We share personal data only with the categories of providers needed to run the service, bound by contract to process it only on our instructions: hosting and database providers; transactional email delivery (currently Resend); payment processors where a paid plan is purchased; and file-integration providers you explicitly connect, such as Google Drive.',
+        'We share personal data only with the categories of providers needed to run the service, bound by contract to process it only on our instructions: hosting and database providers; transactional email delivery (currently Resend); our payment provider for Talent network payments and payouts (currently Flutterwave); Google, if you choose to sign in with Google; and file-integration providers you explicitly connect, such as Google Drive.',
         'We may also disclose data where required by law or to protect the rights, property, or safety of Swifter Manager, our users, or the public, subject to applicable legal safeguards. A workspace owner\'s administrators can see Content and member details within their workspace, consistent with how the product works.',
       ],
     },
@@ -178,8 +205,9 @@ export const PRIVACY_DOC: LegalDocumentData = {
       heading: '10. Changes and contact',
       paragraphs: [
         'We will update this policy as our processing changes and publish the new version here with a revised "last updated" date. Material changes affecting your rights will be communicated through the service or by email.',
-        `Privacy requests and questions can be sent to: ${LEGAL_CONTACT_EMAIL}. We aim to respond within 30 days.`,
+        `For privacy requests and questions, ${contactSentence(contact)}. We aim to respond within 30 days.`,
       ],
     },
   ],
-};
+  };
+}

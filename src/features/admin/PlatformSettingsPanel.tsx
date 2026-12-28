@@ -10,7 +10,7 @@ import { formatDateTime } from '@/shared/utils/format';
 interface SettingView {
   key: string;
   label: string;
-  group: 'payments' | 'signIn';
+  group: 'payments' | 'signIn' | 'support';
   input: 'number' | 'text' | 'secret' | 'provider';
   secret: boolean;
   source: 'admin' | 'server' | 'default' | 'unset';
@@ -43,6 +43,12 @@ const GROUPS: Array<{ id: SettingView['group']; title: string; help: (origin: st
     title: 'Sign in with Google',
     help: (origin) =>
       `With nothing saved here, sign-in uses the Google Drive client from the server settings, so the same keys work for both. That client needs this authorized redirect URI in Google Cloud Console: ${origin}/api/auth/callback/google. To use a different client, save both its ID and secret here.`,
+  },
+  {
+    id: 'support',
+    title: 'Support',
+    help: () =>
+      'Shown on the contact page and in the privacy policy. Contact messages, feedback and error alerts are emailed here. With none set, alerts go to the super admins and the contact page shows only its form.',
   },
 ];
 

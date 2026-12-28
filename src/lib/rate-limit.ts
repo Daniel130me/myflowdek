@@ -34,6 +34,9 @@ export const RATE_LIMITS = {
   bulkAction: { maxRequests: 10, windowMs: 60_000 }, // 10 per minute
   nudgeAction: { maxRequests: 20, windowMs: 60_000 }, // 20 per minute per IP — one-tap approve/reject links
   generalMutation: { maxRequests: 60, windowMs: 60_000 }, // 60 per minute (fallback)
+  supportMessage: { maxRequests: 5, windowMs: 10 * 60_000 }, // 5 contact/feedback messages per 10 minutes per sender
+  errorReport: { maxRequests: 20, windowMs: 60_000 }, // 20 browser error reports per minute per IP
+  usagePing: { maxRequests: 60, windowMs: 60_000 }, // 60 usage pings per minute per person (one per area per day is normal)
 } as const;
 
 const buckets = new Map<string, Bucket>();

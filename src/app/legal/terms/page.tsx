@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import { LegalDocument } from '../legal-document';
-import { TERMS_DOC } from '../legal-content';
+import { termsDoc } from '../legal-content';
+import { legalContact } from '../legal-contact';
+
+/** The contact details are a platform setting, so the page reads them on each request. */
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Terms of Service — Swifter Manager',
@@ -11,6 +15,6 @@ export const metadata: Metadata = {
 };
 
 /** Public, session-free Terms of Service page linked from the auth layouts. */
-export default function TermsOfServicePage() {
-  return <LegalDocument doc={TERMS_DOC} />;
+export default async function TermsOfServicePage() {
+  return <LegalDocument doc={termsDoc(await legalContact())} />;
 }

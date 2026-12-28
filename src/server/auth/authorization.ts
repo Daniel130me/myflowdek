@@ -4,6 +4,7 @@ import { db } from '@/server/db/client';
 import type { WorkspaceRole, ProjectRole } from '@prisma/client';
 import { PROJECT_PERMISSIONS, WORKSPACE_PERMISSIONS } from './capabilities';
 import type { ProjectCapability, WorkspaceCapability } from './capabilities';
+import { recordServerError } from '@/server/errors/error-report.service';
 
 /**
  * Server-side authorization helpers for Swifter Manager.
@@ -331,6 +332,8 @@ export function authErrorResponse(error: unknown): Response {
   }
   // Unexpected errors get a generic 500 — never expose internals.
   console.error('[auth] unexpected error:', error);
+  // Keep it for the admin page and alert the team (never throws).
+  void recordServerError(error);
   return new Response(JSON.stringify({ error: 'An unexpected error occurred' }), {
     status: 500,
     headers: { 'Content-Type': 'application/json' },

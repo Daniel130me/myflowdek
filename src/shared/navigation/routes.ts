@@ -34,6 +34,11 @@ export const routes = {
   pricing: () => '/pricing',
   security: () => '/security',
   freelancers: () => '/freelancers',
+  /** Public contact page: the support address and a contact form. */
+  contact: () => '/contact',
+  /** Public help centre. */
+  help: () => '/help',
+  helpArticle: (slug: string) => `/help/${encodeURIComponent(slug)}`,
 
   // Top-level product routes
   projects: () => '/projects',

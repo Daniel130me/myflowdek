@@ -5,7 +5,8 @@ import { decryptCredential, encryptCredential } from '@/server/storage/crypto';
 
 /**
  * Platform settings a super admin changes from the admin page: payments
- * (fee, provider, provider keys) and sign-in (Google client).
+ * (fee, provider, provider keys), sign-in (Google client) and support (the
+ * address people can write to).
  *
  * Each setting resolves in this order:
  *   1. the value saved on the admin page (a PlatformSetting row),
@@ -48,7 +49,7 @@ const MIN_WEBHOOK_HASH_LENGTH = 16;
 const MIN_OAUTH_SECRET_LENGTH = 20;
 
 /** Sections of the admin page a setting appears in. */
-export type SettingGroup = 'payments' | 'signIn';
+export type SettingGroup = 'payments' | 'signIn' | 'support';
 /** Which kind of field the admin page shows for a setting. */
 export type SettingInput = 'number' | 'text' | 'secret' | 'provider';
 
@@ -157,6 +158,19 @@ export const PLATFORM_SETTINGS = {
     secret: true,
     schema: z.string().trim().min(MIN_OAUTH_SECRET_LENGTH, 'Paste the client secret from Google Cloud Console.').max(200),
     parse: parseText,
+    defaultValue: null,
+  } satisfies SettingDefinition<string>,
+  supportEmail: {
+    label: 'Support email address',
+    group: 'support',
+    input: 'text',
+    envVars: ['SUPPORT_EMAIL'],
+    secret: false,
+    schema: z.string().trim().toLowerCase().email('Enter an email address, e.g. support@swiftermanager.com.').max(254),
+    parse: (raw) => {
+      const value = raw.trim().toLowerCase();
+      return z.string().email().safeParse(value).success ? value : null;
+    },
     defaultValue: null,
   } satisfies SettingDefinition<string>,
 } as const;

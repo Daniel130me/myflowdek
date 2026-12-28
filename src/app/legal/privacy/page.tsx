@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import { LegalDocument } from '../legal-document';
-import { PRIVACY_DOC } from '../legal-content';
+import { privacyDoc } from '../legal-content';
+import { legalContact } from '../legal-contact';
+
+/** The contact details are a platform setting, so the page reads them on each request. */
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy — Swifter Manager',
@@ -11,6 +15,6 @@ export const metadata: Metadata = {
 };
 
 /** Public, session-free Privacy Policy page linked from the auth layouts. */
-export default function PrivacyPolicyPage() {
-  return <LegalDocument doc={PRIVACY_DOC} />;
+export default async function PrivacyPolicyPage() {
+  return <LegalDocument doc={privacyDoc(await legalContact())} />;
 }
