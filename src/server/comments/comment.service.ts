@@ -208,22 +208,32 @@ export async function createComment(
     }
 
     // Notify @mentioned users using structured user IDs (from UI autocomplete).
-    // This replaces the old text-based @word parsing which was unreliable.
-    if (input.mentionedUserIds && input.mentionedUserIds.length > 0) {
-      const authorName = await db.user.findUnique({
-        where: { id: authorId },
-        select: { name: true },
-      }).then(u => u?.name ?? 'Someone').catch(() => 'Someone');
+    // Only members of this project are notified: the ids come from the
+    // client, so without this check anyone could send "mentioned you"
+    // notices to any account. One query checks every id at once.
+    const mentionCandidates = Array.from(new Set(input.mentionedUserIds ?? [])).filter(id => id !== authorId);
+    if (mentionCandidates.length > 0) {
+      const mentionedMembers = await db.projectMember.findMany({
+        where: { projectId, userId: { in: mentionCandidates } },
+        select: { userId: true },
+      });
+      if (mentionedMembers.length > 0) {
+        const authorName = await db.user.findUnique({
+          where: { id: authorId },
+          select: { name: true },
+        }).then(u => u?.name ?? 'Someone').catch(() => 'Someone');
 
-      for (const mentionedUserId of input.mentionedUserIds) {
-        if (mentionedUserId !== authorId) {
-          // Create the CommentMention record (structured, not text-parsed).
-          await db.commentMention.create({
-            data: { commentId: comment.id, userId: mentionedUserId },
-          }).catch(() => {}); // Ignore duplicate PK errors.
+        // Structured mention records in one insert; duplicates are skipped.
+        // A failure here must not fail the request: the comment is already
+        // saved, and an error would make the client post it a second time.
+        await db.commentMention.createMany({
+          data: mentionedMembers.map(({ userId }) => ({ commentId: comment.id, userId })),
+          skipDuplicates: true,
+        }).catch(error => console.error('Could not record comment mentions', error));
 
+        for (const { userId } of mentionedMembers) {
           await createNotification(
-            mentionedUserId,
+            userId,
             NOTIFICATION_TYPES.MENTIONED,
             `${authorName} mentioned you in a comment`,
             { actorId: authorId, projectId, taskId: input.taskId },
