@@ -139,8 +139,10 @@ export function sectionTitleFor(pathname: string, freelancerView: boolean): stri
     const match = [...FREELANCER_NAV, ...FREELANCER_EXTRA_NAV].find((item) => startsWith(item.href()));
     if (match) return match.label;
   }
-  if (startsWith(routes.today())) return 'Today';
-  if (startsWith(routes.talentDirectory())) return 'Talent Network';
+  // Workspace-level pages (Inbox, Goals, Budget…) are titled by their own
+  // nav label, so the phone top bar never calls them "All Projects".
+  const workspacePage = NAV.find(item => !item.requiresProject && startsWith(item.href()));
+  if (workspacePage) return workspacePage.label;
   if (startsWith(routes.settings())) return 'Settings';
   return 'All Projects';
 }
