@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Layers } from 'lucide-react';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { routes } from '@/shared/navigation/routes';
 import { LEGAL_LAST_UPDATED, type LegalDocumentData } from './legal-content';
 
@@ -31,9 +31,7 @@ export function LegalDocument({ doc }: { doc: LegalDocumentData }) {
       {/* Branding header — same dark chrome as the auth layouts */}
       <header className="flex flex-wrap items-center justify-between gap-3 bg-linear-to-br from-[#1F2124] to-[#2D2F33] px-6 py-5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-[30px] w-[30px] items-center justify-center rounded-lg bg-accent-bright">
-            <Layers size={16} color="#FFFFFF" />
-          </div>
+          <BrandMark size="sm" />
           <span className="text-[17px] font-bold text-white">Swifter Manager</span>
         </div>
         <Link

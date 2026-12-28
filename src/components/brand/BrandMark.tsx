@@ -9,7 +9,7 @@ import mark from './brand-mark.json';
  * scripts/generate-brand-assets.mjs (favicon, logo.svg, app icons, link
  * preview image), so the mark can't drift between the app and those files.
  */
-const SIZES = { sm: 30, md: 32, lg: 36 } as const;
+const SIZES = { xs: 28, sm: 30, md: 32, lg: 36 } as const;
 
 export type BrandMarkSize = keyof typeof SIZES;
 

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { ArrowRight, ArrowLeft, Check, Users, Briefcase, Layers, Rocket, X, SkipForward, FileText } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Check, Users, Briefcase, Rocket, X, SkipForward, FileText } from 'lucide-react';
+import { BrandMark } from '@/components/brand/BrandMark';
 import { PROJECT_TEMPLATES } from '@/features/core/model/templates';
 import { addDateOnlyDays, addDateOnlyMonths, localDateString } from '@/shared/utils/date-only';
 import type { OnboardingData, UserProfile } from './useAuth';
@@ -178,9 +179,7 @@ export function OnboardingFlow({ user, onComplete, onSkip, submitting = false, s
       <div className="flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground">
         <div className="flex shrink-0 items-center justify-between border-b border-border bg-card px-4 py-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary">
-              <Layers size={13} color="#FFFFFF" />
-            </div>
+            <BrandMark size="xs" />
             <div>
               <div className="text-[13px] font-bold leading-tight text-foreground">{STEPS[step]}</div>
               <div className="text-[11px] font-medium text-muted-foreground">Step {step + 1} of {STEPS.length}</div>
@@ -219,9 +218,7 @@ export function OnboardingFlow({ user, onComplete, onSkip, submitting = false, s
     <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
       <div className="relative flex w-[280px] shrink-0 flex-col overflow-hidden bg-linear-to-b from-[#1F2124] to-[#2D2F33] px-7 py-10">
         <div className="mb-12 flex items-center gap-2">
-          <div className="flex h-[30px] w-[30px] items-center justify-center rounded-lg bg-primary">
-            <Layers size={15} color="#FFFFFF" />
-          </div>
+          <BrandMark size="sm" />
           <span className="text-base font-extrabold tracking-[-0.3px] text-white">Swifter Manager</span>
         </div>
         <div className="mb-8">
