@@ -1,27 +1,40 @@
-import React from 'react';
+import React, { useId } from 'react';
+import mark from './brand-mark.json';
 
 /**
- * The Swifter Manager logo mark: an orange rounded tile with a white square.
+ * The Swifter Manager logo mark ("Moving tasks"): three task bars stepping
+ * right on the orange tile, like cards moving across a board.
  *
- * One component so the sidebar, mobile drawer and public pages can't drift
- * apart. The same shape is drawn in `src/app/icon.svg` (the browser favicon),
- * which has to stay a static file, so keep the two in step.
+ * The shape lives in brand-mark.json, which also feeds
+ * scripts/generate-brand-assets.mjs (favicon, logo.svg, app icons, link
+ * preview image), so the mark can't drift between the app and those files.
  */
-const SIZES = {
-  sm: { tile: 'h-[30px] w-[30px] rounded-[9px]', dot: 'h-2.5 w-2.5 rounded-[3px]' },
-  md: { tile: 'h-8 w-8 rounded-[10px]', dot: 'h-3 w-3 rounded-[4px]' },
-} as const;
+const SIZES = { sm: 30, md: 32, lg: 36 } as const;
 
 export type BrandMarkSize = keyof typeof SIZES;
 
 export function BrandMark({ size = 'md' }: { size?: BrandMarkSize }) {
-  const { tile, dot } = SIZES[size];
+  // Unique per instance: several marks on one page must not share a gradient id.
+  const gradientId = useId();
+  const px = SIZES[size];
   return (
-    <div
+    <svg
+      width={px}
+      height={px}
+      viewBox={`0 0 ${mark.viewBox} ${mark.viewBox}`}
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center bg-linear-to-br from-[#FE8029] to-[#FF9F5A] shadow-[0_2px_8px_rgba(254,128,41,0.3)] ${tile}`}
+      className="shrink-0 drop-shadow-[0_2px_6px_rgba(254,128,41,0.3)]"
     >
-      <div className={`bg-white ${dot}`} />
-    </div>
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor={mark.tile.from} />
+          <stop offset="1" stopColor={mark.tile.to} />
+        </linearGradient>
+      </defs>
+      <rect width={mark.viewBox} height={mark.viewBox} rx={mark.tile.radius} fill={`url(#${gradientId})`} />
+      {mark.bars.map((bar) => (
+        <rect key={bar.y} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx={bar.height / 2} fill={mark.barColor} />
+      ))}
+    </svg>
   );
 }

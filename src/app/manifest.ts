@@ -6,7 +6,7 @@ import { APP_BACKGROUND_COLOR, APP_THEME_COLOR } from '@/shared/pwa/pwa-constant
 /**
  * Web app manifest (/manifest.webmanifest): what makes Swifter Manager
  * installable on phones and computers, and how it looks once installed.
- * Icons are made by scripts/generate-app-icons.mjs.
+ * Icons are made by scripts/generate-brand-assets.mjs.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

@@ -12,8 +12,8 @@ import type { Metadata } from 'next';
  * Open Graph / Twitter tags emitted here. WhatsApp in particular needs an
  * absolute og:image URL, explicit image dimensions and a cached-fast file;
  * `public/og-image.jpg` is a pre-rendered 1200x630 image kept far under the
- * ~300KB size some scrapers still enforce (see scripts/render-og.cjs for
- * how it is produced from the HTML template).
+ * ~300KB size some scrapers still enforce. Its logo is redrawn from the
+ * shared mark by scripts/generate-brand-assets.mjs.
  */
 
 export const SITE_NAME = 'Swifter Manager';
@@ -24,7 +24,13 @@ export const SITE_TAGLINE = 'Plan, track and deliver projects in one workspace.'
 export const SITE_DESCRIPTION =
   'Swifter Manager brings boards, timelines, sheets, calendars, budgets, approvals, automations and an AI assistant into one workspace — and your files always stay in your own cloud. Free for everyone, no credit card required.';
 
-export const OG_IMAGE_PATH = '/og-image.jpg';
+/**
+ * Bump OG_IMAGE_VERSION whenever og-image.jpg changes: link previews are
+ * cached by address, so a new query string makes WhatsApp and others fetch
+ * the new picture instead of showing the old logo.
+ */
+const OG_IMAGE_VERSION = 2;
+export const OG_IMAGE_PATH = `/og-image.jpg?v=${OG_IMAGE_VERSION}`;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 export const OG_IMAGE_ALT = 'Swifter Manager — the project workspace where plans, tasks, budgets and files come together';
