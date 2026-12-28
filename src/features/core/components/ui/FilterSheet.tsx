@@ -69,7 +69,7 @@ export function FilterSheet({ title, icon, activeCount, onClose, onClear, childr
       aria-modal="true"
       aria-labelledby={titleId}
       // Above the bottom navigation (z-40) and the top bars.
-      className="fixed inset-0 z-[70] flex flex-col bg-card text-card-foreground"
+      className="fixed inset-0 z-[70] flex flex-col bg-card text-card-foreground animate-motion-rise-in"
     >
       <header className="flex shrink-0 items-center justify-between border-b border-border px-4 pt-[calc(12px+env(safe-area-inset-top,0px))] pb-3">
         <div className="flex items-center gap-2">

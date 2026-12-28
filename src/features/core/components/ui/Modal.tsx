@@ -27,7 +27,24 @@ import { cn } from '@/lib/utils';
 
 export type ModalVariant = 'center' | 'bottom-sheet' | 'left-panel' | 'right-panel' | 'full' | 'search';
 
-const OVERLAY_CLASSES = 'fixed inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px]';
+const OVERLAY_CLASSES =
+  'fixed inset-0 bg-[rgba(31,33,36,0.5)] backdrop-blur-[4px] ' +
+  'data-[state=open]:animate-motion-fade-in data-[state=closed]:animate-motion-fade-out';
+
+/*
+ * How each variant enters and leaves (shared timings in globals.css).
+ * Radix keeps the dialog mounted until the closing animation ends, so the
+ * exit plays whenever a caller flips `open` to false. Callers that remove
+ * the modal outright (`{show && <Modal open />}`) get the entrance only.
+ */
+const VARIANT_MOTION: Record<ModalVariant, string> = {
+  center: 'data-[state=open]:animate-motion-pop-in data-[state=closed]:animate-motion-pop-out',
+  'bottom-sheet': 'data-[state=open]:animate-motion-sheet-in data-[state=closed]:animate-motion-sheet-out',
+  'left-panel': 'data-[state=open]:animate-motion-slide-in-left data-[state=closed]:animate-motion-slide-out-left',
+  'right-panel': 'data-[state=open]:animate-motion-slide-in-right data-[state=closed]:animate-motion-slide-out-right',
+  full: 'data-[state=open]:animate-motion-rise-in data-[state=closed]:animate-motion-fade-out',
+  search: 'data-[state=open]:animate-motion-drop-in data-[state=closed]:animate-motion-fade-out',
+};
 
 const VARIANT_CLASSES: Record<ModalVariant, string> = {
   center:
@@ -129,7 +146,7 @@ export function Modal({ open, onClose, label, labelId, variant = 'center', zInde
           // Radix dev-warns when a dialog has neither Description nor an
           // explicit none — every caller here labels via title/label.
           aria-describedby={undefined}
-          className={cn('outline-none', VARIANT_CLASSES[variant], className)}
+          className={cn('outline-none', VARIANT_CLASSES[variant], VARIANT_MOTION[variant], className)}
           style={{ zIndex, ...style /* dynamic: runtime zIndex + forwarded prop */ }}
         >
           {/* Screen-reader-only title fallback when the caller has no visible heading. */}

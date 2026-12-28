@@ -1,39 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { cn } from '@/lib/utils';
-
-// ---------------------------------------------------------------------------
-// Keyframe injection helper
-// ---------------------------------------------------------------------------
-// Inserts the `skeletonPulse` keyframe into <head> exactly once per document.
-// Uses useEffect so it never runs during SSR.
-
-const STYLE_ID = '__skeleton-pulse-keyframe';
-
-function useSkeletonKeyframe() {
-  const injected = useRef(false);
-
-  useEffect(() => {
-    if (injected.current) return;
-    if (document.getElementById(STYLE_ID)) {
-      injected.current = true;
-      return;
-    }
-
-    const style = document.createElement('style');
-    style.id = STYLE_ID;
-    style.textContent = `
-      @keyframes skeletonPulse {
-        0%   { opacity: 1;   }
-        50%  { opacity: 0.4; }
-        100% { opacity: 1;   }
-      }
-    `;
-    document.head.appendChild(style);
-    injected.current = true;
-  }, []);
-}
 
 // ---------------------------------------------------------------------------
 // 1. Skeleton — base building block
@@ -51,7 +19,7 @@ export interface SkeletonProps {
  * A generic pulsing skeleton placeholder.
  * Accepts width, height, borderRadius, and arbitrary inline styles.
  * Width/height/radius stay inline (dynamic numeric props); the surface color
- * and pulse animation are utilities, overridable via `className` (cn merges).
+ * and the shared pulse (globals.css) are utilities, overridable via `className`.
  */
 export function Skeleton({
   width,
@@ -60,11 +28,9 @@ export function Skeleton({
   style,
   className,
 }: SkeletonProps) {
-  useSkeletonKeyframe();
-
   return (
     <div
-      className={cn('bg-[#E5E7EB] animate-[skeletonPulse_1.5s_ease-in-out_infinite]', className)}
+      className={cn('bg-[#E5E7EB] animate-motion-pulse', className)}
       style={{ width, height, borderRadius, ...style }} // dynamic value from props
     />
   );
@@ -75,8 +41,6 @@ export function Skeleton({
 // ---------------------------------------------------------------------------
 
 export function AuthPageSkeleton() {
-  useSkeletonKeyframe();
-
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background">
       {/* Card container */}
@@ -127,8 +91,6 @@ export function ProductShellSkeleton({
   topbarHeight = 56,
   content,
 }: ProductShellSkeletonProps) {
-  useSkeletonKeyframe();
-
   const SidebarItem = ({ width }: { width: number | string }) => (
     <Skeleton
       width={width}
@@ -203,8 +165,6 @@ export function ProductShellSkeleton({
 // ---------------------------------------------------------------------------
 
 export function ProjectOverviewSkeleton() {
-  useSkeletonKeyframe();
-
   return (
     <div className="flex w-full flex-col gap-6">
       {/* Header row: Title + Actions */}
@@ -266,8 +226,6 @@ export function ProjectOverviewSkeleton() {
 // ---------------------------------------------------------------------------
 
 export function ProjectListSkeleton() {
-  useSkeletonKeyframe();
-
   return (
     <div className="flex w-full flex-col gap-6">
       {/* Title & action */}
@@ -308,8 +266,6 @@ export function ProjectListSkeleton() {
 // ---------------------------------------------------------------------------
 
 export function TableSkeleton({ rows = 6 }: { rows?: number }) {
-  useSkeletonKeyframe();
-
   return (
     <div className="flex w-full flex-col gap-5">
       {/* Search and filter controls */}
@@ -365,8 +321,6 @@ export function TableSkeleton({ rows = 6 }: { rows?: number }) {
 // ---------------------------------------------------------------------------
 
 export function TaskDetailSkeleton() {
-  useSkeletonKeyframe();
-
   return (
     <div className="mx-auto flex w-full max-w-[900px] flex-col gap-6 rounded-2xl bg-card px-8 py-7">
       {/* Breadcrumb / Top row */}

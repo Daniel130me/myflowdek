@@ -64,7 +64,7 @@ export function WorkspaceSelector({
       </button>
 
       {open && (
-        <div className="absolute top-full right-3 left-3 z-[100] mt-1 max-h-[280px] overflow-y-auto overflow-x-hidden rounded-btn border border-sidebar-divider bg-sidebar shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
+        <div className="absolute top-full right-3 left-3 z-[100] mt-1 origin-top animate-motion-pop-in max-h-[280px] overflow-y-auto overflow-x-hidden rounded-btn border border-sidebar-divider bg-sidebar shadow-[0_8px_24px_rgba(0,0,0,0.4)]">
           {displayWorkspaces.map((ws) => (
             <button
               key={ws.id}

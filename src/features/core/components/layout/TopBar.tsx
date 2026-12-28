@@ -126,7 +126,7 @@ export const TopBar = forwardRef<TopBarHandle, {
             <ChevronDown size={14} className="shrink-0 text-muted-foreground" />
           </button>
           {projectMenuOpen && (
-            <div className="absolute top-10 left-0 z-20 max-h-[65dvh] overflow-y-auto w-[min(260px,calc(100vw-80px))] rounded-2xl border border-border bg-card p-1.5 shadow-card-lg">
+            <div className="absolute top-10 left-0 z-20 origin-top-left animate-motion-pop-in max-h-[65dvh] overflow-y-auto w-[min(260px,calc(100vw-80px))] rounded-2xl border border-border bg-card p-1.5 shadow-card-lg">
               {Object.values(projects).map(p => (
                 <button key={p.id} onClick={() => onOpenProject(p.id)} className={cn(
                   'flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-btn border-0 text-left text-[13.5px] text-foreground',
@@ -234,7 +234,7 @@ export const TopBar = forwardRef<TopBarHandle, {
           </button>
           {userMenuOpen && (
             <div className={cn(
-              'absolute right-0 z-30 overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-card-lg',
+              'absolute right-0 z-30 origin-top-right animate-motion-pop-in overflow-hidden rounded-xl border border-border bg-card p-1.5 shadow-card-lg',
               isMobile ? 'top-[42px] w-[180px]' : 'top-[46px] w-[200px]',
             )}>
               {/* User info header */}
